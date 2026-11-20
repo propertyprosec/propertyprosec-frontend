@@ -4,27 +4,26 @@ import React from "react";
 import TabbedListingView from "../misc/TabbedListingView";
 import { IProduct } from "@/interface/product";
 import ProductCard from "../products/ProductCard";
+import { IMeta } from "@/interface/general";
 
 interface Props {
   products: IProduct[];
+  meta?: IMeta;
 }
 
 const AdminProducts = (props: Props) => {
-  const [activeTab, setActiveTab] = React.useState("Open");
-
   return (
     <TabbedListingView
       items={props.products}
-      // activeTab={activeTab}
-      // setActiveTab={setActiveTab}
-      title="Properties"
-      titleStyle="solid"
-      tabs={["Open", "Closed"]}
-      tabDescription="These are products that are still open to buyers."
-      emptyStateMessage="You have no listing yet."
+      title="Products Management"
+      subtitle="Review, approve, and manage product listings submitted across the marketplace."
+      tabs={["all", "pending", "published", "sold", "rejected"]}
+      tabDescription="Filter product listings by moderation status."
+      emptyStateMessage="No product listings match this status."
       renderItem={(product: IProduct, index: number) => (
-        <ProductCard key={index} product={product} />
+        <ProductCard key={product.id || index} product={product} />
       )}
+      meta={props.meta}
     />
   );
 };

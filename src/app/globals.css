@@ -36,27 +36,25 @@
 
 /* Custom Scrollbar Styling */
 ::-webkit-scrollbar {
-  width: 1px;
-  height: 1px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 5px;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-primary);
-  border-radius: 10px;
+  background: #cbd5e1;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  /* background: var(--primary-dark); */
-  background: var(--scrollbar-primary);
+  background: #94a3b8;
 }
 
 /* For Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-primary) #f1f1f1;
+  scrollbar-color: #cbd5e1 transparent;
 }

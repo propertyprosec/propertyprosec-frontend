@@ -190,9 +190,9 @@ const OfficeInfoForm = (props: Props) => {
               label="Office Contact Number"
               name={field.name}
               type="text"
-              placeholder="Enter your position in office"
+              placeholder="Enter office contact number"
               wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.positionInOffice?.message}
+              errorMessage={errors.officeContact?.message}
               customInput={CustomInput}
             />
           )}
@@ -213,7 +213,7 @@ const OfficeInfoForm = (props: Props) => {
         )}
       />
       <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
           Back
         </CustomButton>
         <CustomButton

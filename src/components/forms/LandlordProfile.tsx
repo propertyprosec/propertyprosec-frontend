@@ -26,6 +26,7 @@ import UploadWithImageDisplay from "../files/UploadWithImageDisplay";
 import Title from "../misc/Title";
 import UploadedDocDisplay from "../files/UploadedDocDisplay";
 import { appendFiles } from "@/lib/files";
+import { BankAccountFields, ChangeOtpPrompt } from "./ChangeOtpSection";
 
 interface LandlordProfileFormProps {
   token: string;
@@ -81,10 +82,17 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
       nin: "",
       nationality: "",
       stateOfOrigin: "",
+      bankName: "",
+      bankAccountNumber: "",
+      bankAccountName: "",
+      changeOtp: "",
     },
   });
 
   const nationalityValue = watch("nationality");
+  const watchedPhone = watch("phoneNumber");
+  const watchedBankName = watch("bankName");
+  const watchedBankAccountNumber = watch("bankAccountNumber");
 
   // Mutation for profile update
   const mutation = useMutation({
@@ -137,6 +145,9 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
       setValue("nin", user.nin || "");
       setValue("nationality", user.nationality || "");
       setValue("stateOfOrigin", user.stateOfOrigin || "");
+      setValue("bankName", user.bankName || "");
+      setValue("bankAccountNumber", user.bankAccountNumber || "");
+      setValue("bankAccountName", user.bankAccountName || "");
     };
 
     setFormValues();
@@ -179,10 +190,17 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-medium text-xl text-black">Profile</h1>
+    <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Account Settings
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Manage your personal details, verification documents, business profile, and security settings.
+        </p>
+      </div>
 
-      <div className="p-10 w-full bg-white md:max-w-[1200px]">
+      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
           {/* Personal Info Section */}
           <section>
@@ -439,6 +457,19 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
               />
             </div>
           </section>
+
+          {/* Bank Account Section */}
+          <BankAccountFields control={control} errors={errors} />
+
+          <ChangeOtpPrompt
+            user={user}
+            token={token}
+            control={control}
+            errors={errors}
+            watchedPhone={watchedPhone}
+            watchedBankName={watchedBankName}
+            watchedBankAccountNumber={watchedBankAccountNumber}
+          />
 
           {/* Password Section */}
           <section>

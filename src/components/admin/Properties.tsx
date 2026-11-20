@@ -14,18 +14,16 @@ interface Props {
 }
 
 const AdminProperties = (props: Props) => {
-  const { getQueryParam, setQueryParam } = useQueryString();
-
   return (
     <TabbedListingView
       items={props.properties}
-      title="Properties"
-      titleStyle="solid"
+      title="Properties Management"
+      subtitle="Review, approve, and manage property listings submitted across the platform."
       tabs={["all", "draft", "published", "sold", "rejected"]}
-      tabDescription="These are properties under review waiting to be published."
-      emptyStateMessage="You have no listing yet."
+      tabDescription="Filter property listings by publication status."
+      emptyStateMessage="No property listings match this status."
       renderItem={(property: IProperty, index: number) => (
-        <PropertyCard key={index} property={property} />
+        <PropertyCard key={property.id || index} property={property} />
       )}
       meta={props.meta}
     />

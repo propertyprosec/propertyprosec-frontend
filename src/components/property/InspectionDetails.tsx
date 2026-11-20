@@ -1,20 +1,60 @@
 import React from "react";
 import InspectionForm from "../forms/InspectionForm";
 import { IUser } from "@/interface/user";
+import { IProperty } from "@/interface/property";
 
 interface Props {
   setShowModal: React.Dispatch<React.SetStateAction<boolean>>;
   user?: IUser;
   propertyId: string;
+  property?: IProperty;
 }
-const InspectionDetails = (props: Props) => {
+
+const STEPS = [
+  "You will be taken to Paystack to pay the inspection fee securely.",
+  "After payment, your inspection request is sent to our team.",
+  "We will contact you using the phone number and email you provide.",
+];
+
+const InspectionDetails = ({ property, ...props }: Props) => {
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-medium mb-[1.62rem]">Inspection Details</h2>
-      <p className="text-xl mb-[1.62rem]">
-        Fill the details below and make a one time non-refundable payment of
-        ₦5,000 for inspection fee
-      </p>
+    <div>
+      {property && (
+        <div className="mb-5 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+          <p className="text-sm font-medium text-gray-900">{property.title}</p>
+          {property.address && (
+            <p className="mt-0.5 text-xs text-gray-500">{property.address}</p>
+          )}
+        </div>
+      )}
+
+      <div className="mb-5 flex items-center justify-between rounded-lg border border-gray-200 px-4 py-3">
+        <div>
+          <p className="text-sm font-medium text-gray-900">Inspection fee</p>
+          <p className="text-xs text-gray-500">One-time and non-refundable</p>
+        </div>
+        <p className="text-base font-semibold text-gray-900">₦5,000</p>
+      </div>
+
+      <div className="mb-6">
+        <p className="mb-2 text-sm font-medium text-gray-900">
+          What happens next
+        </p>
+        <ol className="space-y-2">
+          {STEPS.map((step, index) => (
+            <li
+              key={step}
+              className="flex items-start gap-3 text-sm text-gray-600"
+            >
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 text-[11px] font-medium text-gray-600">
+                {index + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       <InspectionForm {...props} />
     </div>
   );

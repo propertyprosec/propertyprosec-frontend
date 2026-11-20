@@ -1,12 +1,11 @@
 import { $requestWithToken } from "@/api/general";
-import { authConfig } from "@/authConfig";
+import { getCachedServerSession } from "@/authConfig";
 import EmptyState from "@/components/misc/Empty";
 import Spinner from "@/components/misc/Spinner";
 import SubscriptionCard from "@/components/subscription/SubscriptionCard";
 import { Plan } from "@/interface/payment";
 import { isNotAnEmptyArray } from "@/lib/general";
 import { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import React, { Suspense } from "react";
 
@@ -21,7 +20,7 @@ interface ISearchParams {
 async function Page(props: { searchParams?: Promise<ISearchParams> }) {
   const searchParams = await props.searchParams;
   const activeTab = searchParams?.tab || "1";
-  const session = await getServerSession(authConfig);
+  const session = await getCachedServerSession();
 
   if (!session || !session.user || !session.user?.token) {
     redirect("/");

@@ -59,8 +59,19 @@ export interface IUserLoansResponse {
     totalLoans: number;
     totalAmount: number;
     approvedAmount: number;
+    disbursedAmount?: number;
+    overdueAmount?: number;
+    completedAmount?: number;
     pendingAmount: number;
     rejectedAmount: number;
+    activeLoanRepaidAmount?: number;
+    repaidLoan?: {
+      totalRepayments: number;
+      totalRepaidAmount: number;
+      totalPrincipalRepaid: number;
+      totalInterestRepaid: number;
+      averageRepaymentAmount: number;
+    };
   };
 }
 
@@ -118,9 +129,54 @@ export const getLoanById = async (
     const response = await $requestWithToken.get<ILoan>(
       `/loans/${loanId}`,
       token,
-      options?.cache ?? "force-cache",
+      options?.cache ?? "no-cache",
       nextConfig
     );
     return response;
+  });
+};
+
+export interface ILoanRepaymentEndpointData {
+  loan: {
+    id: string;
+    loanAmount: number;
+    interestRate: number;
+    loanDuration: string;
+    loanStatus: string;
+    disbursementDate: string;
+    expectedEndDate: string;
+    isOverdue: boolean;
+  };
+  repaymentDetails: {
+    totalAmountDue: number;
+    totalPaid: number;
+    outstandingPrincipal: number;
+    outstandingInterest: number;
+    penaltyAmount: number;
+    totalOutstanding: number;
+    monthlyPayment: number;
+  };
+  repaymentHistory: Array<{
+    id: string;
+    amount: number;
+    type: string;
+    status: string;
+    paymentMethod: string;
+    paymentReference: string;
+    repaymentDate?: string;
+    createdAt: string;
+  }>;
+}
+
+export const getLoanRepaymentDetails = async (
+  loanId: string,
+  token: string
+): Promise<IApiResponse<ILoanRepaymentEndpointData> | null> => {
+  return safeServiceCall(async () => {
+    return await $requestWithToken.get<ILoanRepaymentEndpointData>(
+      `/loans/${loanId}/repayment-details`,
+      token,
+      "no-cache"
+    );
   });
 };

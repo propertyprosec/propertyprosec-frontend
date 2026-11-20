@@ -62,6 +62,9 @@ const LoanDetail = ({ loan }: Props) => {
   const [isDisbursing, setIsDisbursing] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [showDisburseDialog, setShowDisburseDialog] = useState(false);
+  const [disbursementMethod, setDisbursementMethod] = useState("bank_transfer");
+  const [disbursementDetails, setDisbursementDetails] = useState("");
   const [loanStatus, setLoanStatus] = useState(loan.loanStatus);
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
@@ -271,9 +274,14 @@ const LoanDetail = ({ loan }: Props) => {
     setActionFeedback({ type: null, message: "" });
 
     try {
-      const response = await disburseLoan(session.accessToken, loan.id);
+      const response = await disburseLoan(session.accessToken, loan.id, {
+        disbursementMethod,
+        disbursementDetails: disbursementDetails.trim(),
+        disbursementAmount: loan.loanAmount,
+      });
       if (response?.success) {
         setLoanStatus("disbursed");
+        setShowDisburseDialog(false);
         setActionFeedback({
           type: "success",
           message: `Loan of ${formatPrice(
@@ -590,7 +598,9 @@ const LoanDetail = ({ loan }: Props) => {
                       <div>
                         <p className="text-sm text-gray-600">Next of Kin</p>
                         <p className="font-medium">
-                          {(loan.user as any)?.nextOfKin || "N/A"}
+                          {(loan.user as any)?.nextOfKinName ||
+                            (loan.user as any)?.nextOfKin ||
+                            "N/A"}
                         </p>
                       </div>
                     </div>
@@ -1210,6 +1220,119 @@ const LoanDetail = ({ loan }: Props) => {
                 )}
               </div>
             )}
+            {/* Repayment Progress & History (for disbursed, overdue, or completed loans) */}
+            {(loanStatus === "disbursed" ||
+              loanStatus === "overdue" ||
+              loanStatus === "completed" ||
+              (loan.repayments && loan.repayments.length > 0)) &&
+              (() => {
+                const principal = Number(loan.loanAmount) || 0;
+                const rate = loan.interestRate || 10;
+                const interest = (principal * rate) / 100;
+                const totalPayable = principal + interest;
+                const successfulRepayments = (loan.repayments || []).filter(
+                  (r) => r.repaymentStatus === "SUCCESS"
+                );
+                const totalRepaid = successfulRepayments.reduce(
+                  (sum, r) => sum + Number(r.repaymentAmount),
+                  0
+                );
+                const remainingBalance =
+                  loanStatus === "completed"
+                    ? 0
+                    : Math.max(0, totalPayable - totalRepaid);
+
+                return (
+                  <div className="bg-white rounded-lg border shadow-sm p-4 sm:p-6">
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="w-5 h-5 text-emerald-600" />
+                        <h2 className="text-lg font-semibold">
+                          Repayment Progress & History
+                        </h2>
+                      </div>
+                      <Badge
+                        variant={
+                          remainingBalance <= 0 ? "default" : "secondary"
+                        }
+                      >
+                        {remainingBalance <= 0
+                          ? "Fully Repaid"
+                          : `${successfulRepayments.length} payment(s)`}
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                      <div className="p-3.5 bg-gray-50 rounded-lg border">
+                        <p className="text-xs text-gray-500 mb-1">
+                          Total Payable (Principal + {rate}%)
+                        </p>
+                        <p className="text-base font-bold text-gray-900">
+                          {formatPrice(totalPayable)}
+                        </p>
+                      </div>
+                      <div className="p-3.5 bg-emerald-50/70 rounded-lg border border-emerald-100">
+                        <p className="text-xs text-emerald-700 mb-1">
+                          Total Amount Repaid
+                        </p>
+                        <p className="text-base font-bold text-emerald-700">
+                          {formatPrice(totalRepaid)}
+                        </p>
+                      </div>
+                      <div className="p-3.5 bg-amber-50/70 rounded-lg border border-amber-100">
+                        <p className="text-xs text-amber-800 mb-1">
+                          Outstanding Balance
+                        </p>
+                        <p className="text-base font-bold text-amber-800">
+                          {formatPrice(remainingBalance)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {loan.repayments && loan.repayments.length > 0 ? (
+                      <div className="space-y-2.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                          Repayment Transactions
+                        </p>
+                        {loan.repayments.map((repayment) => (
+                          <div
+                            key={repayment.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border bg-gray-50/60 text-sm"
+                          >
+                            <div>
+                              <p className="font-semibold text-gray-900">
+                                {formatPrice(Number(repayment.repaymentAmount))}{" "}
+                                <span className="text-xs font-normal text-gray-500">
+                                  ({repayment.repaymentType})
+                                </span>
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                Ref: {repayment.paymentReference} •{" "}
+                                {formatDate(
+                                  repayment.repaymentDate || repayment.createdAt
+                                )}
+                              </p>
+                            </div>
+                            <Badge
+                              variant={
+                                repayment.repaymentStatus === "SUCCESS"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
+                              {repayment.repaymentStatus}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">
+                        No repayments have been recorded for this loan yet.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
           </div>
 
           {/* Sidebar */}
@@ -1310,23 +1433,90 @@ const LoanDetail = ({ loan }: Props) => {
                   )}
 
                   {loanStatus === "approved" && (
-                    <CustomButton
-                      className="w-full flex items-center gap-2 justify-center bg-green-600 hover:bg-green-700"
-                      onClick={handleDisburseLoan}
-                      disabled={isDisbursing}
-                    >
-                      {isDisbursing ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Disbursing...
-                        </>
-                      ) : (
-                        <>
+                    <div>
+                      {!showDisburseDialog ? (
+                        <CustomButton
+                          className="w-full flex items-center gap-2 justify-center bg-green-600 hover:bg-green-700"
+                          onClick={() => setShowDisburseDialog(true)}
+                          disabled={isDisbursing}
+                        >
                           <DollarSign className="w-4 h-4" />
                           Disburse Loan
-                        </>
+                        </CustomButton>
+                      ) : (
+                        <div className="space-y-3 p-4 border rounded-lg bg-gray-50">
+                          <h4 className="font-medium text-sm text-gray-900">
+                            Confirm Loan Disbursement
+                          </h4>
+                          <p className="text-xs text-gray-600">
+                            Disburse{" "}
+                            <span className="font-semibold text-gray-900">
+                              {formatPrice(Number(loan.loanAmount))}
+                            </span>{" "}
+                            to the applicant.
+                          </p>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Disbursement Method
+                            </label>
+                            <select
+                              value={disbursementMethod}
+                              onChange={(e) =>
+                                setDisbursementMethod(e.target.value)
+                              }
+                              className="w-full h-9 px-2.5 text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            >
+                              <option value="bank_transfer">
+                                Bank Transfer
+                              </option>
+                              <option value="wallet">Wallet</option>
+                              <option value="cash">Cash</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Transfer Reference / Notes (Optional)
+                            </label>
+                            <textarea
+                              placeholder="e.g. NIP Session ID or bank transfer receipt reference..."
+                              value={disbursementDetails}
+                              onChange={(e) =>
+                                setDisbursementDetails(e.target.value)
+                              }
+                              className="w-full p-2.5 text-sm bg-white border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              rows={2}
+                            />
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              onClick={() => setShowDisburseDialog(false)}
+                              className="flex-1"
+                              disabled={isDisbursing}
+                            >
+                              Cancel
+                            </Button>
+                            <CustomButton
+                              className="flex-1 flex items-center gap-1.5 justify-center bg-green-600 hover:bg-green-700"
+                              onClick={handleDisburseLoan}
+                              disabled={isDisbursing}
+                            >
+                              {isDisbursing ? (
+                                <>
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                  Disbursing...
+                                </>
+                              ) : (
+                                <>
+                                  <DollarSign className="w-4 h-4" />
+                                  Confirm
+                                </>
+                              )}
+                            </CustomButton>
+                          </div>
+                        </div>
                       )}
-                    </CustomButton>
+                    </div>
                   )}
                 </div>
               </div>

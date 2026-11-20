@@ -11,88 +11,146 @@ import { IProperty } from "@/interface/property";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/useUser";
 import { formatPrice } from "@/lib/payment";
+import { Building2, MapPin } from "lucide-react";
 
 interface Props {
   property: IProperty;
 }
 const PropertyCard = (props: Props) => {
   const { user } = useUser();
+  const { property } = props;
+
+  const categoryName = property.category?.name || "";
+  const priceSuffix =
+    categoryName.toLowerCase() === "sale"
+      ? ""
+      : categoryName.toLowerCase() === "shortlet"
+      ? "/day"
+      : "/yr";
+
+  const locationText = [
+    property.address,
+    (property as any).city?.name,
+    property.state?.name,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <Link
-      href={`${PROPERTIES_ROUTE}/${props.property.id}`}
-      className="block rounded-[0.675rem] p-4 shadow-sm shadow-indigo-100 bg-white relative"
+      href={`${PROPERTIES_ROUTE}/${property.id}`}
+      className="group flex flex-col rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-gray-300 transition-all duration-200"
       prefetch
     >
-      {props.property.availability === "sold" && (
-        <div className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full font-medium">
-          SOLD
+      {/* Image Header */}
+      <div className="relative h-52 w-full overflow-hidden bg-gray-100">
+        {property.defaultImageUrl ? (
+          <Image
+            alt={property.title || "Property image"}
+            width={400}
+            height={240}
+            src={property.defaultImageUrl}
+            className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+          />
+        ) : (
+          <div className="h-full w-full flex flex-col items-center justify-center text-gray-400 gap-1.5">
+            <Building2 className="w-8 h-8 stroke-[1.5]" />
+            <span className="text-xs">No image available</span>
+          </div>
+        )}
+
+        {/* Top Left Badges */}
+        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+          {categoryName && (
+            <span className="bg-grey9/85 backdrop-blur-sm text-white text-[11px] font-medium px-2.5 py-1 rounded-md capitalize">
+              {categoryName.toLowerCase() === "sale"
+                ? "For Sale"
+                : categoryName.toLowerCase() === "rent"
+                ? "For Rent"
+                : categoryName}
+            </span>
+          )}
+          {property.user?.subscriptionStatus === "active" && (
+            <span className="bg-white/95 backdrop-blur-sm text-gray-900 border border-gray-200/80 text-[11px] font-semibold px-2.5 py-1 rounded-md shadow-sm">
+              Featured
+            </span>
+          )}
         </div>
-      )}
-      {props.property.user?.subscriptionStatus === "active" && (
-        <div className="absolute top-2 left-2 bg-gradient-to-r from-yellow-400 to-yellow-600 text-white text-xs px-2 py-1 rounded-full font-medium">
-          PREMIUM
+
+        {/* Top Right Status Badge */}
+        {property.availability === "sold" && (
+          <div className="absolute top-3 right-3 bg-red-600 text-white text-[11px] px-2.5 py-1 rounded-md font-semibold tracking-wide uppercase shadow-sm">
+            Sold
+          </div>
+        )}
+      </div>
+
+      {/* Card Body */}
+      <div className="p-4 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+            <p className="text-lg font-bold text-primary tracking-tight">
+              {formatPrice(property.price, property.currency)}
+              {priceSuffix && (
+                <span className="text-xs font-normal text-gray-500 ml-0.5">
+                  {priceSuffix}
+                </span>
+              )}
+            </p>
+            {property.type && (
+              <span className="text-[11px] font-medium capitalize text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                {property.type}
+              </span>
+            )}
+          </div>
+
+          <h3 className="font-semibold text-gray-900 text-base line-clamp-1 group-hover:text-primary transition-colors">
+            {property.title}
+          </h3>
+
+          {locationText && (
+            <div className="mt-1.5 flex items-center gap-1 text-xs text-gray-500">
+              <MapPin className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+              <span className="line-clamp-1">{locationText}</span>
+            </div>
+          )}
         </div>
-      )}
-      {props.property.defaultImageUrl && (
-        <Image
-          alt={props.property.title || "Property image"}
-          width={400}
-          height={224}
-          src={props.property.defaultImageUrl}
-          className="h-56 w-full rounded-[0.675rem] object-cover mb-6"
-        />
-      )}
 
-      <div className="">
-        <dl>
-          <div className="mb-2 text-grey9">
-            <dt className="sr-only">Property description</dt>
-
-            <dd className="font-medium">{props.property.title}</dd>
-          </div>
-
-          <div>
-            <dt className="sr-only">Property address</dt>
-
-            <dd className="font-normal text-sm text-gray-500">
-              {props.property.state?.name || props.property?.address}
-            </dd>
-          </div>
-
-          <div>
-            <dt className="sr-only">Price</dt>
-
-            <dd className="text-sm ">
-              {formatPrice(props.property.price, props.property.currency)}/
-              {props.property.category?.name?.toLowerCase() === "shortlet"
-                ? "day"
-                : "year"}
-            </dd>
-          </div>
-        </dl>
-
+        {/* Specifications Footer */}
         <div
           className={cn(
             {
-              "mb-6": user?.role === "affiliate",
+              "mb-2": user?.role === "affiliate",
             },
-            "mt-6 flex items-center gap-6 text-xs text-greyBody"
+            "mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600"
           )}
         >
-          <div className="sm:inline-flex sm:shrink-0 sm:items-center sm:gap-2">
+          <div className="inline-flex items-center gap-1.5">
             <BedIcon />
-
-            <p className="">{props.property.bathrooms} baths</p>
+            <span>
+              <strong className="font-semibold text-gray-800">
+                {property.bedrooms ?? 0}
+              </strong>{" "}
+              Beds
+            </span>
           </div>
-          <div className="sm:inline-flex sm:shrink-0 sm:items-center sm:gap-2">
-            <ToiletIcon />
-
-            <p className="">{props.property.toilets} Toilets</p>
-          </div>
-          <div className="sm:inline-flex sm:shrink-0 sm:items-center sm:gap-2">
+          <div className="inline-flex items-center gap-1.5">
             <BathIcon />
-
-            <p className="">{props.property.bedrooms} Beds</p>
+            <span>
+              <strong className="font-semibold text-gray-800">
+                {property.bathrooms ?? 0}
+              </strong>{" "}
+              Baths
+            </span>
+          </div>
+          <div className="inline-flex items-center gap-1.5">
+            <ToiletIcon />
+            <span>
+              <strong className="font-semibold text-gray-800">
+                {property.toilets ?? 0}
+              </strong>{" "}
+              Toilets
+            </span>
           </div>
         </div>
       </div>

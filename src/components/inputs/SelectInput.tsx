@@ -77,13 +77,15 @@ const SelectInput = React.forwardRef<HTMLInputElement, Props>(
     );
 
     return (
-      <article className={cn("flex flex-col w-full gap-y-1", wrapperClassName)}>
-        <Label
-          htmlFor={formLabel}
-          className="mb-3 block font-medium text-xs md:text-sm"
-        >
-          {formLabel}
-        </Label>
+      <article className={cn("flex flex-col w-full gap-y-0.5", wrapperClassName)}>
+        {formLabel && (
+          <Label
+            htmlFor={formLabel}
+            className="mb-1.5 block font-medium text-xs md:text-sm text-gray-700"
+          >
+            {formLabel}
+          </Label>
+        )}
 
         <Select
           name={name || inputProps?.name}
@@ -110,10 +112,12 @@ const SelectInput = React.forwardRef<HTMLInputElement, Props>(
           {...props}
         >
           <SelectTrigger
-            className={cn({
-              "border-grey10 w-full hover:border-grey10 focus:border-grey10 active:border-grey10":
-                !!selectedValue || !!value,
-            })}
+            className={cn(
+              "h-10 sm:h-11 rounded-lg border-gray-300 bg-white text-sm text-gray-900 hover:border-gray-400 focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all",
+              {
+                "border-gray-400 w-full": !!selectedValue || !!value,
+              }
+            )}
           >
             <SelectValue
               placeholder={placeholder}

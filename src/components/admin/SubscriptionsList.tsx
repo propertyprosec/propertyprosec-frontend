@@ -61,14 +61,14 @@ const SubscriptionsList = (props: Props) => {
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case "active":
-        return "bg-successLight text-success";
+        return "bg-emerald-50 text-emerald-700 border border-emerald-200";
       case "expired":
       case "cancelled":
-        return "bg-red-100 text-red-600";
+        return "bg-red-50 text-red-700 border border-red-200";
       case "pending":
-        return "bg-yellow-100 text-yellow-600";
+        return "bg-amber-50 text-amber-700 border border-amber-200";
       default:
-        return "bg-grey100 text-grey8";
+        return "bg-gray-100 text-gray-600";
     }
   };
 
@@ -76,69 +76,78 @@ const SubscriptionsList = (props: Props) => {
 
   return (
     <div className="space-y-6">
-      <TopHeading title="Subscriptions" className="mb-6" />
+      <div>
+        <TopHeading title="Subscriptions" />
+        <p className="text-xs sm:text-sm text-gray-500 mt-1">
+          Monitor active and expired user subscription plans across the platform.
+        </p>
+      </div>
 
-      <StatsWrapper className="bg-primary">
+      <StatsWrapper>
         <Stat
           title="Total Subscriptions"
           value={String(stats.total)}
-          className="basis-[30%]"
+          subtitle="All plan purchases"
         />
         <Stat
           title="Active Subscriptions"
           value={String(stats.active)}
-          className="basis-[30%]"
+          subtitle="Currently valid plans"
         />
         <Stat
           title="Expired Subscriptions"
           value={String(stats.expired)}
-          className="basis-[30%]"
+          subtitle="Past end date"
         />
       </StatsWrapper>
 
-      <TableSearch
-        title="Subscription Management"
-        placeholder="Search by user name, plan name..."
-      />
+      <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-2xs">
+        <TableSearch
+          title=""
+          placeholder="Search by user name or plan name..."
+        />
 
-      <CustomTable
-        tableData={subscriptions?.map((subscription, index) => {
-          const status = calculateStatus(subscription.endDate);
+        <CustomTable
+          tableData={subscriptions?.map((subscription, index) => {
+            const status = calculateStatus(subscription.endDate);
 
-          return {
-            id: subscription.id || `subscription-${index}`,
-            user:
-              subscription.user?.fullName ||
-              (subscription.user as any)?.full_name ||
-              "N/A",
-            email: subscription.user?.email || "N/A",
-            plan: subscription.plan?.name || "N/A",
-            price: formatPrice(subscription.plan?.price || 0),
-            duration: `${subscription.plan?.duration || 0} months`,
-            startDate: subscription.startDate
-              ? formatDate(subscription.startDate)
-              : "N/A",
-            endDate: subscription.endDate
-              ? formatDate(subscription.endDate)
-              : "N/A",
-            status: (
-              <p
-                className={cn(
-                  "capitalize w-fit px-3 py-2 rounded-[3px]",
-                  getStatusColor(status)
-                )}
-              >
-                {status}
-              </p>
-            ),
-          };
-        })}
-        hiddenColumns={["id"]}
-        isClickable
-        onRowClick={(item) => {
-          router.push(`${ADMIN_SUBSCRIPTION_ROUTE}/${item.id}`);
-        }}
-      />
+            return {
+              id: subscription.id || `subscription-${index}`,
+              user:
+                subscription.user?.fullName ||
+                (subscription.user as any)?.full_name ||
+                "N/A",
+              email: subscription.user?.email || "N/A",
+              plan: subscription.plan?.name || "N/A",
+              price: formatPrice(subscription.plan?.price || 0),
+              duration: `${subscription.plan?.duration || 0} months`,
+              startDate: subscription.startDate
+                ? formatDate(subscription.startDate)
+                : "N/A",
+              endDate: subscription.endDate
+                ? formatDate(subscription.endDate)
+                : "N/A",
+              status: (
+                <span
+                  className={cn(
+                    "inline-flex items-center capitalize px-2.5 py-1 rounded-full text-xs font-medium",
+                    getStatusColor(status)
+                  )}
+                >
+                  {status}
+                </span>
+              ),
+            };
+          })}
+          hiddenColumns={["id"]}
+          isClickable
+          emptyTableTitle="No subscriptions yet"
+          emptyTableDescription="User subscription records will appear here once purchased."
+          onRowClick={(item) => {
+            router.push(`${ADMIN_SUBSCRIPTION_ROUTE}/${item.id}`);
+          }}
+        />
+      </div>
     </div>
   );
 };

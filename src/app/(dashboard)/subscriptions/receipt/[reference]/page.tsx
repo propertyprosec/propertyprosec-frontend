@@ -20,8 +20,6 @@ async function SubscriptionReceiptPage({ params }: PageProps) {
   const userEmail = session?.user?.email;
   const { reference } = await params;
 
-  console.log("reference", reference);
-
   let paymentInfo: Transaction | null = null;
   let errorFetching: string | null = null;
 

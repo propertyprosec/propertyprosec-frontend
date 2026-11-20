@@ -99,9 +99,16 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-medium text-xl text-black">Profile</h1>
-      <div className="p-10 w-full bg-white md:max-w-[900px]">
+    <div className="space-y-6 max-w-4xl mx-auto">
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Account Settings
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Update your administrator profile details and account password.
+        </p>
+      </div>
+      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
           <section>
             <TitleWithHR title="Personal Info" className="mb-6 text-left" />

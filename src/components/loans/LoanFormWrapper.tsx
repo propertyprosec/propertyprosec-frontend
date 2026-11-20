@@ -85,12 +85,28 @@ const LoanFormWrapper = (props: Props) => {
   };
 
   return (
-    <div>
-      <div className="flex items-center gap-3 mb-6 bg-white p-6 rounded-[0.3125rem]">
-        <ChevronLeft className="block" />
-        <h2 className="text-2xl font-medium">Take Loan</h2>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 sm:px-6 rounded-xl border border-gray-200 shadow-sm">
+        <div>
+          <a
+            href="/loans"
+            className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-900 mb-1.5 transition-colors"
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            <span>Back to Loans</span>
+          </a>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+            Rent Loan Application
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
+            Complete all 6 sections below to submit your rent financing request
+          </p>
+        </div>
+        <span className="text-xs font-semibold text-primary bg-primary/10 px-3 py-1 rounded-full shrink-0 w-fit">
+          Step {getQueryParam("step") || "1"} of 6
+        </span>
       </div>
-      <div className="mb-6 ">
+      <div>
         <LoanSteps
           completedSteps={completedSteps}
           visitedSteps={visitedSteps}

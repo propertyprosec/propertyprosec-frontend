@@ -4,14 +4,13 @@ import { HOME_ROUTE, SIGN_IN_ROUTE } from "@/constants/routes";
 import { USER_ROLE } from "@/constants/user";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
-import { $requestWithoutToken } from "@/api/general";
 import ErrorDisplay from "@/components/misc/ErrorDisplay";
-import { isNotAnEmptyArray } from "@/lib/general";
 import { ICategory } from "@/interface/category";
-import { IProduct } from "@/interface/product";
 import { ICountry } from "@/interface/location";
-
-const NIGERIAN_COUNTRY_ID = "161";
+import { fetchCategories } from "@/services/categories.service";
+import { fetchACountry } from "@/services/location.service";
+import { fetchProductById } from "@/services/product.service";
+import { NIGERIAN_COUNTRY_ID } from "@/constants/general";
 
 interface IProps {
   params: Promise<{
@@ -26,30 +25,28 @@ async function Page(props: IProps) {
   if (!session) {
     redirect(SIGN_IN_ROUTE);
   }
-  const user = session.user;
 
-  if (user.role !== USER_ROLE.AFFILIATE && user.role !== USER_ROLE.ADMIN) {
-    redirect(HOME_ROUTE);
-  }
+  const user = session.user;
+  const token = user?.token;
 
   const [country, categories, product] = await Promise.all([
-    $requestWithoutToken.get<ICountry>(`/countries/${NIGERIAN_COUNTRY_ID}`),
-    $requestWithoutToken.get<ICategory[]>("/categories"),
-    $requestWithoutToken.get<IProduct>(`/products/${params.id}`),
+    fetchACountry(NIGERIAN_COUNTRY_ID),
+    fetchCategories("product"),
+    fetchProductById(params.id, token, { cache: "no-cache" }),
   ]);
 
-  if (
-    !country?.success ||
-    !isNotAnEmptyArray<ICategory>(categories?.data as ICategory[]) ||
-    !product?.success
-  ) {
-    return <ErrorDisplay />;
+  if (!country?.success || !product?.success || !product?.data) {
+    return <ErrorDisplay message="Failed to load product details for editing" />;
+  }
+
+  if (user.role !== USER_ROLE.ADMIN && product.data.userId !== user.id) {
+    redirect(HOME_ROUTE);
   }
 
   return (
     <ProductForm
-      country={country.data}
-      categories={categories?.data || []}
+      country={country.data as ICountry}
+      categories={(categories?.data as ICategory[]) || []}
       product={product.data}
       mode="edit"
     />

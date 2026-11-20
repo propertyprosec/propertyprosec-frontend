@@ -25,11 +25,12 @@ const GoogleButton = (props: Props) => {
   return (
     <CustomButton
       variant="outline"
-      className="w-full border-grey4 border"
+      className="w-full h-11 border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 font-medium shadow-xs flex items-center justify-center gap-2.5"
       onClick={() => login()}
       type="button"
     >
-      <GoogleIcon className="mr-2 h-4 w-4" /> {props.text}
+      <GoogleIcon className="h-4 w-4 shrink-0" />
+      <span>{props.text}</span>
     </CustomButton>
   );
 };

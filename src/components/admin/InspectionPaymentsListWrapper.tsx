@@ -1,6 +1,5 @@
 import { adminGuard } from "@/lib/admin";
 import { fetchInspectionPayments } from "@/services/inspection.service";
-import { getAuthUserToken } from "@/actions/affiliates";
 import ErrorDisplay from "@/components/misc/ErrorDisplay";
 import InspectionPaymentsList from "@/components/admin/InspectionPaymentsList";
 import React from "react";
@@ -16,8 +15,7 @@ interface IProps {
 }
 
 export default async function InspectionPaymentsListWrapper({ searchParams }: IProps) {
-    await adminGuard();
-    const token = await getAuthUserToken();
+    const { token } = await adminGuard();
 
     try {
         const inspectionPaymentsResponse = await fetchInspectionPayments(

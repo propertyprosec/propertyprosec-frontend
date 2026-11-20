@@ -14,10 +14,11 @@ const AdminSideMenu = () => {
         menuItems={AdminMenuData}
         user={user}
         variant="admin"
-        className="h-[calc(100vh-4rem)] overflow-y-auto sticky top-2"
+        className="h-[calc(100vh-4rem)]"
       />
     </SidebarProvider>
   );
 };
 
 export default AdminSideMenu;
+

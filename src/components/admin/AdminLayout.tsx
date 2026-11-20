@@ -7,16 +7,16 @@ interface Props {
 }
 const AdminLayout = ({ children }: Props) => {
   return (
-    <div className="flex flex-col min-h-screen bg-offWhite">
-      <DashboardHeader className="sticky top-0 z-10" />
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
+      <DashboardHeader className="sticky top-0 z-30" />
 
       <div className="flex flex-1">
-        <div className="sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+        <div className="sticky top-16 h-[calc(100vh-4rem)] shrink-0 z-20">
           <AdminSideMenu />
         </div>
 
-        <main className="flex-1 overflow-y-auto">
-          <div className="mx-auto space-y-8 py-8 pr-8 lg:space-y-16">
+        <main className="flex-1 min-w-0 overflow-y-auto">
+          <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
             {children}
           </div>
         </main>
@@ -26,3 +26,4 @@ const AdminLayout = ({ children }: Props) => {
 };
 
 export default AdminLayout;
+

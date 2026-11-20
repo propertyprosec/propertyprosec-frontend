@@ -62,53 +62,44 @@ const BuyerPropertiesList = (props: Props) => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold mb-2">Properties for {buyer.fullName}</h1>
-        <p className="text-gray-600">Buyer: {buyer.fullName} ({buyer.email})</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+          Properties for {buyer.fullName}
+        </h1>
+        <p className="text-xs sm:text-sm text-gray-500 mt-1">
+          Buyer: {buyer.fullName} ({buyer.email}) — Click a metric card below to switch between inspected and purchased properties.
+        </p>
       </div>
 
-      <StatsWrapper className="bg-primary">
+      <StatsWrapper>
         <Stat
           title="Inspected Properties"
           value={String(inspectedMeta?.total || initialInspectedProperties.length)}
-          className="basis-[30%]"
+          subtitle="Click to view inspected"
+          active={currentTab === "inspected"}
+          onClick={() => setCurrentTab("inspected")}
         />
         <Stat
           title="Purchased Properties"
           value={String(purchasedMeta?.total || initialPurchasedProperties.length)}
-          className="basis-[30%]"
+          subtitle="Click to view purchased"
+          active={currentTab === "purchased"}
+          onClick={() => setCurrentTab("purchased")}
         />
         <Stat
-          title="Current Tab"
+          title="Active View"
           value={activeTabData.label}
-          className="basis-[30%]"
+          subtitle={`${activeTabData.items.length} listing(s)`}
         />
       </StatsWrapper>
 
-      <div className="flex space-x-4 mb-6">
-        {tabs.map(tab => (
-          <button
-            key={tab.key}
-            onClick={() => setCurrentTab(tab.key)}
-            className={`px-4 py-2 rounded-md font-medium ${
-              currentTab === tab.key
-                ? 'bg-primary text-white'
-                : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-            }`}
-          >
-            {tab.label} ({tab.items.length})
-          </button>
-        ))}
-      </div>
-
       <TabbedListingView
         items={activeTabData.items}
-        title={activeTabData.label}
-        titleStyle="solid"
+        title=""
         tabs={["all"]}
-        tabDescription={`Properties ${currentTab} by ${buyer.fullName}`}
+        tabDescription=""
         emptyStateMessage={activeTabData.emptyMessage}
         renderItem={(property: any, index: number) => (
-          <PropertyCard key={index} property={property} />
+          <PropertyCard key={property?.id || index} property={property} />
         )}
       />
     </div>

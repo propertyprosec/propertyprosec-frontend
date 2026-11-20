@@ -1,7 +1,10 @@
 import {
+  ADMIN_PRODUCTS_ROUTE,
   ADMIN_PROPERTIES_ROUTE,
   ADMIN_USERS_ROUTE,
   ADMIN_LOANS_ROUTE,
+  ADMIN_ORDERS_ROUTE,
+  ADMIN_FRONT_PAGE_ROUTE,
   ADMIN_SUBSCRIPTION_ROUTE,
   SIGN_OUT_ROUTE,
   ADMIN_INSPECTIONS_ROUTE,
@@ -11,6 +14,9 @@ import {
   UsersIcon,
   LogOutIcon,
   ClipboardCheckIcon,
+  Package,
+  ShieldCheck,
+  Newspaper,
 } from "lucide-react";
 import SubscriptionIcon from "../icons/Subscription";
 import LoanIcon from "../icons/Loan";
@@ -24,17 +30,17 @@ export interface IAdminMenu {
 }
 
 export const AdminMenuData: IAdminMenu[] = [
-  // {
-  //   name: "Products",
-  //   url: ADMIN_PRODUCTS_ROUTE,
-  //   icon: MarketPlaceIcon,
-  //   adminOnly: true,
-  //   iconType: "custom",
-  // },
   {
     name: "Properties",
     url: ADMIN_PROPERTIES_ROUTE,
     icon: HomeIcon,
+    adminOnly: true,
+    iconType: "lucid",
+  },
+  {
+    name: "Products",
+    url: ADMIN_PRODUCTS_ROUTE,
+    icon: Package,
     adminOnly: true,
     iconType: "lucid",
   },
@@ -59,13 +65,20 @@ export const AdminMenuData: IAdminMenu[] = [
     adminOnly: true,
     iconType: "custom",
   },
-  // {
-  //   name: "Front Page",
-  //   url: ADMIN_FRONT_PAGE_ROUTE,
-  //   icon: NewspaperIcon,
-  //   adminOnly: true,
-  //   iconType: "lucid",
-  // },
+  {
+    name: "Escrow Orders",
+    url: ADMIN_ORDERS_ROUTE,
+    icon: ShieldCheck,
+    adminOnly: true,
+    iconType: "lucid",
+  },
+  {
+    name: "Front Page",
+    url: ADMIN_FRONT_PAGE_ROUTE,
+    icon: Newspaper,
+    adminOnly: true,
+    iconType: "lucid",
+  },
   {
     name: "Subscription",
     url: ADMIN_SUBSCRIPTION_ROUTE,

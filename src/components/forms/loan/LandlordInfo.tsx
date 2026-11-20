@@ -136,7 +136,7 @@ const LandlordInfoForm = ({ token, disabled }: Props) => {
   // };
 
   const goToPreviousStep = () => {
-    setQueryParam("step", "1");
+    setQueryParam("step", "4");
   };
 
   return (
@@ -230,7 +230,7 @@ const LandlordInfoForm = ({ token, disabled }: Props) => {
       />
 
       <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
           Back
         </CustomButton>
         <CustomButton

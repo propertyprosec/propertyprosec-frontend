@@ -23,6 +23,7 @@ import { updateUserProfile } from "@/services/user.service";
 import { appendFiles } from "@/lib/files";
 import { ICountry } from "@/interface/location";
 import { revalidateCurrentUser } from "@/actions/user";
+import { ChangeOtpPrompt } from "./ChangeOtpSection";
 
 interface Props {
   countries: ICountry[];
@@ -38,6 +39,7 @@ const BuyerProfileForm = ({ countries }: Props) => {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
+    watch,
     setValue,
   } = useForm({
     resolver: zodResolver(BuyerProfileSchema),
@@ -52,8 +54,11 @@ const BuyerProfileForm = ({ countries }: Props) => {
       stateOfResidence: "",
       cityOfResidence: "",
       homeAddress: "",
+      changeOtp: "",
     },
   });
+
+  const watchedPhone = watch("phoneNumber");
 
   useEffect(() => {
     setValue("email", user?.email || "");
@@ -118,7 +123,9 @@ const BuyerProfileForm = ({ countries }: Props) => {
     const formData = new FormData();
 
     Object.keys(payload).forEach((key) => {
-      formData.append(key, payload[key]);
+      if (payload[key]) {
+        formData.append(key, payload[key]);
+      }
     });
 
     if (IdCardFile && IdCardFile.length > 0) {
@@ -137,12 +144,17 @@ const BuyerProfileForm = ({ countries }: Props) => {
   };
 
   return (
-    <>
-      <h1 className="font-medium text-xl text-black mb-6">Profile</h1>
+    <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Account Settings
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Update your personal details, identification documents, and account security preferences.
+        </p>
+      </div>
 
-      <div
-        className={`p-10 w-full bg-white  md:basis-[80%]"md:max-w-[1200px] `}
-      >
+      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
         <form onSubmit={handleSubmit(onSubmit)}>
           <TitleWithHR title="Personal Info" className="mb-6 text-left" />
 
@@ -295,17 +307,24 @@ const BuyerProfileForm = ({ countries }: Props) => {
             existingImages={null}
           />
 
+          <ChangeOtpPrompt
+            user={user}
+            token={token}
+            control={control}
+            errors={errors}
+            watchedPhone={watchedPhone}
+          />
+
           <TitleWithHR title="Change Password" className="mb-6" />
 
           <Controller
             name="oldPassword"
             control={control}
             render={({ field }) => (
-              <CustomInput
+              <PasswordInput
                 {...field}
                 label="Old Password"
                 name={field.name}
-                type="password"
                 placeholder="Enter old password"
                 wrapperClassName="mb-6"
                 errorMessage={errors.oldPassword?.message}
@@ -357,7 +376,7 @@ const BuyerProfileForm = ({ countries }: Props) => {
           </article>
         </form>
       </div>
-    </>
+    </div>
   );
 };
 

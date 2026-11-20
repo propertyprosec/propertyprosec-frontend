@@ -74,69 +74,68 @@ const CustomTable = (props: Props) => {
   return (
     <>
       {tableData && tableData.length > 0 ? (
-        <Table
-          className={cn(
-            "border-collapse text-grey10 rounded-[0.125rem] border",
-            {
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <Table
+            className={cn("border-collapse text-gray-800 w-full", {
               "text-sm": compact,
-            }
-          )}
-        >
-          {!hideHeaders && (
-            <TableHeader
-              className={cn("bg-grey2", {
-                "sticky top-0": rowGaps,
-              })}
-            >
-              <TableRow>
-                {keys?.map((key, index) => (
-                  <TableHead
-                    key={`TableHead-${index}`}
-                    className={cn("font-semibold capitalize text-grey10", {
-                      "py-2": !compact,
-                      "py-1": compact,
-                    })}
-                  >
-                    {key}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-          )}
-
-          <TableBody className="bg-white">
-            {tableData?.map((row, mainIndex) => (
-              <TableRow
-                key={`TableRow-${mainIndex}`}
-                className={cn(
-                  {
-                    "cursor-pointer": isClickable,
-                    "border-b border-grey1": !rowGaps,
-                    "border-[0.6px] border-solid border-grey1": rowGaps,
-                    "hover:bg-grey0": isClickable,
-                    "bg-grey0": striped && mainIndex % 2 === 0,
-                  },
-                  "text-grey9"
-                )}
-                onClick={() => {
-                  handleRowClick(row);
-                }}
+            })}
+          >
+            {!hideHeaders && (
+              <TableHeader
+                className={cn("bg-gray-50/90 border-b border-gray-200", {
+                  "sticky top-0 z-10": rowGaps,
+                })}
               >
-                {keys?.map((key, index) => (
-                  <TableCell
-                    key={`TableCell-${index}`}
-                    className={cn({
-                      "py-2": !compact,
-                      "py-1": compact,
-                    })}
-                  >
-                    {row[key]}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                <TableRow className="hover:bg-transparent">
+                  {keys?.map((key, index) => (
+                    <TableHead
+                      key={`TableHead-${index}`}
+                      className={cn(
+                        "font-semibold text-xs uppercase tracking-wider text-gray-500 px-4",
+                        {
+                          "py-3.5": !compact,
+                          "py-2.5": compact,
+                        }
+                      )}
+                    >
+                      {key}
+                    </TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+            )}
+
+            <TableBody className="bg-white divide-y divide-gray-100">
+              {tableData?.map((row, mainIndex) => (
+                <TableRow
+                  key={`TableRow-${mainIndex}`}
+                  className={cn(
+                    "transition-colors text-sm text-gray-800",
+                    {
+                      "cursor-pointer hover:bg-gray-50/80": isClickable,
+                      "bg-gray-50/40": striped && mainIndex % 2 === 1,
+                    }
+                  )}
+                  onClick={() => {
+                    handleRowClick(row);
+                  }}
+                >
+                  {keys?.map((key, index) => (
+                    <TableCell
+                      key={`TableCell-${index}`}
+                      className={cn("px-4", {
+                        "py-3.5": !compact,
+                        "py-2": compact,
+                      })}
+                    >
+                      {row[key]}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       ) : (
         <EmptyTable
           title={emptyTableTitle}

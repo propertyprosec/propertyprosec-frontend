@@ -37,12 +37,7 @@ const PropertyImage = (props: Props) => {
   };
 
   const showAllImgs = () => {
-    if (!user) return false;
-    if (user?.role !== USER_ROLE.BUYER) return true;
-    if (user?.role === USER_ROLE.BUYER) return true;
-    return user.propertyAccessRequests.some(
-      (property) => property.id === props.property.id
-    );
+    return Boolean(user);
   };
 
   // Fixed dimensions for all images
@@ -58,13 +53,13 @@ const PropertyImage = (props: Props) => {
       aria-label="Property media carousel"
     >
       {!showAllImgs() ? (
-        <div className="relative w-full h-[300px] md:h-[400px] overflow-hidden rounded-[0.625rem] border-[0.6px] border-grey100 p-3">
+        <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
           <Image
-            src={props.property.defaultImageUrl || props.property?.files[0]?.fileUrl}
-            alt={"property image"}
+            src={props.property.defaultImageUrl || props.property?.files?.[0]?.fileUrl || ""}
+            alt={props.property.title || "Property image"}
             width={imageWidth}
             height={imageHeight}
-            className="object-cover w-full h-full rounded-[0.625rem]"
+            className="object-cover w-full h-full"
             style={{
               objectPosition: "center",
             }}
@@ -72,7 +67,7 @@ const PropertyImage = (props: Props) => {
         </div>
       ) : (
         <>
-          <div className="relative w-full h-[300px] md:h-[400px] overflow-hidden rounded-[0.625rem] border-[0.6px] border-grey100 p-3">
+          <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
             {props.property?.files.map((file, index) => {
               const isVideo = isVideoFile(file);
 
@@ -82,7 +77,7 @@ const PropertyImage = (props: Props) => {
                 <div
                   key={index}
                   className={`absolute inset-0 transition-opacity duration-300 ${
-                    currentIndex === index ? "opacity-100" : "opacity-0"
+                    currentIndex === index ? "opacity-100 z-[1]" : "opacity-0 pointer-events-none"
                   }`}
                 >
                   {isVideo ? (
@@ -92,18 +87,17 @@ const PropertyImage = (props: Props) => {
                         width={imageWidth}
                         height={imageHeight}
                         controls
-                        className="object-cover w-full h-full rounded-[0.625rem]"
+                        className="object-cover w-full h-full"
                         style={{
                           objectPosition: "center",
                         }}
                         preload="metadata"
-                        poster={file.fileUrl + "#t=1"} // Show frame at 1 second as poster
+                        poster={file.fileUrl + "#t=1"}
                       >
                         Your browser does not support the video tag.
                       </video>
-                      {/* Video indicator overlay when not active */}
                       {currentIndex !== index && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30 rounded-[0.625rem]">
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                           <PlayCircle className="w-12 h-12 text-white opacity-80" />
                         </div>
                       )}
@@ -111,10 +105,10 @@ const PropertyImage = (props: Props) => {
                   ) : (
                     <Image
                       src={file.fileUrl}
-                      alt="Property Image"
+                      alt={props.property.title || "Property Image"}
                       width={imageWidth}
                       height={imageHeight}
-                      className="object-cover w-full h-full rounded-[0.625rem]"
+                      className="object-cover w-full h-full"
                       style={{
                         objectPosition: "center",
                       }}
@@ -123,6 +117,13 @@ const PropertyImage = (props: Props) => {
                 </div>
               );
             })}
+
+            {/* Counter pill */}
+            {props.property?.files && props.property.files.length > 0 && (
+              <div className="absolute bottom-3 right-3 z-10 bg-black/65 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-md">
+                {currentIndex + 1} / {props.property.files.length}
+              </div>
+            )}
 
             {/* Navigation arrows - only show if there are multiple files */}
             {props.property?.files && props.property.files.length > 1 && (
@@ -133,7 +134,7 @@ const PropertyImage = (props: Props) => {
                       prev === 0 ? props.property.files.length - 1 : prev - 1
                     )
                   }
-                  className="absolute left-2 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 hover:bg-opacity-75 text-white rounded-full p-2 transition-all z-10"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-900 shadow-sm rounded-full p-2 transition-all z-10"
                   aria-label="Previous media"
                 >
                   <ChevronLeft className="w-5 h-5" />
@@ -144,7 +145,7 @@ const PropertyImage = (props: Props) => {
                       prev === props.property.files.length - 1 ? 0 : prev + 1
                     )
                   }
-                  className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 hover:bg-opacity-75 text-white rounded-full p-2 transition-all z-10"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-900 shadow-sm rounded-full p-2 transition-all z-10"
                   aria-label="Next media"
                 >
                   <ChevronRight className="w-5 h-5" />
@@ -153,47 +154,40 @@ const PropertyImage = (props: Props) => {
             )}
           </div>
 
-          <div className="flex justify-center gap-2 mt-6">
-            {props.property?.files.map((file, index) => {
-              const isVideo = isVideoFile(file);
+          {props.property?.files && props.property.files.length > 1 && (
+            <div className="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1">
+              {props.property.files.map((file, index) => {
+                const isVideo = isVideoFile(file);
+                if (!file.fileUrl) return null;
 
-              return (
-                <button
-                  key={index}
-                  onClick={() => handleDotClick(index)}
-                  className={`relative w-4 h-4 rounded-full transition-all border-2 ${
-                    currentIndex === index
-                      ? "bg-grey8 border-grey8 scale-125"
-                      : "bg-grey2 border-grey2 hover:border-grey4"
-                  }`}
-                  title={isVideo ? "Video" : "Image"}
-                  aria-label={`${isVideo ? "Video" : "Image"} ${index + 1} of ${
-                    props.property.files.length
-                  }`}
-                >
-                  {isVideo && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          currentIndex === index ? "bg-white" : "bg-grey6"
-                        }`}
-                      ></div>
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Media type indicator */}
-          {props.property?.files && props.property.files.length > 0 && (
-            <div className="text-center mt-2">
-              <span className="text-sm text-grey6">
-                {isVideoFile(props.property.files[currentIndex])
-                  ? "Video"
-                  : "Image"}{" "}
-                {currentIndex + 1} of {props.property.files.length}
-              </span>
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => handleDotClick(index)}
+                    className={`relative h-16 w-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+                      currentIndex === index
+                        ? "border-primary ring-2 ring-primary/20"
+                        : "border-transparent opacity-70 hover:opacity-100"
+                    }`}
+                    aria-label={`View ${isVideo ? "Video" : "Image"} ${index + 1}`}
+                  >
+                    {isVideo ? (
+                      <div className="w-full h-full bg-gray-900 flex items-center justify-center">
+                        <PlayCircle className="w-6 h-6 text-white" />
+                      </div>
+                    ) : (
+                      <Image
+                        src={file.fileUrl}
+                        alt={`Thumbnail ${index + 1}`}
+                        width={80}
+                        height={64}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
           )}
         </>

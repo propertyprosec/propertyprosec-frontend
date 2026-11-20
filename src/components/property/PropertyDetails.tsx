@@ -48,8 +48,12 @@ const SELLER_ROLES = [
 
 
 // Helper functions
-const getPricePeriod = (categoryName?: string) =>
-  categoryName?.toLowerCase() === "shortlet" ? "day" : "year";
+const getPricePeriod = (categoryName?: string) => {
+  const normalized = categoryName?.toLowerCase();
+  if (normalized === "sale") return "";
+  if (normalized === "shortlet") return "/day";
+  return "/year";
+};
 
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
@@ -62,63 +66,103 @@ const getStatusBadgeClass = (status: string) => {
   }
 };
 
-const PropertyHeader: React.FC<{ property: IProperty }> = ({ property }) => (
-  <dl>
-    <div className="mb-2 text-grey9">
-      <dt className="sr-only">Property name</dt>
-      <dd className="font-medium">{property.title}</dd>
-    </div>
+const PropertyHeader: React.FC<{ property: IProperty }> = ({ property }) => {
+  const fullLocation = [
+    property.street,
+    property.address,
+    (property as any)?.city?.name,
+    property?.state?.name,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
-    <div className="mb-4">
-      <dt className="sr-only">Property address</dt>
-      <dd className="font-normal text-sm text-gray-500">
-        {property?.state?.name || property.address}
-      </dd>
-    </div>
+  const isAvailable = property.availability === "available";
 
-    <div>
-      <dt className="sr-only">Price</dt>
-      <dd className="text-sm text-grey10 font-medium">
-        {formatPrice(property.price)}/{getPricePeriod(property.category?.name)}
-      </dd>
-    </div>
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {property.category?.name && (
+          <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary capitalize">
+            {property.category.name.toLowerCase() === "sale"
+              ? "For Sale"
+              : property.category.name.toLowerCase() === "rent"
+              ? "For Rent"
+              : property.category.name}
+          </span>
+        )}
+        <span
+          className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize ${
+            isAvailable
+              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              : "bg-red-50 text-red-700 border border-red-200"
+          }`}
+        >
+          {property.availability || "Available"}
+        </span>
+        {property.type && (
+          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700 capitalize">
+            {property.type}
+          </span>
+        )}
+      </div>
 
-    <div className="mb-4">
-      <dt className="sr-only">Property details</dt>
-      <dd className="text-sm text-gray-500">
-        Type: {property.type} | Category: {property.category?.name} |
-        Availability: {property.availability}
-      </dd>
+      <div>
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+          {property.title}
+        </h1>
+        {fullLocation && (
+          <p className="text-sm text-gray-500 mt-1">{fullLocation}</p>
+        )}
+      </div>
+
+      <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80 flex items-baseline justify-between">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-0.5">
+            Listing Price
+          </p>
+          <p className="text-2xl font-bold text-primary tracking-tight">
+            {formatPrice(property.price, property.currency)}
+            <span className="text-sm font-normal text-gray-500 ml-1">
+              {getPricePeriod(property.category?.name)}
+            </span>
+          </p>
+        </div>
+      </div>
     </div>
-  </dl>
-);
+  );
+};
 
 const PropertyFeatures: React.FC<{ property: IProperty }> = ({ property }) => (
-  <div className="mt-6 mb-10 flex items-center gap-6 text-xs text-greyBody">
-    <PropertyFeature icon={<BedIcon />} value={`${property.bedrooms} Beds`} />
-    <PropertyFeature
-      icon={<ToiletIcon />}
-      value={`${property.toilets} Toilets`}
-    />
+  <div className="my-5 grid grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
+    <PropertyFeature icon={<BedIcon />} value={`${property.bedrooms ?? 0} Beds`} />
     <PropertyFeature
       icon={<BathIcon />}
-      value={`${property.bathrooms} Baths`}
+      value={`${property.bathrooms ?? 0} Baths`}
+    />
+    <PropertyFeature
+      icon={<ToiletIcon />}
+      value={`${property.toilets ?? 0} Toilets`}
     />
   </div>
 );
 
 const SellerInfo: React.FC<{ property: IProperty }> = ({ property }) => (
-  <div className="mb-6 p-4 bg-gray-50 rounded-lg">
-    <h3 className="text-sm font-medium text-gray-900 mb-2">
-      Seller Information
+  <div className="mb-6 p-4 bg-gray-50 border border-gray-200/80 rounded-xl">
+    <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">
+      Listed By
     </h3>
     <div className="flex items-center space-x-3">
-      <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">
+      <div className="w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xs font-bold shrink-0">
         {getInitials(property.user.fullName)}
       </div>
-      <p className="text-sm text-gray-600 font-medium">
-        {property.user.fullName}
-      </p>
+      <div>
+        <p className="text-sm text-gray-900 font-semibold">
+          {property.user.fullName}
+        </p>
+        <p className="text-xs text-gray-500 capitalize">
+          {property.user.role || "Verified Lister"}
+        </p>
+      </div>
     </div>
   </div>
 );
@@ -230,6 +274,7 @@ const PropertyDetails: React.FC<Props> = ({
       [USER_ROLE.AFFILIATE]: (
         <AffiliateButtons
           propertyId={property.id}
+          property={property}
           user={user}
           isInAffiliateShop={isInAffiliateShop}
         />
@@ -261,9 +306,11 @@ const PropertyDetails: React.FC<Props> = ({
       <PropertyFeatures property={property} />
 
       {/* Property Description */}
-      {user.role !== USER_ROLE.BUYER && (
+      {property.description && (
         <div className="mb-6">
-          <p>{property.description}</p>
+          <p className="text-sm text-gray-700 whitespace-pre-line">
+            {property.description}
+          </p>
         </div>
       )}
 

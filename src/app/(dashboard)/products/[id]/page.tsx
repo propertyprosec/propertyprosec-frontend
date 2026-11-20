@@ -1,7 +1,10 @@
 import { authConfig } from "@/authConfig";
+import { checkIfMarketplaceProductInShop } from "@/actions/affiliates";
 import ProductWrapper from "@/components/products/ProductWrapper";
+import { USER_ROLE } from "@/constants/user";
 import { fetchProductById } from "@/services/product.service";
 import { getServerSession } from "next-auth";
+import { Metadata, ResolvingMetadata } from "next";
 import React from "react";
 
 interface IParams {
@@ -10,13 +13,47 @@ interface IParams {
   }>;
 }
 
+export async function generateMetadata(
+  props: IParams,
+  parent: ResolvingMetadata
+): Promise<Metadata> {
+  const params = await props.params;
+  const id = params.id;
+
+  const product = await fetchProductById(id, undefined, {
+    cache: "no-cache",
+    next: { tags: [`product-${id}`] },
+  });
+
+  if (!product?.success || !product?.data) {
+    return {
+      title: "Product Not Found",
+    };
+  }
+
+  const data = product.data;
+  const previousImages = (await parent).openGraph?.images || [];
+  const mainImage = data.defaultImageUrl || data.files?.[0]?.fileUrl;
+
+  return {
+    title: data.title,
+    description: data.description || "View this product on Property Sec",
+    openGraph: {
+      title: data.title,
+      description: data.description || "View this product on Property Sec",
+      images: mainImage ? [mainImage, ...previousImages] : previousImages,
+    },
+  };
+}
+
 export default async function Page(props: IParams) {
   const params = await props.params;
   const session = await getServerSession(authConfig);
+  const token = session?.user?.token;
 
-  const product = await fetchProductById(params.id, {
-    cache: "force-cache",
-    next: { revalidate: 300 },
+  const product = await fetchProductById(params.id, token, {
+    cache: "no-cache",
+    next: { tags: [`product-${params.id}`] },
   });
 
   if (!product?.success || !product?.data) {
@@ -27,5 +64,20 @@ export default async function Page(props: IParams) {
     );
   }
 
-  return <ProductWrapper product={product.data} />;
+  let isInAffiliateShop = false;
+  if (session?.user?.role === USER_ROLE.AFFILIATE) {
+    try {
+      const res = await checkIfMarketplaceProductInShop(params.id);
+      isInAffiliateShop = !!res?.data;
+    } catch {
+      isInAffiliateShop = false;
+    }
+  }
+
+  return (
+    <ProductWrapper
+      product={product.data}
+      isInAffiliateShop={isInAffiliateShop}
+    />
+  );
 }

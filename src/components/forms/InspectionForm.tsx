@@ -39,6 +39,7 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
       fullName: user?.fullName || "",
       phoneNumber: user?.phoneNumber || "",
       email: user?.email || "",
+      inspectionDate: "",
     },
   });
 
@@ -53,6 +54,7 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
           fullName: data.fullName,
           email: data.email,
           phoneNumber: data.phoneNumber,
+          ...(data.inspectionDate && { inspectionDate: data.inspectionDate }),
           ...(affiliateId && { affiliateId }),
           userId: user?.id,
         },
@@ -135,6 +137,20 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
             )}
           />
         </article>
+        <Controller
+          name="inspectionDate"
+          control={control}
+          render={({ field }) => (
+            <CustomInput
+              {...field}
+              label="Preferred Inspection Date"
+              name={field.name}
+              type="date"
+              wrapperClassName="mb-6"
+              errorMessage={errors.inspectionDate?.message}
+            />
+          )}
+        />
         <div className="flex justify-end gap-4">
           <CustomButton
             variant="secondary"

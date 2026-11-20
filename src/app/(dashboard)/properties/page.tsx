@@ -32,6 +32,8 @@ async function Page({ searchParams }: { searchParams: ISearchParams }) {
     locations: queries?.locations,
     pricing: queries?.pricing,
     search: queries?.search,
+    aff: typeof queries?.aff === "string" ? queries.aff : undefined,
+    shop: typeof queries?.shop === "string" ? queries.shop : undefined,
     page: queries?.page ? parseInt(queries.page) : 1,
     limit: queries?.limit ? parseInt(queries.limit) : 20,
   };

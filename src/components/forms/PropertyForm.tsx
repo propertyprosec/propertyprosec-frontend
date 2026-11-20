@@ -371,9 +371,9 @@ const PropertyForm = (props: Props) => {
   }
 
   return (
-    <div className={`p-10 w-full bg-white  md:basis-[80%]"md:max-w-[1200px] `}>
+    <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm md:max-w-[1000px] mx-auto">
       <form onSubmit={handleSubmit(onSubmit)}>
-        <TitleWithHR title="Property Details" className="mb-6" />
+        <TitleWithHR title="Property Details" className="mb-0" />
         <Controller
           name="title"
           control={control}
@@ -449,8 +449,7 @@ const PropertyForm = (props: Props) => {
                 <p className="text-sm text-blue-800">
                   {categoryName === "sale" && (
                     <>
-                      For Sale: This property is available for purchase. The
-                      price will be displayed per year.
+                      For Sale: This property is available for outright purchase.
                     </>
                   )}
                   {categoryName === "rent" && (

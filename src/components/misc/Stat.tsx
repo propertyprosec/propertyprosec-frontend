@@ -4,17 +4,52 @@ import React from "react";
 export const Stat = (props: {
   title: string;
   value: string;
+  subtitle?: string;
+  active?: boolean;
+  onClick?: () => void;
   className?: string;
 }) => {
+  const isInteractive = Boolean(props.onClick);
   return (
     <article
+      onClick={props.onClick}
+      role={isInteractive ? "button" : undefined}
+      tabIndex={isInteractive ? 0 : undefined}
+      onKeyDown={
+        isInteractive
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                props.onClick?.();
+              }
+            }
+          : undefined
+      }
       className={cn(
-        "border-[0.6px] rounded-[0.1875rem] mb-6 p-4 md:p-0 md:mb-0 border-greyBody md:rounded-none md:border-0",
-        props.className
+        "bg-white rounded-xl border p-5 shadow-2xs flex flex-col justify-between min-w-[160px] flex-1 transition-all",
+        props.active
+          ? "border-primary ring-2 ring-primary/15 bg-primary/[0.02]"
+          : "border-gray-200",
+        isInteractive &&
+          "cursor-pointer hover:border-gray-300 hover:shadow-xs"
       )}
     >
-      <p className="mb-6">{props.title}</p>
-      <h1 className="text-2xl font-medium">{props.value}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs uppercase tracking-wider text-gray-500 font-semibold">
+          {props.title}
+        </p>
+        {props.active && (
+          <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
+        )}
+      </div>
+      <div className="mt-2">
+        <h2 className="text-2xl font-bold tracking-tight text-gray-900">
+          {props.value}
+        </h2>
+        {props.subtitle && (
+          <p className="text-[11px] text-gray-400 mt-0.5">{props.subtitle}</p>
+        )}
+      </div>
     </article>
   );
 };
@@ -26,11 +61,13 @@ export const StatsWrapper = (props: {
   return (
     <div
       className={cn(
-        "flex flex-wrap md:flex-row flex-col justify-between gap-x-6 rounded-[0.3125rem] text-white bg-grey9 py-10 px-6",
-        props.className
+        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4",
+        props.className?.replace(/\bbg-primary\b/g, "")
       )}
     >
       {props.children}
     </div>
   );
 };
+
+

@@ -1,5 +1,4 @@
 import RegisterForm from "@/components/forms/Register";
-import { TanstackProviders } from "@/components/misc/TanstackProvider";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -8,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="flex justify-center min-h-screen">
+    <div className="w-full flex justify-center">
       <RegisterForm />
     </div>
   );

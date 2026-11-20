@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
-import { Niramit } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { NextAuthProvider } from "@/components/misc/SessionProvider";
-import { getServerSession } from "next-auth";
-import { authConfig } from "@/authConfig";
+import { getCachedServerSession } from "@/authConfig";
 import React from "react";
 import Script from "next/script";
 import { TanstackProviders } from "@/components/misc/TanstackProvider";
 import ErrorBoundary from "@/components/misc/ErrorBoundary";
+import { cn } from "@/lib/utils";
 
-const niramit = Niramit({ subsets: ["latin"], weight: ["400", "700"] });
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: { template: "%s | Property Sec", default: "Property Sec" },
+  title: { template: "%s | Property Sec", default: "Property Sec | Real Estate, Financing & Marketplace" },
   description:
-    "Property Sec is a property management platform that helps you manage your properties with ease.",
+    "Property Sec is a trusted real estate, property financing, and building marketplace platform.",
 };
 
 export default async function RootLayout({
@@ -23,11 +27,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await getServerSession(authConfig);
+  const session = await getCachedServerSession();
 
   return (
-    <html lang="en">
-      <body className={niramit.className}>
+    <html lang="en" className="scroll-smooth">
+      <body
+        className={cn(
+          jakarta.className,
+          "bg-[#F8FAFC] text-[#1A1A1A] antialiased selection:bg-primary/15 selection:text-primary min-h-screen"
+        )}
+      >
         <ErrorBoundary>
           <NextAuthProvider session={session as any}>
             <TanstackProviders>{children}</TanstackProviders>

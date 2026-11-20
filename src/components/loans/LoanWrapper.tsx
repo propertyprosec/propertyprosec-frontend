@@ -45,7 +45,10 @@ const LoanWrapper = (props: Props) => {
         />
       </div>
       <div className="mb-6">
-        <LoanStats stats={props.loanData?.stats} />
+        <LoanStats
+          stats={props.loanData?.stats}
+          loans={props.loanData?.loans?.data || []}
+        />
       </div>
 
       <div>

@@ -5,10 +5,13 @@ import { IProperty } from "@/interface/property";
 export default async function FeaturedProperties() {
     let properties;
     try {
-        properties = await fetchAllProperties(undefined, {
-            cache: "force-cache",
-            next: { revalidate: 300, tags: ["properties"] },
-        });
+        properties = await fetchAllProperties(
+            { frontPage: "true" },
+            {
+                cache: "force-cache",
+                next: { revalidate: 300, tags: ["properties"] },
+            }
+        );
     } catch (error) {
         console.error('Failed to fetch properties:', error);
     }

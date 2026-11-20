@@ -66,6 +66,7 @@ const BuyerButtons: React.FC<BuyerButtonsProps> = ({ user, property }) => {
       >
         <InspectionDetails
           propertyId={property.id}
+          property={property}
           user={user}
           setShowModal={setShowInspectionModal}
         />

@@ -181,7 +181,7 @@ const LoanBankInfo = (props: Props) => {
             type="text"
             placeholder="Enter your average monthly salary"
             wrapperClassName="mb-6"
-            errorMessage={errors.bankName?.message}
+            errorMessage={errors.averageSalary?.message}
             thousandSeparator
             customInput={CustomInput}
           />
@@ -198,7 +198,7 @@ const LoanBankInfo = (props: Props) => {
               label="Bank Name"
               name={field.name}
               type="text"
-              placeholder="eg G.R.A Phase 1 Ikeja"
+              placeholder="e.g. First Bank"
               wrapperClassName="mb-6 md:w-1/2"
               errorMessage={errors.bankName?.message}
             />
@@ -213,7 +213,7 @@ const LoanBankInfo = (props: Props) => {
               label="Salary Account Number"
               name={field.name}
               type="text"
-              placeholder="eg. 12, Allen Avenue"
+              placeholder="e.g. 0123456789"
               wrapperClassName="mb-6 md:w-1/2"
               errorMessage={errors.salaryAccountNumber?.message}
               customInput={CustomInput}
@@ -279,7 +279,7 @@ const LoanBankInfo = (props: Props) => {
       </article>
 
       <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
           Back
         </CustomButton>
         <CustomButton

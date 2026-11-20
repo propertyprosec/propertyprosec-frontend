@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, FileText, Download, Calendar, DollarSign, Clock, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ILoan } from "@/interface/loan";
+import { ILoanWithDetails } from "@/interface/loan";
 import { formatDate } from "@/lib/date";
 import { formatPrice } from "@/lib/payment";
 import { getLoanById } from "@/services/loan.service";
@@ -14,6 +14,7 @@ import LoanRepayment from "./LoanRepayment";
 
 interface LoanDetailProps {
   loanId: string;
+  initialLoan?: ILoanWithDetails | null;
 }
 
 const badgeVariant = (status: string) => {
@@ -26,19 +27,22 @@ const badgeVariant = (status: string) => {
       return "destructive";
     case "disbursed":
       return "default";
+    case "completed":
+      return "default";
     default:
       return "secondary";
   }
 };
 
-export default function LoanDetail({ loanId }: LoanDetailProps) {
+export default function LoanDetail({ loanId, initialLoan = null }: LoanDetailProps) {
   const { data: session } = useSession();
   const router = useRouter();
-  const [loan, setLoan] = useState<ILoan | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loan, setLoan] = useState<ILoanWithDetails | null>(initialLoan);
+  const [loading, setLoading] = useState(!initialLoan);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialLoan) return;
     const fetchLoan = async () => {
       if (!session?.user?.token) return;
       
@@ -46,7 +50,7 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
         setLoading(true);
         const response = await getLoanById(loanId, session.user?.token);
         if (response?.success && response.data) {
-          setLoan(response.data);
+          setLoan(response.data as ILoanWithDetails);
         } else {
           setError("Loan not found");
         }
@@ -58,7 +62,7 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
     };
 
     fetchLoan();
-  }, [loanId, session?.user?.token]);
+  }, [loanId, session?.user?.token, initialLoan]);
 
   if (loading) {
     return (
@@ -102,6 +106,20 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
     );
   }
 
+  const parsedMeta = (() => {
+    if (!loan.meta) return null;
+    try {
+      return JSON.parse(loan.meta);
+    } catch {
+      return null;
+    }
+  })();
+
+  const allFiles =
+    loan.files && loan.files.length > 0
+      ? loan.files
+      : loan.loanRequest?.files || [];
+
   return (
     <div className="min-h-screen bg-gray-50 py-6 px-4">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -119,6 +137,47 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
             {loan.loanStatus.toUpperCase()}
           </Badge>
         </div>
+
+        {/* Rejection Notice */}
+        {loan.loanStatus === "rejected" && parsedMeta?.rejectionReason && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <h3 className="text-sm font-semibold text-red-800 mb-1">
+              Rejection Reason
+            </h3>
+            <p className="text-sm text-red-700">{parsedMeta.rejectionReason}</p>
+          </div>
+        )}
+
+        {/* Disbursement Notice */}
+        {parsedMeta?.disbursement && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+            <h3 className="text-sm font-semibold text-green-800 mb-2">
+              Disbursement Information
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm text-green-900">
+              <div>
+                <span className="text-green-700 block text-xs">Amount Disbursed</span>
+                <span className="font-semibold">
+                  {formatPrice(Number(parsedMeta.disbursement.disbursementAmount || loan.loanAmount))}
+                </span>
+              </div>
+              <div>
+                <span className="text-green-700 block text-xs">Method</span>
+                <span className="font-semibold capitalize">
+                  {String(parsedMeta.disbursement.disbursementMethod || "bank_transfer").replace("_", " ")}
+                </span>
+              </div>
+              <div>
+                <span className="text-green-700 block text-xs">Disbursed At</span>
+                <span className="font-semibold">
+                  {parsedMeta.disbursement.disbursedAt
+                    ? formatDate(parsedMeta.disbursement.disbursedAt)
+                    : "-"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Loan Summary */}
         <div className="bg-white rounded-lg border shadow-sm p-6">
@@ -148,11 +207,13 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
             </div>
           </div>
 
-          {loan.reasonForFunds && (
+          {(loan.reasonForFunds || loan.loanRequest?.reasonForLoanRequest) && (
             <div>
               <p className="text-sm text-gray-600 mb-2 font-medium">Reason for Funds</p>
               <div className="p-4 bg-gray-50 rounded-lg border-l-4 border-blue-400">
-                <p className="text-gray-700">{loan.reasonForFunds}</p>
+                <p className="text-gray-700">
+                  {loan.reasonForFunds || loan.loanRequest?.reasonForLoanRequest}
+                </p>
               </div>
             </div>
           )}
@@ -176,7 +237,7 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
             <div className="flex items-center gap-3">
               <div className={`w-2 h-2 rounded-full ${
                 loan.loanStatus === "pending" ? "bg-yellow-500" :
-                loan.loanStatus === "approved" || loan.loanStatus === "disbursed" ? "bg-green-500" :
+                loan.loanStatus === "approved" || loan.loanStatus === "disbursed" || loan.loanStatus === "completed" ? "bg-green-500" :
                 "bg-red-500"
               }`}></div>
               <div>
@@ -184,6 +245,7 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
                   {loan.loanStatus === "pending" ? "Under Review" :
                    loan.loanStatus === "approved" ? "Approved" :
                    loan.loanStatus === "rejected" ? "Rejected" :
+                   loan.loanStatus === "completed" ? "Completed" :
                    "Disbursed"}
                 </p>
                 <p className="text-sm text-gray-600">
@@ -205,16 +267,16 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
         </div>
 
         {/* Supporting Documents */}
-        {loan.files && loan.files.length > 0 && (
+        {allFiles.length > 0 && (
           <div className="bg-white rounded-lg border shadow-sm p-6">
             <div className="flex items-center gap-2 mb-4">
               <FileText className="w-5 h-5 text-indigo-600" />
               <h2 className="text-lg font-semibold">Supporting Documents</h2>
-              <Badge variant="outline">{loan.files.length} files</Badge>
+              <Badge variant="outline">{allFiles.length} files</Badge>
             </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {loan.files.map((file) => (
+              {allFiles.map((file) => (
                 <div
                   key={file.id}
                   className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 transition-colors"
@@ -245,9 +307,9 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
           </div>
         )}
 
-        {/* Application Information */}
-        <div className="bg-white rounded-lg border shadow-sm p-6">
-          <div className="flex items-center gap-2 mb-4">
+        {/* Applicant, Bank, Employment, Landlord & Guarantor Details */}
+        <div className="bg-white rounded-lg border shadow-sm p-6 space-y-6">
+          <div className="flex items-center gap-2">
             <User className="w-5 h-5 text-gray-600" />
             <h2 className="text-lg font-semibold">Application Information</h2>
           </div>
@@ -263,15 +325,157 @@ export default function LoanDetail({ loanId }: LoanDetailProps) {
                 {loan.hasCompletedForm ? "Complete" : "Incomplete"}
               </Badge>
             </div>
+            {loan.user && (
+              <>
+                <div>
+                  <p className="text-sm text-gray-600">Applicant Name</p>
+                  <p className="font-medium">{loan.user.fullName || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Email & Phone</p>
+                  <p className="font-medium">
+                    {loan.user.email} {loan.user.phoneNumber ? `• ${loan.user.phoneNumber}` : ""}
+                  </p>
+                </div>
+                {loan.user.homeAddress && (
+                  <div className="md:col-span-2">
+                    <p className="text-sm text-gray-600">Home Address</p>
+                    <p className="font-medium">{loan.user.homeAddress}</p>
+                  </div>
+                )}
+              </>
+            )}
+            {loan.loanRequest && (
+              <>
+                <div>
+                  <p className="text-sm text-gray-600">Rooms Occupied</p>
+                  <p className="font-medium">{loan.loanRequest.noOfRooms || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600">Years at Current Residence</p>
+                  <p className="font-medium">{loan.loanRequest.noOfYears || "-"}</p>
+                </div>
+              </>
+            )}
             <div>
               <p className="text-sm text-gray-600">Last Updated</p>
               <p className="font-medium">{formatDate(loan.updatedAt)}</p>
             </div>
             <div>
               <p className="text-sm text-gray-600">Documents</p>
-              <p className="font-medium">{loan.files?.length || 0} files uploaded</p>
+              <p className="font-medium">{allFiles.length} files uploaded</p>
             </div>
           </div>
+
+          {loan.bank && (
+            <div className="pt-4 border-t">
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">Bank & Identity Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">Bank Name</p>
+                  <p className="font-medium">{loan.bank.bankName}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Salary Account Number</p>
+                  <p className="font-medium">{loan.bank.salaryAccountNumber}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Average Monthly Salary</p>
+                  <p className="font-medium">{formatPrice(Number(loan.bank.averageSalary))}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">NIN</p>
+                  <p className="font-medium">{loan.bank.nin}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">BVN</p>
+                  <p className="font-medium">{loan.bank.bvn}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {loan.employment && (
+            <div className="pt-4 border-t">
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">Employment Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">Office Name</p>
+                  <p className="font-medium">{loan.employment.officeName}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Employer Name</p>
+                  <p className="font-medium">{loan.employment.employerName}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Position</p>
+                  <p className="font-medium">{loan.employment.positionInOffice}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Office Contact</p>
+                  <p className="font-medium">{loan.employment.officeContact}</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-gray-500">Office Address</p>
+                  <p className="font-medium">{loan.employment.officeAddress}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {loan.landlord && (
+            <div className="pt-4 border-t">
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">Current Landlord Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">Landlord Name</p>
+                  <p className="font-medium">{loan.landlord.name}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Phone Number</p>
+                  <p className="font-medium">{loan.landlord.phoneNumber}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Bank Name</p>
+                  <p className="font-medium">{loan.landlord.bankName}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Account Number</p>
+                  <p className="font-medium">{loan.landlord.accountNumber}</p>
+                </div>
+                <div className="sm:col-span-2">
+                  <p className="text-gray-500">Address</p>
+                  <p className="font-medium">{loan.landlord.address}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {loan.guarantor && (
+            <div className="pt-4 border-t">
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">Guarantor Details</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <p className="text-gray-500">Guarantor Name</p>
+                  <p className="font-medium">{loan.guarantor.name}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Email & Phone</p>
+                  <p className="font-medium">
+                    {loan.guarantor.email} • {loan.guarantor.phoneNumber}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Home Address</p>
+                  <p className="font-medium">{loan.guarantor.homeAddress}</p>
+                </div>
+                <div>
+                  <p className="text-gray-500">Office Address</p>
+                  <p className="font-medium">{loan.guarantor.officeAddress}</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Loan Repayment Section */}

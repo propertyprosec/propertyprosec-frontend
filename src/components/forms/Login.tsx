@@ -4,7 +4,6 @@ import React from "react";
 import Link from "next/link";
 import Divider from "@/components/misc/Divider";
 import CustomInput from "@/components/inputs/CustomInput";
-import Title from "@/components/misc/Title";
 import { FORGOT_PASSWORD_ROUTE, SIGN_UP_ROUTE } from "@/constants/routes";
 import { formStyle } from "@/lib/authSharedStyles";
 import PasswordInput from "@/components/inputs/PasswordInput";
@@ -29,15 +28,18 @@ const LoginForm = () => {
       await login((data as any)?.token as AccessToken);
     },
     onError: (error) => {
-      console.log('error', error)
-      showToaster(extractServerErrorMessage(error) || "An error occured on login", "destructive");
+      console.log("error", error);
+      showToaster(
+        extractServerErrorMessage(error) || "An error occurred on login",
+        "destructive"
+      );
     },
   });
 
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm({
     resolver: zodResolver(LoginFormSchema),
     defaultValues: {
@@ -58,66 +60,80 @@ const LoginForm = () => {
 
   return (
     <div className={formStyle}>
-      <form onSubmit={handleSubmit(onSubmit)}>
-        <Title title="Login" className="mb-6" />
+      <div className="mb-7 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Welcome back
+        </h1>
+        <p className="text-sm text-gray-500 mt-1.5">
+          Sign in to your Property Sec account to continue
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
         <Controller
           name="email"
           control={control}
           render={({ field }) => (
             <CustomInput
               {...field}
-              label="Email"
+              label="Email address"
               name={field.name}
               type="email"
-              placeholder="Enter email"
-              wrapperClassName="mb-6"
+              placeholder="you@example.com"
               errorMessage={errors.email?.message}
             />
           )}
         />
 
-        <Controller
-          name="password"
-          control={control}
-          render={({ field }) => (
-            <PasswordInput
-              {...field}
-              name={field.name}
-              label="Password"
-              placeholder="Enter password"
-              wrapperClassName="mb-2"
-              errorMessage={errors.password?.message}
-            />
-          )}
-        />
+        <div>
+          <Controller
+            name="password"
+            control={control}
+            render={({ field }) => (
+              <PasswordInput
+                {...field}
+                name={field.name}
+                label="Password"
+                placeholder="Enter your password"
+                errorMessage={errors.password?.message}
+              />
+            )}
+          />
 
-        <div className="mb-6">
-          <Link
-            href={FORGOT_PASSWORD_ROUTE}
-            className="italic text-grey11 font-medium"
-            prefetch
-          >
-            Forgot password?
-          </Link>
+          <div className="mt-2 flex justify-end">
+            <Link
+              href={FORGOT_PASSWORD_ROUTE}
+              className="text-xs font-semibold text-primary hover:underline"
+              prefetch
+            >
+              Forgot password?
+            </Link>
+          </div>
         </div>
 
-        <CustomButton className="w-full" loading={mutation.isPending}>
-          Login
+        <CustomButton
+          type="submit"
+          className="w-full h-11 font-semibold"
+          loading={mutation.isPending}
+          loadingText="Signing in..."
+        >
+          Sign In
         </CustomButton>
-
-        <div className="my-6 text-center text-greyBody">
-          Don’t have an account yet?{"  "}
-          <Link href={SIGN_UP_ROUTE} className="text-grey11 font-medium">
-            Sign up
-          </Link>
-        </div>
-
-        <Divider />
       </form>
 
-      <div className="mt-6">
-        <GoogleAuthButton buttonText="Continue with Google" />
-      </div>
+      <Divider text="Or continue with" />
+
+      <GoogleAuthButton buttonText="Continue with Google" />
+
+      <p className="mt-6 text-center text-sm text-gray-600">
+        Don&apos;t have an account yet?{" "}
+        <Link
+          href={SIGN_UP_ROUTE}
+          className="font-semibold text-primary hover:underline"
+        >
+          Sign up
+        </Link>
+      </p>
     </div>
   );
 };

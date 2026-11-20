@@ -16,12 +16,14 @@ const EmptyState: React.FC<Props> = ({
 }) => {
   return (
     <div
-      className={`flex flex-col items-center justify-center p-6 bg-blue-50 rounded-lg text-center ${className}`}
+      className={`col-span-full flex flex-col items-center justify-center py-14 px-6 bg-gray-50/70 border border-dashed border-gray-200 rounded-xl text-center ${className}`}
     >
-      <FolderOpen className="w-12 h-12 text-blue-500 mb-4" />
-      <h3 className="text-xl font-semibold text-blue-600 mb-2">{title}</h3>
-      <p className="text-gray-600 mb-4">{message}</p>
-      {actionButton && actionButton}
+      <div className="w-12 h-12 rounded-full bg-white border border-gray-200 flex items-center justify-center mb-4 shadow-sm">
+        <FolderOpen className="w-5 h-5 text-gray-400" />
+      </div>
+      <h3 className="text-base font-semibold text-gray-900 mb-1">{title}</h3>
+      <p className="text-sm text-gray-500 max-w-sm mb-5">{message}</p>
+      {actionButton && <div>{actionButton}</div>}
     </div>
   );
 };

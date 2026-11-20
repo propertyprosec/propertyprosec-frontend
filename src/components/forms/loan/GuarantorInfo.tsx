@@ -121,7 +121,7 @@ const GuarantorInfoForm = ({ token, disabled }: Props) => {
   };
 
   const goToPreviousStep = () => {
-    setQueryParam("step", "2");
+    setQueryParam("step", "5");
   };
   return (
     <form
@@ -210,7 +210,7 @@ const GuarantorInfoForm = ({ token, disabled }: Props) => {
         )}
       />
       <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
           Back
         </CustomButton>
         <CustomButton

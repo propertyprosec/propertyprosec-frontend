@@ -24,7 +24,7 @@ export default async function Page(
   }
 
   return (
-    <div className="flex justify-center min-h-screen">
+    <div className="w-full flex justify-center">
       <VerifyEmail email={email} />
     </div>
   );

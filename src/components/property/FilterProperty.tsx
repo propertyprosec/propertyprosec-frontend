@@ -86,6 +86,17 @@ const FilterProperty = ({
     onClose?.();
   };
 
+  const handleResetFilters = () => {
+    setSelectedCategories([]);
+    setSelectedLocations([]);
+    setSelectedPricing([]);
+    updateQueryParams([], [], []);
+    onClose?.();
+  };
+
+  const activeFilterCount =
+    selectedCategories.length + selectedLocations.length + selectedPricing.length;
+
   const pricing = [
     {
       id: "100000-",
@@ -106,65 +117,85 @@ const FilterProperty = ({
   ];
 
   return (
-    <div
+    <aside
       className={cn(
         `
-      fixed inset-0 z-40 bg-white md:relative md:bg-transparent md:h-full flex flex-col
-      ${isOpen ? "block" : "hidden md:block"}
+      fixed inset-0 z-50 bg-white md:relative md:z-auto md:bg-white md:rounded-xl md:border md:border-gray-200 md:shadow-sm flex flex-col overflow-hidden
+      ${isOpen ? "flex" : "hidden md:flex"}
     `,
         props.wrapperClass
       )}
     >
-      {/* Mobile header */}
-      <div className="flex items-center justify-between p-4 border-b md:hidden">
-        <h1 className="text-grey1000 font-medium text-lg">Filters</h1>
-        <X className="cursor-pointer" onClick={onClose} />
-      </div>
-
-      {/* Scrollable content */}
-      <div className="bg-white rounded-[0.3125rem] p-6 flex flex-col gap-[1.12rem] overflow-y-auto flex-1">
-        <h1 className="text-grey1000 font-medium text-lg hidden md:block">
-          Filter
-        </h1>
-        <div className="flex-1">
-          <FilterItem
-            title="Category"
-            items={categories || []}
-            selectedItems={selectedCategories}
-            onSelectionChange={(data) => {
-              setSelectedCategories(data);
-            }}
-          />
-          <FilterItem
-            title="Location"
-            items={country?.states || []}
-            selectedItems={selectedLocations}
-            onSelectionChange={(data) => {
-              setSelectedLocations(data);
-            }}
-          />
-          <FilterItem
-            title="Pricing"
-            items={pricing || []}
-            selectedItems={selectedPricing}
-            onSelectionChange={(data) => {
-              setSelectedPricing(data);
-            }}
-            multiple={false}
-          />
+      {/* Header */}
+      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <div className="flex items-center gap-2">
+          <h2 className="text-gray-900 font-semibold text-base">Filters</h2>
+          {activeFilterCount > 0 && (
+            <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-semibold rounded-full bg-primary/10 text-primary">
+              {activeFilterCount}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          {activeFilterCount > 0 && (
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="text-xs font-medium text-gray-500 hover:text-gray-900 transition-colors"
+            >
+              Reset
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 rounded-lg text-gray-500 hover:text-gray-900 hover:bg-gray-100 md:hidden"
+            aria-label="Close filters"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
       </div>
 
-      <div className="sticky bottom-0 left-0 right-0 p-4 bg-white border-t">
+      {/* Scrollable content */}
+      <div className="p-5 flex flex-col gap-5 overflow-y-auto flex-1 max-h-[calc(100vh-10rem)] md:max-h-[calc(100vh-14rem)]">
+        <FilterItem
+          title="Category"
+          items={categories || []}
+          selectedItems={selectedCategories}
+          onSelectionChange={(data) => {
+            setSelectedCategories(data);
+          }}
+        />
+        <FilterItem
+          title="Location"
+          items={country?.states || []}
+          selectedItems={selectedLocations}
+          onSelectionChange={(data) => {
+            setSelectedLocations(data);
+          }}
+        />
+        <FilterItem
+          title="Price Range"
+          items={pricing || []}
+          selectedItems={selectedPricing}
+          onSelectionChange={(data) => {
+            setSelectedPricing(data);
+          }}
+          multiple={false}
+        />
+      </div>
+
+      <div className="p-4 bg-gray-50/80 border-t border-gray-100">
         <CustomButton
-          variant="secondary"
+          variant="primary"
           onClick={handleApplyFilter}
           className="w-full"
         >
-          Apply Filter
+          Apply Filters
         </CustomButton>
       </div>
-    </div>
+    </aside>
   );
 };
 

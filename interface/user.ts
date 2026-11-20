@@ -63,6 +63,8 @@ export interface IUser {
   bankName?: string;
   bankAccountNumber?: string;
   bankAccountName?: string;
+  phoneUpdatedAt?: string | null;
+  bankUpdatedAt?: string | null;
   monthlySalary?: number;
 
   bvn?: string;

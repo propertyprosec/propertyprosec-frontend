@@ -3,63 +3,38 @@
 import React from "react";
 import Divider from "@/components/misc/Divider";
 import CustomInput from "@/components/inputs/CustomInput";
-import Title from "@/components/misc/Title";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { SIGN_IN_ROUTE, VERIFY_EMAIL_ROUTE } from "@/constants/routes";
-import { formStyle } from "@/lib/authSharedStyles";
 import SelectInput from "@/components/inputs/SelectInput";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { RegisterFormSchema } from "@/store/schema/registerSchema";
 import { z } from "zod";
-import {
-  backendValidationError,
-  extractServerErrorMessage,
-  showToaster,
-} from "@/lib/general";
+import { extractServerErrorMessage, showToaster } from "@/lib/general";
 import PasswordInput from "../inputs/PasswordInput";
 import { useRouter } from "next/navigation";
 import GoogleAuthButton from "../auth/GoogleAuth";
 import { userRoles } from "@/store/data/user";
 import CustomButton from "../buttons/CustomButton";
 import { IUserRole } from "@/interface/user";
-import { $requestWithoutToken } from "@/api/general";
 import { useMutation } from "@tanstack/react-query";
 import { register } from "@/services/auth.service";
 import { useUser } from "@/hooks/useUser";
-import { USER_ROLE } from "@/constants/user";
-import { useLocalSearchParams } from "@/hooks/useLocalSearchParams";
-
-type IRegisterUserField =
-  | "email"
-  | "password"
-  | "phoneNumber"
-  | "role"
-  | "confirmPassword"
-  | "fullName";
 
 const RegisterForm = () => {
   const { push } = useRouter();
   const { user } = useUser();
-  const { setSearchParams } = useLocalSearchParams();
 
   const mutation = useMutation({
     mutationFn: register,
     onSuccess: (data) => {
-      showToaster(data?.message || "Your account has been registered successfully! Confirm your email to complete your registration", "success");
+      showToaster(
+        data?.message ||
+          "Your account has been registered successfully! Confirm your email to complete your registration",
+        "success"
+      );
 
       push(`${VERIFY_EMAIL_ROUTE}?email=${data?.data?.email}`);
-      // if (user && user.role === USER_ROLE.ADMIN) {
-      //   showToaster(
-      //     "User account has been registered successfully!",
-      //     "success"
-      //   );
-      //   setSearchParams("addedByAdmin", "true");
-      //   return;
-      // }
-      // showToaster("Your account has been registered successfully!", "success");
-      // push(SIGN_IN_ROUTE);
     },
     onError: (error) => {
       console.log("error from component", error);
@@ -71,7 +46,6 @@ const RegisterForm = () => {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-    setError,
   } = useForm({
     resolver: zodResolver(RegisterFormSchema),
     defaultValues: {
@@ -95,133 +69,144 @@ const RegisterForm = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className={formStyle}>
-      <Title title="Sign up" className="mb-6" />
+    <div className="p-6 sm:p-10 w-full max-w-[540px] mx-auto bg-white rounded-2xl border border-gray-200 shadow-sm">
+      <div className="mb-7 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Create an account
+        </h1>
+        <p className="text-sm text-gray-500 mt-1.5">
+          Join Property Sec to buy, rent, or list properties and products
+        </p>
+      </div>
 
-      <Controller
-        name="role"
-        control={control}
-        render={({ field }) => (
-          <SelectInput
-            inputProps={{ ...field }}
-            name={field.name}
-            formLabel="Role"
-            placeholder="Select your role"
-            value={field.value || ""}
-            options={userRoles}
-            onValueChange={(value) => {
-              console.log("value", value);
-              field.onChange(value);
-            }}
-            wrapperClassName="mb-6 w-full"
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Controller
+            name="role"
+            control={control}
+            render={({ field }) => (
+              <SelectInput
+                inputProps={{ ...field }}
+                name={field.name}
+                formLabel="Account Type"
+                placeholder="Select your role"
+                value={field.value || ""}
+                options={userRoles}
+                onValueChange={(value) => {
+                  field.onChange(value);
+                }}
+                wrapperClassName="w-full"
+                errorMessage={errors.role?.message}
+              />
+            )}
           />
-        )}
-      />
 
-      <Controller
-        name="fullName"
-        control={control}
-        render={({ field }) => (
-          <CustomInput
-            {...field}
-            label="Full name"
-            type="text"
-            name={field.name}
-            placeholder="Enter your full name"
-            wrapperClassName="mb-6"
-            errorMessage={errors.fullName?.message}
+          <Controller
+            name="fullName"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Full name"
+                type="text"
+                name={field.name}
+                placeholder="Enter your full name"
+                errorMessage={errors.fullName?.message}
+              />
+            )}
           />
-        )}
-      />
+        </div>
 
-      <article className="md:flex gap-6">
-        <Controller
-          name="email"
-          control={control}
-          render={({ field }) => (
-            <CustomInput
-              {...field}
-              label="Email"
-              name={field.name}
-              type="email"
-              placeholder="Enter email"
-              wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.email?.message}
-            />
-          )}
-        />
-        <Controller
-          name="phoneNumber"
-          control={control}
-          render={({ field }) => (
-            <CustomInput
-              {...field}
-              label="Phone number"
-              name={field.name}
-              type="tel"
-              placeholder="Enter phone number"
-              wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.phoneNumber?.message}
-            />
-          )}
-        />
-      </article>
-
-      <Controller
-        name="password"
-        control={control}
-        render={({ field }) => (
-          <PasswordInput
-            {...field}
-            name={field.name}
-            label="Password"
-            placeholder="Enter password"
-            wrapperClassName="mb-6"
-            errorMessage={errors.password?.message}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Controller
+            name="email"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Email address"
+                name={field.name}
+                type="email"
+                placeholder="you@example.com"
+                errorMessage={errors.email?.message}
+              />
+            )}
           />
-        )}
-      />
-
-      <Controller
-        name="confirmPassword"
-        control={control}
-        render={({ field }) => (
-          <PasswordInput
-            {...field}
-            name={field.name}
-            label="Confirm Password"
-            placeholder="Confirm Password"
-            wrapperClassName="mb-6"
-            errorMessage={errors.confirmPassword?.message}
+          <Controller
+            name="phoneNumber"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Phone number"
+                name={field.name}
+                type="tel"
+                placeholder="Enter phone number"
+                errorMessage={errors.phoneNumber?.message}
+              />
+            )}
           />
-        )}
-      />
+        </div>
 
-      <CustomButton
-        className="w-full"
-        type="submit"
-        loading={mutation.isPending || isSubmitting}
-      >
-        Sign up
-      </CustomButton>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Controller
+            name="password"
+            control={control}
+            render={({ field }) => (
+              <PasswordInput
+                {...field}
+                name={field.name}
+                label="Password"
+                placeholder="Create a password"
+                errorMessage={errors.password?.message}
+              />
+            )}
+          />
+
+          <Controller
+            name="confirmPassword"
+            control={control}
+            render={({ field }) => (
+              <PasswordInput
+                {...field}
+                name={field.name}
+                label="Confirm Password"
+                placeholder="Confirm password"
+                errorMessage={errors.confirmPassword?.message}
+              />
+            )}
+          />
+        </div>
+
+        <CustomButton
+          className="w-full h-11 font-semibold mt-2"
+          type="submit"
+          loading={mutation.isPending || isSubmitting}
+          loadingText="Creating account..."
+        >
+          Create Account
+        </CustomButton>
+      </form>
 
       {!user && (
         <>
-          <div className="my-6 text-center">
-            Already have an account? {"  "}
-            <Link href={SIGN_IN_ROUTE} className="text-blue-600 underline" prefetch>
-              Login
+          <Divider text="Or sign up with" />
+
+          <GoogleAuthButton buttonText="Sign up with Google" />
+
+          <p className="mt-6 text-center text-sm text-gray-600">
+            Already have an account?{" "}
+            <Link
+              href={SIGN_IN_ROUTE}
+              className="font-semibold text-primary hover:underline"
+              prefetch
+            >
+              Sign in
             </Link>
-          </div>
-
-          <Divider />
-
-          <div className="mt-6">
-            <GoogleAuthButton buttonText="Sign up with Google" />
-          </div>
+          </p>
         </>
       )}
-    </form>
+    </div>
   );
 };
 

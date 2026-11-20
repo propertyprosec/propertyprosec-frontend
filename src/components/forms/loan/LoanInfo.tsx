@@ -121,7 +121,22 @@ const LoanInfoForm = (props: Props) => {
       setValue("email", user.email || email || "");
       setValue("phoneNumber", user.phoneNumber || phoneNumber || "");
       setValue("fullName", user.fullName || fullName || "");
-      setValue("nationality", user.nationality || nationality || "");
+      const initialNationality = user.nationality || nationality || "";
+      setValue("nationality", initialNationality);
+      if (initialNationality && props.countries.length > 0) {
+        const matched =
+          props.countries.find(
+            (c) =>
+              String(c.id) === String(initialNationality) ||
+              c.name.toLowerCase() === String(initialNationality).toLowerCase()
+          ) || props.countries[0];
+        if (matched) {
+          setSelectedCountry(matched);
+          setHasSelectedCountry(true);
+        }
+      } else if (props.countries.length === 1) {
+        setSelectedCountry(props.countries[0]);
+      }
       setValue("stateOfOrigin", user.stateOfOrigin || stateOfOrigin || "");
       setValue("homeAddress", user.homeAddress || homeAddress || "");
       setValue("religion", user.religion || religion || "");
@@ -129,7 +144,7 @@ const LoanInfoForm = (props: Props) => {
     }
     if (amount) setValue("amount", amount);
     if (duration) setValue("duration", duration);
-  }, [user, setValue, amount, duration, email, phoneNumber, fullName, nationality, stateOfOrigin, homeAddress, religion, nextOfKin]);
+  }, [user, setValue, amount, duration, email, phoneNumber, fullName, nationality, stateOfOrigin, homeAddress, religion, nextOfKin, props.countries]);
 
   const onSubmit: SubmitHandler<z.infer<typeof LoanInfoSchema>> = async (
     payload
@@ -140,9 +155,9 @@ const LoanInfoForm = (props: Props) => {
       return;
     }
 
-    if (files.length !== 3) {
-      setFileErrMessage("Please upload 3 images");
-      showToaster("Please upload 3 images", "destructive");
+    if (files.length > 3) {
+      setFileErrMessage("Please upload at most 3 images");
+      showToaster("Please upload at most 3 images", "destructive");
       return;
     }
 
@@ -242,7 +257,7 @@ const LoanInfoForm = (props: Props) => {
             {...field}
             label="Full Name"
             name={field.name}
-            value={user?.fullName || ""}
+            value={field.value || ""}
             disabled={!!user?.fullName}
             type="text"
             placeholder="eg John Doe"
@@ -261,7 +276,7 @@ const LoanInfoForm = (props: Props) => {
               {...field}
               label="Email Address"
               name={field.name}
-              value={user?.email || ""}
+              value={field.value || ""}
               disabled={!!user?.email}
               type="text"
               placeholder="eg johndoe@gmail.com"
@@ -278,7 +293,7 @@ const LoanInfoForm = (props: Props) => {
               {...field}
               label="Phone Number"
               name={field.name}
-              value={user?.phoneNumber || ""}
+              value={field.value || ""}
               disabled={!!user?.phoneNumber}
               type="text"
               placeholder="eg 08012345678"
@@ -332,7 +347,7 @@ const LoanInfoForm = (props: Props) => {
                   value: state.stateCode,
                 })) || []
               }
-              disabled={!hasSelectedCountry}
+              disabled={!hasSelectedCountry && !selectedCountry}
               onValueChange={(value) => {
                 field.onChange(value);
               }}
@@ -426,7 +441,7 @@ const LoanInfoForm = (props: Props) => {
       </article>
 
       <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
           Back
         </CustomButton>
         <CustomButton

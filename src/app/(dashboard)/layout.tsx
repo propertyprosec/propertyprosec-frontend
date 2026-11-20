@@ -1,7 +1,6 @@
 import DashboardHeader from "@/components/header/DashboardHeader";
 import { USER_ROLE } from "@/constants/user";
-import { getServerSession } from "next-auth";
-import { authConfig } from "@/authConfig";
+import { getCachedServerSession } from "@/authConfig";
 import React from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import FooterMenu from "@/components/footer/FooterMenu";
@@ -9,7 +8,7 @@ import { redirect } from "next/navigation";
 import { SIGN_IN_ROUTE } from "@/constants/routes";
 
 const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
-  const session = await getServerSession(authConfig);
+  const session = await getCachedServerSession();
   const user = session?.user;
 
   if (!session || !user) {
@@ -29,11 +28,11 @@ const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
   }
 
   return (
-    <div className="relative bg-offWhite min-h-screen overflow-y-auto">
-      <DashboardHeader  />
-      <div className="mx-auto max-w-screen-xl space-y-8 px-4 py-16 sm:px-6 lg:space-y-16 lg:px-8">
+    <div className="relative bg-[#F8FAFC] min-h-screen flex flex-col">
+      <DashboardHeader />
+      <main className="mx-auto w-full max-w-screen-xl flex-1 space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
         {children}
-      </div>
+      </main>
       <FooterMenu />
     </div>
   );

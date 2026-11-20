@@ -7,8 +7,10 @@ export const fetchCategories = async (type?: ICategoryType) => {
   return safeServiceCall(async () => {
     const response = await $requestWithoutToken.get<ICategory[]>(
       `/categories?type=${type}`,
-      "force-cache"
+      "force-cache",
+      { revalidate: 1800, tags: [`categories-${type || "all"}`] }
     );
     return response;
   });
 };
+

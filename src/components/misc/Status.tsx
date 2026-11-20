@@ -7,15 +7,18 @@ interface Props {
 }
 const Status = ({ status, text }: Props) => {
   return (
-    <p
-      className={cn("capitalize w-fit px-3 py-2 rounded-[3px]", {
-        ["bg-successLight text-success"]: status === "active",
-        ["bg-grey100 text-grey8"]: status === "inactive",
-        ["bg-pendingLight text-pending"]: status === "pending",
-      })}
+    <span
+      className={cn(
+        "inline-flex items-center capitalize w-fit px-2.5 py-1 rounded-full text-xs font-medium border",
+        {
+          "bg-emerald-50 text-emerald-700 border-emerald-200": status === "active",
+          "bg-gray-100 text-gray-700 border-gray-200": status === "inactive",
+          "bg-amber-50 text-amber-700 border-amber-200": status === "pending",
+        }
+      )}
     >
       {text || status}
-    </p>
+    </span>
   );
 };
 

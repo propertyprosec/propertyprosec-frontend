@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Title from "@/components/misc/Title";
 import { formStyle } from "@/lib/authSharedStyles";
 import CustomButton from "../buttons/CustomButton";
 import { FORGOT_PASSWORD_ROUTE, SIGN_IN_ROUTE } from "@/constants/routes";
@@ -37,7 +36,7 @@ const ResetPasswordForm = (props: Props) => {
 
   const mutation = useMutation({
     mutationFn: resetPasswordApi,
-    onSuccess: (api) => {
+    onSuccess: () => {
       showToaster(
         "Your password has been reset successfully! You can now log in with your new password.",
         "success"
@@ -71,42 +70,49 @@ const ResetPasswordForm = (props: Props) => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className={formStyle}>
-      <Title title="Reset password" className="mb-6" />
-      <p className="text-center font-medium mb-8 text-greyBody">
-        Please note, this link will expire in 20 minutes if you do not reset
-        your password.{" "}
-      </p>
+      <div className="mb-7 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Set new password
+        </h1>
+        <p className="text-sm text-gray-500 mt-1.5">
+          Please enter your new password below. This reset link expires in 20 minutes.
+        </p>
+      </div>
 
-      <Controller
-        name="password"
-        control={control}
-        render={({ field }) => (
-          <PasswordInput
-            {...field}
-            label="New password"
-            placeholder="Enter new password"
-            errorMessage={errors.password?.message}
-            wrapperClassName="mb-8"
-          />
-        )}
-      />
+      <div className="space-y-5 mb-6">
+        <Controller
+          name="password"
+          control={control}
+          render={({ field }) => (
+            <PasswordInput
+              {...field}
+              label="New password"
+              placeholder="Enter new password"
+              errorMessage={errors.password?.message}
+            />
+          )}
+        />
 
-      <Controller
-        name="confirmPassword"
-        control={control}
-        render={({ field }) => (
-          <PasswordInput
-            {...field}
-            label="Re-enter password"
-            placeholder="Re-enter new password"
-            errorMessage={errors.confirmPassword?.message}
-            wrapperClassName="mb-8"
-          />
-        )}
-      />
+        <Controller
+          name="confirmPassword"
+          control={control}
+          render={({ field }) => (
+            <PasswordInput
+              {...field}
+              label="Confirm new password"
+              placeholder="Re-enter new password"
+              errorMessage={errors.confirmPassword?.message}
+            />
+          )}
+        />
+      </div>
 
-      <CustomButton className="w-full mb-6" loading={mutation.isPending}>
-        Send
+      <CustomButton
+        className="w-full h-11 font-semibold"
+        loading={mutation.isPending}
+        loadingText="Updating password..."
+      >
+        Reset Password
       </CustomButton>
     </form>
   );

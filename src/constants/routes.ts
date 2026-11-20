@@ -45,6 +45,9 @@ export const ADMIN_USERS_ROUTE = "/admin/users";
 export const ADMIN_LOANS_ROUTE = "/admin/loans";
 export const ADMIN_LOAN_DETAIL_ROUTE = "/admin/loans";
 export const ADMIN_FRONT_PAGE_ROUTE = "/admin/front-page";
+export const ADMIN_ORDERS_ROUTE = "/admin/orders";
+export const ORDERS_ROUTE = "/orders";
+export const CO_INVEST_ROUTE = "/co-invest";
 export const MY_PURCHASES_ROUTE = "/my-purchases";
 export const MY_INSPECTIONS_ROUTE = "/my-inspections";
 

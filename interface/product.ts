@@ -1,7 +1,12 @@
+import { ICategory, ISubcategory } from "./category";
+import { ICity, IState } from "./location";
+import { IUser } from "./user";
+
 export enum PRODUCT_CONDITION_ENUMS {
   NEW = "new",
   USED = "used",
   REFURBISHED = "refurbished",
+  NOT_APPLICABLE = "not_applicable",
 }
 
 export enum IPRODUCT_STATUS_ENUMS {
@@ -19,32 +24,45 @@ export type IProductStatus =
   | "closed"
   | "rejected";
 
-export type IProductCondition = "new" | "used" | "refurbished";
+export type IProductCondition =
+  | "new"
+  | "used"
+  | "refurbished"
+  | "not_applicable";
+
+export type IProductAvailability = "available" | "sold";
 
 export interface IProduct {
   id: string;
   title: string;
   description: string;
   price: number;
+  currency?: string;
   condition: IProductCondition;
   status: IProductStatus;
-  brand?: string;
-  model?: string;
+  brand?: string | null;
+  model?: string | null;
   specifications?: string | null;
   countryId: string;
   stateId: string;
   cityId: string;
-  address: string;
+  address?: string | null;
   userId: string;
-  availability: IProductAvailability
+  availability: IProductAvailability;
   categoryId: string;
-  subCategoryId: string;
+  subcategoryId?: string | null;
+  subCategoryId?: string | null;
   negotiable: boolean;
   quantity: number;
   views: number;
   files: IProductFileRecord[];
-  defaultImageUrl?: string;
-  meta?: string;
+  defaultImageUrl?: string | null;
+  meta?: string | null;
+  user?: IUser;
+  category?: ICategory;
+  subcategory?: ISubcategory;
+  state?: IState;
+  city?: ICity;
   createdAt: string;
   updatedAt: string;
 }
@@ -55,7 +73,7 @@ export interface IProductFileRecord {
   fileUrl: string;
   fileName: string;
   fileType: string;
-  meta: string | IProductFileMetadata; // JSON string representing IFileMetadata
+  meta: string | IProductFileMetadata;
   createdAt: string;
   updatedAt: string;
 }
@@ -65,5 +83,3 @@ export interface IProductFileMetadata {
   size: number;
   type: string;
 }
-
-export type IProductAvailability = "available" | "sold"

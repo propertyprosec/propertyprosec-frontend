@@ -4,6 +4,7 @@ import { buildNextTags } from "@/lib/cacheTags";
 import { ILoan, ILoanSummary } from "@/interface/loan";
 import { IUser, IUserRole } from "@/interface/user";
 import { IFetchAllPropertiesResponse } from "./properties.service";
+import { IFetchAllProductsResponse } from "./product.service";
 
 interface IResponse {
   users: IUser[];
@@ -59,8 +60,13 @@ interface ILoanRequestsResponse {
   meta?: IMeta;
   statistics?: {
     totalLoans: number;
+    pendingLoans?: number;
+    approvedLoans?: number;
+    disbursedLoans?: number;
+    overdueLoans?: number;
     activeLoans: number;
     completedLoans: number;
+    rejectedLoans?: number;
   };
 }
 export const fetchSubscribedUsers = async (
@@ -192,12 +198,20 @@ export const rejectLoan = async (
   }
 };
 
-export const disburseLoan = async (token: string, loanId: string) => {
+export const disburseLoan = async (
+  token: string,
+  loanId: string,
+  payload?: {
+    disbursementMethod?: string;
+    disbursementDetails?: string;
+    disbursementAmount?: string | number;
+  }
+) => {
   try {
     const response = await $requestWithToken.patch(
       `/loans/${loanId}/disburse`,
       token,
-      {}
+      payload || {}
     );
     return response;
   } catch (error) {
@@ -565,6 +579,78 @@ export const fetchAllPropertiesAdmin = async (
     const nextConfig = buildNextTags(["admin-properties"], options);
 
     const response = await $requestWithToken.get<IFetchAllPropertiesResponse>(
+      url,
+      token,
+      options?.cache ?? "force-cache",
+      nextConfig
+    );
+    return response;
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const fetchAllProductsAdmin = async (
+  token: string,
+  filters?: {
+    categories?: string[] | string;
+    locations?: string[] | string;
+    pricing?: string[] | string;
+    condition?: string[] | string;
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  },
+  options?: IFetchOptions
+) => {
+  try {
+    const params = new URLSearchParams();
+
+    if (filters?.categories) {
+      const categories = Array.isArray(filters.categories)
+        ? filters.categories
+        : JSON.parse(filters.categories);
+      params.append("categories", JSON.stringify(categories));
+    }
+    if (filters?.locations) {
+      const locations = Array.isArray(filters.locations)
+        ? filters.locations
+        : JSON.parse(filters.locations);
+      params.append("locations", JSON.stringify(locations));
+    }
+    if (filters?.pricing) {
+      const pricing = Array.isArray(filters.pricing)
+        ? filters.pricing
+        : JSON.parse(filters.pricing);
+      params.append("pricing", JSON.stringify(pricing));
+    }
+    if (filters?.condition) {
+      const condition = Array.isArray(filters.condition)
+        ? JSON.stringify(filters.condition)
+        : filters.condition;
+      params.append("condition", condition);
+    }
+    if (filters?.status) {
+      params.append("status", filters.status);
+    }
+    if (filters?.search) {
+      params.append("search", filters.search);
+    }
+    if (filters?.page) {
+      params.append("page", filters.page.toString());
+    }
+    if (filters?.limit) {
+      params.append("limit", filters.limit.toString());
+    }
+
+    const url = `/admin/products${
+      params.toString() ? `?${params.toString()}` : ""
+    }`;
+
+    const nextConfig = buildNextTags(["admin-products"], options);
+
+    const response = await $requestWithToken.get<IFetchAllProductsResponse>(
       url,
       token,
       options?.cache ?? "force-cache",

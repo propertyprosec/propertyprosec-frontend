@@ -2,6 +2,7 @@ import React from "react";
 import PropertyPaymentForm from "@/components/forms/PropertyPaymentForm";
 import { IUser } from "@/interface/user";
 import { IProperty } from "@/interface/property";
+import { computeClientEscrowSplit } from "@/interface/order";
 import { formatPrice } from "@/lib/payment";
 
 interface Props {
@@ -11,20 +12,58 @@ interface Props {
   property: IProperty;
 }
 
+const STEPS = [
+  "You will be taken to Paystack to pay securely into Prosec escrow.",
+  "Your payment (price + 7.5% VAT) is held safely until delivery is confirmed.",
+  "A receipt is sent to the email you enter below.",
+];
+
 const PropertyPaymentDetails = (props: Props) => {
+  const { property } = props;
+  const location = [property.street, property.address].filter(Boolean).join(", ");
+  const split = computeClientEscrowSplit(Number(property.price || 0));
+
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-medium mb-[1.62rem]">Property Purchase</h2>
-      <div className="mb-[1.62rem]">
-        <h3 className="text-lg font-medium mb-2">{props.property.title}</h3>
-        <p className="text-gray-600 mb-2">{props.property.address}</p>
-        <p className="text-xl font-semibold text-primary mb-4">
-          {formatPrice(props.property.price, props.property.currency)}
-        </p>
-        <p className="text-sm text-gray-500">
-          Complete the payment below to purchase this property. This is a secure transaction processed through our payment gateway.
-        </p>
+    <div>
+      <div className="mb-5 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+        <p className="text-sm font-medium text-gray-900">{property.title}</p>
+        {location && <p className="mt-0.5 text-xs text-gray-500">{location}</p>}
+        <div className="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-xs">
+          <div className="flex items-center justify-between text-gray-600">
+            <span>Listed Price</span>
+            <span>{formatPrice(split.price, property.currency)}</span>
+          </div>
+          <div className="flex items-center justify-between text-gray-600">
+            <span>VAT (7.5%)</span>
+            <span>{formatPrice(split.vat, property.currency)}</span>
+          </div>
+          <div className="flex items-center justify-between border-t border-gray-200 pt-2">
+            <span className="font-medium text-gray-700">
+              Total Payable to Escrow
+            </span>
+            <span className="text-base font-semibold text-gray-900">
+              {formatPrice(split.total, property.currency)}
+            </span>
+          </div>
+        </div>
       </div>
+
+      <div className="mb-6">
+        <p className="mb-2 text-sm font-medium text-gray-900">
+          What happens next
+        </p>
+        <ol className="space-y-2">
+          {STEPS.map((step, index) => (
+            <li key={step} className="flex items-start gap-3 text-sm text-gray-600">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-gray-300 text-[11px] font-medium text-gray-600">
+                {index + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       <PropertyPaymentForm {...props} />
     </div>
   );

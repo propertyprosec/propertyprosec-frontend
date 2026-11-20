@@ -26,7 +26,7 @@ export default async function Page(
   }
 
   return (
-    <div className="flex justify-center min-h-screen">
+    <div className="w-full flex justify-center">
       <ResetPasswordForm token={token} email={email} />
     </div>
   );

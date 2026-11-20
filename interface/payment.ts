@@ -6,6 +6,12 @@ export type Status = "ACTIVE" | "INACTIVE" | "PENDING" | "CANCELLED";
 export type IPaymentMethod = "paystack" | "transfer";
 
 export type PlanName =
+  | "FREE"
+  | "GOLD"
+  | "SILVER"
+  | "BRONZE"
+  | "PLATINUM"
+  | "UNLIMITED"
   | "Free"
   | "Premium"
   | "VIP"
@@ -157,6 +163,8 @@ export type TransactionType =
   | "wallet:debit"
   | "inspection"
   | "property_purchase"
+  | "product_purchase"
+  | "co_investment"
   | "loan_repayment";
 
 type PaymentChannels =

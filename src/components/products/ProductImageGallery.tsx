@@ -1,9 +1,10 @@
 "use client";
 
-import { useUser } from "@/hooks/useUser";
 import { IProduct } from "@/interface/product";
 import Image from "next/image";
 import React, { useState } from "react";
+import { PlayCircle, ChevronLeft, ChevronRight, Package } from "lucide-react";
+import { isVideoFile } from "@/lib/files";
 
 interface Props {
   product: IProduct;
@@ -11,49 +12,177 @@ interface Props {
 
 const ProductImageGallery = ({ product }: Props) => {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const { user } = useUser();
+
+  const files = product?.files || [];
+  const imageWidth = 800;
+  const imageHeight = 500;
 
   const handleDotClick = (index: number) => {
     setCurrentIndex(index);
   };
 
+  const handleKeyboardNavigation = (e: React.KeyboardEvent) => {
+    if (!files || files.length <= 1) return;
+
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setCurrentIndex((prev) => (prev === 0 ? files.length - 1 : prev - 1));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setCurrentIndex((prev) => (prev === files.length - 1 ? 0 : prev + 1));
+    }
+  };
+
+  if (!files.length && !product.defaultImageUrl) {
+    return (
+      <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 flex items-center justify-center bg-gray-100 text-gray-400">
+        <div className="flex flex-col items-center gap-2">
+          <Package className="w-12 h-12 stroke-[1.5]" />
+          <span className="text-sm">No product images available</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!files.length && product.defaultImageUrl) {
+    return (
+      <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
+        <Image
+          src={product.defaultImageUrl}
+          alt={product.title || "Product image"}
+          width={imageWidth}
+          height={imageHeight}
+          className="object-cover w-full h-full"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="max-h-[400px] md:max-h-[500px] relative">
-      <div className="max-h-[300px] md:max-h-[400px] p-3 border-[0.6px] mb-10 rounded-[0.625rem] border-grey100">
-        {product?.files.length > 0 ? (
-          product.files.map((file, index) => (
+    <div
+      className="relative"
+      tabIndex={0}
+      onKeyDown={handleKeyboardNavigation}
+      role="region"
+      aria-label="Product media carousel"
+    >
+      <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
+        {files.map((file, index) => {
+          const isVideo = isVideoFile(file as any);
+
+          if (!file.fileUrl) return null;
+
+          return (
             <div
-              key={index}
-              className={`${currentIndex === index ? "block" : "hidden"}`}
+              key={file.id || index}
+              className={`absolute inset-0 transition-opacity duration-300 ${
+                currentIndex === index
+                  ? "opacity-100 z-[1]"
+                  : "opacity-0 pointer-events-none"
+              }`}
             >
-              <Image
-                src={file.fileUrl}
-                alt={file.fileName || "Product image"}
-                width={400}
-                height={400}
-                className="rounded-[0.625rem] object-cover w-full max-h-[300px] md:max-h-[400px]"
-              />
+              {isVideo ? (
+                <div className="relative w-full h-full">
+                  <video
+                    src={file.fileUrl}
+                    width={imageWidth}
+                    height={imageHeight}
+                    controls
+                    className="object-cover w-full h-full"
+                    preload="metadata"
+                    poster={file.fileUrl + "#t=1"}
+                  >
+                    Your browser does not support the video tag.
+                  </video>
+                  {currentIndex !== index && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                      <PlayCircle className="w-12 h-12 text-white opacity-80" />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <Image
+                  src={file.fileUrl}
+                  alt={product.title || "Product Image"}
+                  width={imageWidth}
+                  height={imageHeight}
+                  className="object-cover w-full h-full"
+                />
+              )}
             </div>
-          ))
-        ) : (
-          <div className="flex items-center justify-center h-[300px] bg-gray-100 rounded-[0.625rem]">
-            <p>No images available</p>
+          );
+        })}
+
+        {files.length > 0 && (
+          <div className="absolute bottom-3 right-3 z-10 bg-black/65 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-md">
+            {currentIndex + 1} / {files.length}
           </div>
+        )}
+
+        {files.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                setCurrentIndex((prev) =>
+                  prev === 0 ? files.length - 1 : prev - 1
+                )
+              }
+              className="absolute left-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-900 shadow-sm rounded-full p-2 transition-all z-10"
+              aria-label="Previous media"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setCurrentIndex((prev) =>
+                  prev === files.length - 1 ? 0 : prev + 1
+                )
+              }
+              className="absolute right-3 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-900 shadow-sm rounded-full p-2 transition-all z-10"
+              aria-label="Next media"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
         )}
       </div>
 
-      {product?.files.length > 1 && (
-        <div className="flex justify-center gap-2 mt-6">
-          {product.files.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => handleDotClick(index)}
-              className={`w-3 h-3 rounded-full ${
-                currentIndex === index ? "bg-grey8 scale-150" : "bg-grey2"
-              }`}
-              aria-label={`View image ${index + 1}`}
-            ></button>
-          ))}
+      {files.length > 1 && (
+        <div className="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1">
+          {files.map((file, index) => {
+            const isVideo = isVideoFile(file as any);
+            if (!file.fileUrl) return null;
+
+            return (
+              <button
+                type="button"
+                key={file.id || index}
+                onClick={() => handleDotClick(index)}
+                className={`relative h-16 w-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
+                  currentIndex === index
+                    ? "border-primary ring-2 ring-primary/20"
+                    : "border-transparent opacity-70 hover:opacity-100"
+                }`}
+                aria-label={`View ${isVideo ? "Video" : "Image"} ${index + 1}`}
+              >
+                {isVideo ? (
+                  <div className="w-full h-full bg-gray-900 flex items-center justify-center">
+                    <PlayCircle className="w-6 h-6 text-white" />
+                  </div>
+                ) : (
+                  <Image
+                    src={file.fileUrl}
+                    alt={`Thumbnail ${index + 1}`}
+                    width={80}
+                    height={64}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

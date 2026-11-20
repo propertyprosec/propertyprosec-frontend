@@ -7,9 +7,9 @@ import { ILoan } from "@/interface/loan";
 import { formatDate } from "@/lib/date";
 import { formatPrice } from "@/lib/payment";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
 import LoanRepayment from "./LoanRepayment";
 import { useUser } from "@/hooks/useUser";
+import EmptyTable from "../tables/EmptyTable";
 
 interface ILoanTableData {
   name: string;
@@ -159,14 +159,7 @@ const LoanTable = ({ loans, onRowClick, activeFilter = "all" }: Props) => {
 
   if (loans.length === 0) {
     const { title, description } = getEmptyMessage();
-    return (
-      <div className="bg-white rounded-lg border p-8 text-center">
-        <div className="text-gray-500">
-          <h3 className="text-lg font-medium mb-2">{title}</h3>
-          <p>{description}</p>
-        </div>
-      </div>
-    );
+    return <EmptyTable title={title} description={description} />;
   }
 
   return (

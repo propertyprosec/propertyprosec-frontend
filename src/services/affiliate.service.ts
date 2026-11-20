@@ -34,7 +34,7 @@ export const addToAffiliateShop = async (token: string, propertyId: string) => {
 
   try {
     const response = await $requestWithToken.post<IAffiliateShop>(
-      `/affiliate/add-to-shop`,
+      `/affiliates/add-to-shop`,
       token,
       payload
     );
@@ -48,32 +48,86 @@ export const fetchAffiliateStats = async (
   token: string,
   options?: IFetchOptions
 ) => {
-  return safeServiceCall(async () => {
+  try {
     const nextConfig = buildNextTags(["affiliate-stats"], options);
 
     const response = await $requestWithToken.get(
       `/affiliates/stats`,
       token,
-      options?.cache ?? "force-cache",
+      options?.cache ?? "no-cache",
       nextConfig
     );
-    return response?.data;
-  });
+    return (
+      response?.data || {
+        affiliateWallet: {
+          id: "",
+          balance: 0,
+          ledgerBalance: 0,
+          totalBalance: 0,
+          totalSpent: 0,
+          currency: "NGN",
+          type: "affiliate",
+        },
+        noOfSales: 0,
+        shopItemsCount: 0,
+      }
+    );
+  } catch (error) {
+    console.error("Failed to fetch affiliate stats:", error);
+    return {
+      affiliateWallet: {
+        id: "",
+        balance: 0,
+        ledgerBalance: 0,
+        totalBalance: 0,
+        totalSpent: 0,
+        currency: "NGN",
+        type: "affiliate",
+      },
+      noOfSales: 0,
+      shopItemsCount: 0,
+    };
+  }
 };
 
 export const fetchAffiliateTransactions = async (
   token: string,
   options?: IFetchOptions
 ) => {
-  return safeServiceCall(async () => {
+  try {
     const nextConfig = buildNextTags(["affiliate-transactions"], options);
 
     const response = await $requestWithToken.get(
-      `/transactions?type=property_purchase`,
+      `/transactions?limit=50`,
       token,
-      options?.cache ?? "force-cache",
+      options?.cache ?? "no-cache",
       nextConfig
     );
-    return response?.data || [];
-  });
+    const list = response?.data;
+    if (!Array.isArray(list)) return [];
+    return list.filter(
+      (tx: any) =>
+        tx?.transactionType === "AFFILIATE" ||
+        tx?.reference?.startsWith?.("AFF-") ||
+        tx?.reference?.startsWith?.("WDR-") ||
+        tx?.type === "property_purchase" ||
+        tx?.type === "product_purchase"
+    );
+  } catch (error) {
+    console.error("Failed to fetch affiliate transactions:", error);
+    return [];
+  }
 };
+
+export const requestAffiliateWithdrawal = async (
+  token: string,
+  amount: number
+) => {
+  const response = await $requestWithToken.post(
+    `/affiliates/withdraw`,
+    token,
+    { amount }
+  );
+  return response;
+};
+

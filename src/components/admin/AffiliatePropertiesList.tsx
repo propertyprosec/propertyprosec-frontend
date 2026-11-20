@@ -20,32 +20,35 @@ const AffiliatePropertiesList = (props: Props) => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold mb-2">Properties in {affiliate.fullName}&apos;s Shop</h1>
-        <p className="text-gray-600">Affiliate: {affiliate.fullName} ({affiliate.email})</p>
+        <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+          Properties in {affiliate.fullName}&apos;s Shop
+        </h1>
+        <p className="text-xs sm:text-sm text-gray-500 mt-1">
+          Affiliate: {affiliate.fullName} ({affiliate.email})
+        </p>
       </div>
 
-      <StatsWrapper className="bg-primary">
+      <StatsWrapper>
         <Stat
           title="Total Properties"
           value={String(meta?.total || initialProperties.length)}
-          className="basis-[45%]"
+          subtitle="Active in affiliate shop"
         />
         <Stat
           title="Current Page"
           value={`${meta?.currentPage || 1} of ${meta?.lastPage || 1}`}
-          className="basis-[45%]"
+          subtitle="Pagination status"
         />
       </StatsWrapper>
 
       <TabbedListingView
         items={initialProperties}
-        title="Shop Properties"
-        titleStyle="solid"
+        title=""
         tabs={["all"]}
-        tabDescription={`Properties available in ${affiliate.fullName}'s shop`}
+        tabDescription=""
         emptyStateMessage="This affiliate has no properties in their shop yet."
         renderItem={(property: IProperty, index: number) => (
-          <PropertyCard key={index} property={property} />
+          <PropertyCard key={property.id || index} property={property} />
         )}
       />
     </div>

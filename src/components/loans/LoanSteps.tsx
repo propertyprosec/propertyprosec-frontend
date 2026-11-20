@@ -27,57 +27,70 @@ const LoanSteps = (props: Props) => {
   };
 
   return (
-    <div className="bg-white relative w-full px-4 md:px-6 py-4">
-      <h2 className="sr-only">Steps</h2>
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm relative w-full px-4 md:px-6 py-5">
+      <h2 className="sr-only">Application Steps</h2>
 
-      <div className="after:mt-4 after:block after:h-[0.0625rem] after:w-full after:rounded-lg after:bg-gray-200">
-        <ol className="flex justify-between text-xs sm:text-sm font-medium text-gray-500">
-          {steps.map((step, i) => {
-            const isCompleted = props.completedSteps?.includes(step.step);
-            const isVisited = props.visitedSteps?.includes(step.step);
-            const isCurrentStep = props.currentStep === step.step.toString();
-            const previousStepsCompleted = Array.from({ length: step.step - 1 }, (_, i) => i + 1)
-              .every(prevStep => props.completedSteps?.includes(prevStep));
-            
-            return (
-              <li 
-                key={i + step.title} 
+      <ol className="grid grid-cols-6 gap-2 text-xs sm:text-sm font-medium text-gray-500">
+        {steps.map((step, i) => {
+          const isCompleted = props.completedSteps?.includes(step.step);
+          const isVisited = props.visitedSteps?.includes(step.step);
+          const isCurrentStep = props.currentStep === step.step.toString();
+          const previousStepsCompleted = Array.from(
+            { length: step.step - 1 },
+            (_, idx) => idx + 1
+          ).every((prevStep) => props.completedSteps?.includes(prevStep));
+
+          return (
+            <li
+              key={i + step.title}
+              className={cn(
+                "relative flex flex-col items-center cursor-pointer transition-opacity hover:opacity-90",
+                !previousStepsCompleted && !isVisited && !isCurrentStep
+                  ? "opacity-50"
+                  : ""
+              )}
+              onClick={() => handleStepClick(step.step)}
+            >
+              <div
                 className={cn(
-                  "relative flex flex-col items-center w-1/6",
-                  "cursor-pointer hover:opacity-80"
+                  "size-7 sm:size-8 rounded-full border flex items-center justify-center text-xs font-semibold mb-2 transition-all",
+                  isCompleted
+                    ? "bg-primary border-primary text-white"
+                    : isCurrentStep
+                    ? "border-primary bg-primary/10 text-primary ring-4 ring-primary/10"
+                    : "border-gray-300 bg-white text-gray-500"
                 )}
-                onClick={() => handleStepClick(step.step)}
               >
-                <div className={cn(
-                  "size-5 sm:size-6 rounded-full border flex items-center justify-center text-white text-[10px] sm:text-xs font-bold mb-2",
-                  isCurrentStep ? "border-blue-600 bg-blue-50" : "border-gray-300",
-                  isCompleted ? "bg-blue-600 border-blue-600" : "",
-                  !previousStepsCompleted && !isVisited ? "opacity-50" : ""
-                )}>
-                  {isCompleted ? (
-                    <CircleCheck className="w-3 h-3 sm:w-4 sm:h-4" />
-                  ) : (
-                    <span className={cn(
-                      "text-xs sm:text-sm",
-                      isCurrentStep ? "text-blue-600" : "text-greyBody"
-                    )}>{step.step}</span>
-                  )}
-                </div>
-                <span className={cn(
-                  "text-center text-xs sm:text-sm hidden sm:block",
-                  isCurrentStep ? "text-blue-600 font-medium" : "text-greyBody",
-                  !previousStepsCompleted && !isVisited ? "opacity-50" : ""
-                )}>{step.title}</span>
-                <span className={cn(
+                {isCompleted ? (
+                  <CircleCheck className="w-4 h-4" />
+                ) : (
+                  <span>{step.step}</span>
+                )}
+              </div>
+              <span
+                className={cn(
+                  "text-center text-xs hidden sm:block",
+                  isCurrentStep
+                    ? "text-primary font-semibold"
+                    : isCompleted
+                    ? "text-gray-800 font-medium"
+                    : "text-gray-500"
+                )}
+              >
+                {step.title}
+              </span>
+              <span
+                className={cn(
                   "text-center text-[10px] block sm:hidden",
-                  isCurrentStep ? "text-blue-600 font-medium" : "text-greyBody",
-                  !previousStepsCompleted && !isVisited ? "opacity-50" : ""
-                )}>{step.title.split(" ")?.[0]}</span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+                  isCurrentStep ? "text-primary font-semibold" : "text-gray-500"
+                )}
+              >
+                {step.title.split(" ")?.[0]}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 };

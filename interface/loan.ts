@@ -1,5 +1,24 @@
 import { IUser } from "./user";
 
+export interface ILoanRepaymentRecord {
+  id: string;
+  loanId: string;
+  userId: string;
+  repaymentAmount: number;
+  repaymentType: "PARTIAL" | "FULL" | "INTEREST" | "PRINCIPAL";
+  paymentMethod: "CARD" | "BANK_TRANSFER" | "WALLET" | "CASH";
+  paymentReference: string;
+  paymentProvider: "PAYSTACK" | "FLUTTERWAVE" | "MANUAL";
+  repaymentStatus: "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED";
+  outstandingBalance: number;
+  principalAmount: number;
+  interestAmount: number;
+  penaltyAmount?: number;
+  repaymentDate?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface ILoan {
   id: string;
   userId: string;
@@ -14,6 +33,7 @@ export interface ILoan {
   updatedAt: string;
   user?: IUser;
   files?: ILoanFile[];
+  repayments?: ILoanRepaymentRecord[];
 }
 
 export type ILoanAmount =
@@ -71,12 +91,12 @@ export interface ILoanStatusCount {
 }
 
 export interface ILoanSummary {
-  totalLoans: string;
+  totalLoans: string | number;
   statusCounts: ILoanStatusCount[];
-  approvedLoans: string;
-  disbursedLoans: string;
-  totalAmount: string;
-  totalRepaid: string;
+  approvedLoans: string | number;
+  disbursedLoans: string | number;
+  totalAmount: string | number;
+  totalRepaid: string | number;
 }
 
 // Additional interfaces for complete loan data

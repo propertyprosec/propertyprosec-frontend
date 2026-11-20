@@ -161,7 +161,7 @@ const OtherInfoForm = ({ token, disabled }: { token: string; disabled?: boolean 
             name={field.name}
             placeholder="Enter your reason for requesting a loan"
             wrapperClassName="mb-6"
-            errorMessage={errors.noOfYears?.message}
+            errorMessage={errors.reasonForLoanRequest?.message}
           />
         )}
       />
@@ -185,7 +185,7 @@ const OtherInfoForm = ({ token, disabled }: { token: string; disabled?: boolean 
       </article>
 
       <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
           Back
         </CustomButton>
         <CustomButton

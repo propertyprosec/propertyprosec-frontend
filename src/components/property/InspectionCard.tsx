@@ -32,89 +32,85 @@ const InspectionCard = ({ inspection }: Props) => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "COMPLETED":
-        return "bg-green-500";
+        return "bg-emerald-600 text-white";
       case "PENDING":
-        return "bg-yellow-500";
+        return "bg-amber-500 text-white";
       default:
-        return "bg-gray-500";
+        return "bg-gray-600 text-white";
     }
   };
 
   return (
-    <div className="block rounded-[0.675rem] p-4 shadow-sm shadow-indigo-100 bg-white relative">
-      <div className="absolute top-2 right-2">
-        <span
-          className={cn(
-            "text-white text-xs px-2 py-1 rounded-full font-medium",
-            getStatusColor(inspection.inspectionStatus)
-          )}
-        >
-          {inspection.inspectionStatus}
-        </span>
+    <div className="flex flex-col rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition-all relative">
+      <div className="relative h-48 w-full bg-gray-100 overflow-hidden">
+        <Link href={`${PROPERTIES_ROUTE}/${inspection.property.id}`} prefetch>
+          <Image
+            alt={inspection.property.title || "Property image"}
+            width={400}
+            height={224}
+            src={inspection.property?.files?.[0]?.fileUrl || inspection.property?.defaultImageUrl || ""}
+            className="h-full w-full object-cover hover:scale-[1.03] transition-transform duration-300"
+          />
+        </Link>
+        <div className="absolute top-3 right-3">
+          <span
+            className={cn(
+              "text-[11px] px-2.5 py-1 rounded-md font-semibold uppercase tracking-wide shadow-sm",
+              getStatusColor(inspection.inspectionStatus)
+            )}
+          >
+            {inspection.inspectionStatus}
+          </span>
+        </div>
       </div>
 
-      <Link href={`${PROPERTIES_ROUTE}/${inspection.property.id}`} prefetch>
-        <Image
-          alt="property image"
-          width={400}
-          height={224}
-          src={inspection.property?.files?.[0]?.fileUrl || ""}
-          className="h-56 w-full rounded-[0.675rem] object-cover mb-6"
-        />
-      </Link>
-
-      <div className="">
-        <dl>
-          <div className="mb-2 text-grey9">
-            <dt className="sr-only">Property description</dt>
-            <dd className="font-medium">{inspection.property.title}</dd>
-          </div>
-
-          <div>
-            <dt className="sr-only">Property address</dt>
-            <dd className="font-normal text-sm text-gray-500">
-              {inspection.property.state?.name || inspection.property?.address}
-            </dd>
-          </div>
-
-          <div className="mt-2">
-            <dt className="sr-only">Inspection amount</dt>
-            <dd className="text-sm font-semibold text-primary">
+      <div className="p-4 flex-1 flex flex-col justify-between">
+        <div>
+          <div className="flex items-baseline justify-between gap-2 mb-1">
+            <p className="text-base font-bold text-primary">
               {formatPrice(inspection.inspectionAmount)}
-            </dd>
+            </p>
+            <span className="text-xs text-gray-500">
+              {formatDate(inspection.createdAt)}
+            </span>
           </div>
 
-          <div className="mt-1">
-            <dt className="sr-only">Inspection date</dt>
-            <dd className="text-xs text-gray-500">
-              Inspected on {formatDate(inspection.createdAt)}
-            </dd>
-          </div>
-        </dl>
+          <Link href={`${PROPERTIES_ROUTE}/${inspection.property.id}`} prefetch>
+            <h3 className="font-semibold text-gray-900 hover:text-primary transition-colors line-clamp-1">
+              {inspection.property.title}
+            </h3>
+          </Link>
 
-        <div className="mt-6 flex items-center gap-6 text-xs text-greyBody">
-          <div className="sm:inline-flex sm:shrink-0 sm:items-center sm:gap-2">
-            <BedIcon />
-            <p>{inspection.property.bathrooms} baths</p>
-          </div>
-          <div className="sm:inline-flex sm:shrink-0 sm:items-center sm:gap-2">
-            <ToiletIcon />
-            <p>{inspection.property.toilets} Toilets</p>
-          </div>
-          <div className="sm:inline-flex sm:shrink-0 sm:items-center sm:gap-2">
-            <BathIcon />
-            <p>{inspection.property.bedrooms} Beds</p>
-          </div>
+          <p className="text-xs text-gray-500 mt-1 line-clamp-1">
+            {inspection.property.state?.name || inspection.property?.address}
+          </p>
         </div>
 
-        <div className="mt-4 space-y-2">
-          <CustomButton
-            variant="outline"
-            onClick={handleDownloadReceipt}
-            className="w-full"
-          >
-            Download Receipt
-          </CustomButton>
+        <div>
+          <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600">
+            <div className="inline-flex items-center gap-1.5">
+              <BedIcon />
+              <span>{inspection.property.bedrooms ?? 0} Beds</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5">
+              <BathIcon />
+              <span>{inspection.property.bathrooms ?? 0} Baths</span>
+            </div>
+            <div className="inline-flex items-center gap-1.5">
+              <ToiletIcon />
+              <span>{inspection.property.toilets ?? 0} Toilets</span>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <CustomButton
+              variant="outline"
+              onClick={handleDownloadReceipt}
+              className="w-full"
+            >
+              Download Receipt
+            </CustomButton>
+          </div>
         </div>
       </div>
       <InspectionReceiptDownloader

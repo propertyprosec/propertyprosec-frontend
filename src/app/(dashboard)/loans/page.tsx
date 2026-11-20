@@ -1,10 +1,9 @@
-import { authConfig } from "@/authConfig";
+import { getCachedServerSession } from "@/authConfig";
 import LoanWrapper from "@/components/loans/LoanWrapper";
 import Spinner from "@/components/misc/Spinner";
 import { getUserLoans, IUserLoansResponse } from "@/services/loan.service";
 import { ensureAuthenticatedSession, withServerAuth } from "@/lib/serverAuthGuard";
 import { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import React, { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -41,7 +40,7 @@ const defaultLoanData: IUserLoansResponse = {
 
 async function Page(props: { searchParams?: Promise<ISearchParams> }) {
   const searchParams = await props.searchParams;
-  const session = ensureAuthenticatedSession(await getServerSession(authConfig));
+  const session = ensureAuthenticatedSession(await getCachedServerSession());
   const token = session.user?.token || session.accessToken || "";
 
   const response = await withServerAuth(() =>
