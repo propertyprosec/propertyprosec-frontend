@@ -113,7 +113,7 @@ export default function VerifyTransactionPage() {
         paymentReference: reference,
       });
     }
-  }, [searchParams, router, token, verifyMutation, status, reference]);
+  }, [searchParams, router, token, verifyMutation, status, reference, toast]);
 
   if (status === "unauthenticated" && !token) {
     return (

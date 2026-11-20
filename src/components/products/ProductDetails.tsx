@@ -4,7 +4,18 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useCopyToClipboard } from "usehooks-ts";
-import { Check, Copy, Layers, Package, Plus, Store, Tag, Trash2 } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Layers,
+  Package,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Store,
+  Tag,
+  Trash2,
+} from "lucide-react";
 
 import CustomButton from "../buttons/CustomButton";
 import ActionButton from "../buttons/ActionButton";
@@ -30,14 +41,19 @@ import {
   SIGN_IN_ROUTE,
 } from "@/constants/routes";
 import { useUser } from "@/hooks/useUser";
-import { IProduct, IProductStatus } from "@/interface/product";
+import {
+  formatProductUnit,
+  formatProductWarranty,
+  IProduct,
+  IProductStatus,
+  parseProductMeta,
+} from "@/interface/product";
 import { computeClientEscrowSplit } from "@/interface/order";
 import { formatPrice } from "@/lib/payment";
 import { frontendUrl } from "@/constants/env";
 import { initializeTransactionApi } from "@/services/payment.service";
 import {
   extractServerErrorMessage,
-  safeJsonParse,
   verifyServerResponse,
 } from "@/lib/general";
 import { getInitials } from "@/lib/user";
@@ -88,6 +104,15 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
   const [buyerPhone, setBuyerPhone] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [checkoutAgreed, setCheckoutAgreed] = useState(false);
+  const parsedMeta = parseProductMeta(product.meta);
+  const availableStock = Math.max(0, Number(product.quantity ?? 1));
+  const minOrderQty = Math.max(
+    1,
+    Math.min(availableStock || 1, Number(parsedMeta.minOrderQuantity || 1))
+  );
+  const [checkoutQtyInput, setCheckoutQtyInput] = useState<string>(
+    String(minOrderQty)
+  );
   const [rejectReason, setRejectReason] = useState("");
   const [statusLoading, setStatusLoading] = useState(false);
   const [inShop, setInShop] = useState(Boolean(isInAffiliateShop));
@@ -97,6 +122,12 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
   React.useEffect(() => {
     captureAffiliateFromUrl();
   }, []);
+
+  React.useEffect(() => {
+    if (showCheckoutModal) {
+      setCheckoutQtyInput(String(minOrderQty));
+    }
+  }, [showCheckoutModal, minOrderQty]);
 
   React.useEffect(() => {
     if (user) {
@@ -116,7 +147,14 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
   const isAffiliate = user?.role === USER_ROLE.AFFILIATE && !isOwner;
   const canPurchase =
     product.availability === "available" && Number(product.quantity ?? 1) > 0;
-  const escrowSplit = computeClientEscrowSplit(Number(product.price || 0));
+  const parsedCheckoutQty = parseInt(checkoutQtyInput, 10);
+  const effectiveQty =
+    !Number.isNaN(parsedCheckoutQty) && parsedCheckoutQty > 0
+      ? parsedCheckoutQty
+      : minOrderQty;
+  const escrowSplit = computeClientEscrowSplit(
+    Number(product.price || 0) * effectiveQty
+  );
   const affiliateId = getStoredAffiliateId(user?.id);
   const commissionInfo = calculateExpectedAffiliateCommission(
     product.price,
@@ -131,10 +169,6 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
   ]
     .filter(Boolean)
     .join(", ");
-
-  const parsedMeta = product.meta
-    ? safeJsonParse<{ rejectedReason?: string }>(product.meta, {})
-    : {};
 
   const deleteMutation = useMutation({
     mutationFn: deleteProduct,
@@ -199,6 +233,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
           productId: product.id,
           productTitle: product.title,
           currency: product.currency || "NGN",
+          quantity: effectiveQty,
           deliveryAddress: deliveryAddress.trim(),
           fullName: buyerName.trim(),
           email: buyerEmail.trim(),
@@ -237,6 +272,18 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
         title: "Missing Details",
         description:
           "Please provide your full name, email, phone number, and delivery address.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (
+      Number.isNaN(parsedCheckoutQty) ||
+      parsedCheckoutQty < minOrderQty ||
+      parsedCheckoutQty > availableStock
+    ) {
+      toast({
+        title: "Invalid Quantity",
+        description: `Please select a quantity between ${minOrderQty} and ${availableStock}.`,
         variant: "destructive",
       });
       return;
@@ -438,6 +485,11 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
             </p>
             <p className="text-2xl font-bold text-primary tracking-tight">
               {formatPrice(product.price, product.currency || "NGN")}
+              {parsedMeta.unit && parsedMeta.unit !== "piece" && (
+                <span className="text-sm font-normal text-gray-500 ml-1">
+                  / {formatProductUnit(parsedMeta.unit)}
+                </span>
+              )}
             </p>
           </div>
           {product.negotiable && (
@@ -449,7 +501,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
       </div>
 
       {/* Feature Row */}
-      <div className="my-5 grid grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
+      <div className="my-5 grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
         <div className="flex items-center gap-2">
           <Tag className="w-4 h-4 text-gray-400 shrink-0" />
           <div>
@@ -477,6 +529,29 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
             </p>
           </div>
         </div>
+        {parsedMeta.minOrderQuantity && Number(parsedMeta.minOrderQuantity) > 1 && (
+          <div className="flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-gray-400 shrink-0" />
+            <div>
+              <p className="text-[10px] uppercase text-gray-400">Min. Order</p>
+              <p className="font-semibold text-gray-800">
+                {parsedMeta.minOrderQuantity}{" "}
+                {formatProductUnit(parsedMeta.unit)}(s)
+              </p>
+            </div>
+          </div>
+        )}
+        {parsedMeta.warranty && parsedMeta.warranty !== "none" && (
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-gray-400 shrink-0" />
+            <div>
+              <p className="text-[10px] uppercase text-gray-400">Warranty</p>
+              <p className="font-semibold text-gray-800">
+                {formatProductWarranty(parsedMeta.warranty)}
+              </p>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Description */}
@@ -790,7 +865,15 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
               {product.title}
             </p>
             <div className="flex justify-between text-gray-600 pt-2 border-t border-gray-200">
-              <span>Product Price</span>
+              <span>
+                Product Price{" "}
+                {effectiveQty > 1
+                  ? `(${effectiveQty} × ${formatPrice(
+                      product.price,
+                      product.currency || "NGN"
+                    )})`
+                  : ""}
+              </span>
               <span>
                 {formatPrice(escrowSplit.price, product.currency || "NGN")}
               </span>
@@ -808,6 +891,29 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
               </span>
             </div>
           </div>
+
+          {availableStock > 1 && (
+            <div>
+              <CustomInput
+                label={`Quantity (${formatProductUnit(parsedMeta.unit)})`}
+                type="number"
+                min={minOrderQty}
+                max={availableStock}
+                value={checkoutQtyInput}
+                onChange={(e) => setCheckoutQtyInput(e.target.value)}
+                onBlur={() => {
+                  const val = parseInt(checkoutQtyInput, 10);
+                  const clamped = Number.isNaN(val)
+                    ? minOrderQty
+                    : Math.max(minOrderQty, Math.min(availableStock, val));
+                  setCheckoutQtyInput(String(clamped));
+                }}
+              />
+              <p className="text-[11px] text-gray-500 mt-1">
+                Min order: {minOrderQty} • Available stock: {availableStock}
+              </p>
+            </div>
+          )}
 
           <p className="text-xs text-gray-500 leading-relaxed">
             Prosec holds your payment safely in escrow and shares your contact &

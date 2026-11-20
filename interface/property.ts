@@ -1,7 +1,28 @@
 import { ICategory } from "./category";
+import { parseMetaObject } from "./general";
 import { IProductAvailability } from "./product";
 import { InspectionDetail, IUser } from "./user";
 import { IState } from "./location";
+
+export interface IPropertyMeta {
+  rejectedReason?: string;
+  size?: number | string;
+  sizeUnit?: "sqm" | "plots" | "acres" | "hectares";
+  titleDocument?: string;
+  furnishing?: "furnished" | "semi_furnished" | "unfurnished";
+  propertyCondition?: "newly_built" | "renovated" | "used" | "off_plan";
+  negotiable?: boolean;
+  serviceCharge?: number;
+  cautionFee?: number;
+  minNights?: number;
+  maxGuests?: number;
+  parkingSpaces?: number;
+  amenities?: string[];
+}
+
+export const parsePropertyMeta = (
+  meta?: string | IPropertyMeta | null
+): IPropertyMeta => parseMetaObject<IPropertyMeta>(meta);
 
 export interface IProperty {
   id: string;

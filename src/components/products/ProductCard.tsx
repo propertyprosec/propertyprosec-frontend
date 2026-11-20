@@ -6,7 +6,11 @@ import Link from "next/link";
 import { PRODUCTS_ROUTE } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/payment";
-import { IProduct } from "@/interface/product";
+import {
+  formatProductUnit,
+  IProduct,
+  parseProductMeta,
+} from "@/interface/product";
 import { Layers, MapPin, Package, Tag } from "lucide-react";
 
 interface Props {
@@ -44,6 +48,9 @@ const getModerationBadgeClass = (status?: string) => {
 const ProductCard = ({ product, className, showModerationStatus }: Props) => {
   const imageUrl =
     product.defaultImageUrl || product.files?.[0]?.fileUrl || null;
+  const meta = parseProductMeta(product.meta);
+  const unitLabel =
+    meta.unit && meta.unit !== "piece" ? formatProductUnit(meta.unit) : null;
   const locationLabel =
     product.city?.name && product.state?.name
       ? `${product.city.name}, ${product.state.name}`
@@ -116,6 +123,11 @@ const ProductCard = ({ product, className, showModerationStatus }: Props) => {
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
             <p className="text-lg font-bold text-primary tracking-tight">
               {formatPrice(product.price, product.currency || "NGN")}
+              {unitLabel && (
+                <span className="text-xs font-normal text-gray-500 ml-1">
+                  / {unitLabel}
+                </span>
+              )}
             </p>
             {product.negotiable && (
               <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
@@ -153,10 +165,16 @@ const ProductCard = ({ product, className, showModerationStatus }: Props) => {
             </span>
           </div>
 
-          {product.brand && (
-            <span className="truncate max-w-[90px] font-medium text-gray-700">
-              {product.brand}
+          {meta.minOrderQuantity && Number(meta.minOrderQuantity) > 1 ? (
+            <span className="truncate font-medium text-gray-700">
+              Min. Order: {meta.minOrderQuantity}
             </span>
+          ) : (
+            product.brand && (
+              <span className="truncate max-w-[90px] font-medium text-gray-700">
+                {product.brand}
+              </span>
+            )
           )}
         </div>
       </div>

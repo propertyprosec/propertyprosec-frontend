@@ -14,6 +14,10 @@ import {
 } from "@/services/order.service";
 import { formatPrice } from "@/lib/payment";
 import { extractServerErrorMessage } from "@/lib/general";
+import {
+  getJourneyConfig,
+  PropertyJourneyConfig,
+} from "@/lib/propertyJourney";
 import { toast } from "../ui/use-toast";
 import CustomButton from "../buttons/CustomButton";
 import EmptyState from "../misc/Empty";
@@ -72,9 +76,10 @@ function formatDateLabel(iso?: string | null) {
 
 const BuyerFeedbackBox: React.FC<{
   order: IOrder;
+  journey: PropertyJourneyConfig;
   token: string;
   onUpdated: () => void;
-}> = ({ order, token, onUpdated }) => {
+}> = ({ order, journey, token, onUpdated }) => {
   const [received, setReceived] = useState<boolean>(true);
   const [satisfied, setSatisfied] = useState<boolean>(true);
   const [complaint, setComplaint] = useState("");
@@ -127,18 +132,17 @@ const BuyerFeedbackBox: React.FC<{
     >
       <div>
         <h4 className="text-sm font-semibold text-gray-900">
-          Confirm Delivery & Satisfaction
+          {journey.buyerFeedbackHeading}
         </h4>
         <p className="text-xs text-gray-600 mt-0.5">
-          Confirming received and satisfied immediately releases escrow funds to
-          the vendor. Reporting an issue opens a dispute for admin review.
+          {journey.buyerFeedbackSubheading}
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <label className="block text-xs font-semibold text-gray-700">
-            Have you received this item?
+            {journey.buyerReceivedQuestion}
           </label>
           <div className="flex gap-2">
             <button
@@ -150,7 +154,7 @@ const BuyerFeedbackBox: React.FC<{
                   : "border-gray-200 bg-white text-gray-700"
               }`}
             >
-              Received
+              {journey.buyerReceivedYesLabel}
             </button>
             <button
               type="button"
@@ -164,7 +168,7 @@ const BuyerFeedbackBox: React.FC<{
                   : "border-gray-200 bg-white text-gray-700"
               }`}
             >
-              Not Received
+              {journey.buyerReceivedNoLabel}
             </button>
           </div>
         </div>
@@ -172,7 +176,7 @@ const BuyerFeedbackBox: React.FC<{
         {received && (
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-gray-700">
-              Are you satisfied with it?
+              {journey.buyerSatisfiedQuestion}
             </label>
             <div className="flex gap-2">
               <button
@@ -211,7 +215,7 @@ const BuyerFeedbackBox: React.FC<{
             rows={3}
             value={complaint}
             onChange={(e) => setComplaint(e.target.value)}
-            placeholder="Describe why the order was not received or why you are unsatisfied..."
+            placeholder="Describe the issue with handover, keys, documents, or property condition..."
             className="w-full rounded-lg border border-rose-200 bg-white p-3 text-sm text-gray-900 focus:border-rose-500 focus:outline-none"
           />
         </div>
@@ -224,10 +228,92 @@ const BuyerFeedbackBox: React.FC<{
           loading={feedbackMutation.isPending}
           className="w-auto px-5"
         >
-          {needsComplaint ? "Submit Complaint & Dispute" : "Confirm & Release Funds"}
+          {needsComplaint
+            ? "Submit Complaint & Dispute"
+            : journey.buyerConfirmReleaseLabel}
         </CustomButton>
       </div>
     </form>
+  );
+};
+
+type EscrowStepState = "done" | "current" | "issue" | "upcoming";
+
+function resolveEscrowStepStates(
+  order: IOrder
+): [EscrowStepState, EscrowStepState, EscrowStepState, EscrowStepState] {
+  switch (order.status) {
+    case "RELEASED":
+      return ["done", "done", "done", "done"];
+    case "DELIVERED":
+      return ["done", "done", "current", "upcoming"];
+    case "DISPUTED":
+    case "WITHHELD":
+      return [
+        "done",
+        order.deliveredAt ? "done" : "current",
+        "issue",
+        "upcoming",
+      ];
+    case "REFUNDED":
+      return ["done", "upcoming", "issue", "upcoming"];
+    case "IN_ESCROW":
+    default:
+      return ["done", "current", "upcoming", "upcoming"];
+  }
+}
+
+const EscrowOrderStepper: React.FC<{
+  order: IOrder;
+  journey: PropertyJourneyConfig;
+}> = ({ order, journey }) => {
+  const stepStates = resolveEscrowStepStates(order);
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+      {journey.escrowSteps.map((step, index) => {
+        const state = stepStates[index];
+        const cardStyle =
+          state === "done"
+            ? "border-emerald-200 bg-emerald-50/50 text-emerald-900"
+            : state === "current"
+            ? "border-sky-300 bg-sky-50/60 text-gray-900"
+            : state === "issue"
+            ? "border-rose-200 bg-rose-50/60 text-rose-900"
+            : "border-gray-200 bg-gray-50/50 text-gray-500";
+
+        return (
+          <div
+            key={step.title}
+            className={`rounded-xl border p-2.5 text-xs ${cardStyle}`}
+          >
+            <div className="flex items-center gap-1.5 font-semibold">
+              {state === "done" ? (
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              ) : state === "current" ? (
+                <Clock className="h-3.5 w-3.5 shrink-0 text-primary" />
+              ) : state === "issue" ? (
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-rose-600" />
+              ) : (
+                <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border border-gray-300 text-[9px] text-gray-500">
+                  {index + 1}
+                </span>
+              )}
+              <span className="line-clamp-1">
+                {index + 1}. {step.title}
+              </span>
+            </div>
+            <p className="mt-1 text-[11px] opacity-80 line-clamp-2">
+              {state === "issue" && order.status === "REFUNDED"
+                ? "Order refunded to buyer/tenant."
+                : state === "issue"
+                ? "Under Prosec admin review."
+                : step.description}
+            </p>
+          </div>
+        );
+      })}
+    </div>
   );
 };
 
@@ -256,12 +342,12 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
   };
 
   const deliverMutation = useMutation({
-    mutationFn: (orderId: string) => markOrderDelivered(token || "", orderId),
-    onSuccess: () => {
+    mutationFn: ({ orderId }: { orderId: string; toastMessage: string }) =>
+      markOrderDelivered(token || "", orderId),
+    onSuccess: (_data, variables) => {
       toast({
-        title: "Marked as Delivered",
-        description:
-          "Buyer feedback window (3 days) has started for this order.",
+        title: "Handover Recorded",
+        description: variables.toastMessage,
         variant: "success",
       });
       invalidateOrders();
@@ -270,7 +356,7 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
       toast({
         title: "Update Failed",
         description:
-          extractServerErrorMessage(err) || "Could not mark order delivered.",
+          extractServerErrorMessage(err) || "Could not record handover.",
         variant: "destructive",
       });
     },
@@ -378,6 +464,11 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
         <div className="space-y-4">
           {orders.map((order) => {
             const currency = order.currency || "NGN";
+            const journey = getJourneyConfig({
+              itemType: order.itemType,
+              categoryName: order.propertyCategory,
+              propertyType: order.propertyType,
+            });
             const canBuyerFeedback =
               mode === "buyer" &&
               (order.status === "IN_ESCROW" || order.status === "DELIVERED");
@@ -398,6 +489,9 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-gray-700">
                         {order.itemType}
+                      </span>
+                      <span className="rounded-md bg-sky-50 border border-sky-200 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                        {journey.channelBadge}
                       </span>
                       <span
                         className={`rounded-md border px-2.5 py-0.5 text-[11px] font-semibold uppercase ${statusBadgeStyle(
@@ -422,6 +516,9 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                     </p>
                   </div>
                 </div>
+
+                {/* 4-Step Escrow Progress Bar */}
+                <EscrowOrderStepper order={order} journey={journey} />
 
                 {/* Money Flow Summary */}
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 rounded-xl bg-gray-50 border border-gray-100 p-3.5 text-xs">
@@ -554,12 +651,17 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                   <div className="flex justify-end pt-2">
                     <CustomButton
                       type="button"
-                      onClick={() => deliverMutation.mutate(order.id)}
+                      onClick={() =>
+                        deliverMutation.mutate({
+                          orderId: order.id,
+                          toastMessage: journey.vendorDeliveredToast,
+                        })
+                      }
                       loading={deliverMutation.isPending}
                       className="w-auto inline-flex items-center gap-2 px-5"
                     >
                       <PackageCheck className="h-4 w-4" />
-                      <span>Mark as Delivered</span>
+                      <span>{journey.vendorDeliverButtonLabel}</span>
                     </CustomButton>
                   </div>
                 )}
@@ -568,6 +670,7 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                 {canBuyerFeedback && token && (
                   <BuyerFeedbackBox
                     order={order}
+                    journey={journey}
                     token={token}
                     onUpdated={invalidateOrders}
                   />

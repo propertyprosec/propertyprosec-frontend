@@ -7,11 +7,16 @@ import BedIcon from "../icons/Bed";
 import ToiletIcon from "../icons/Toilet";
 import Link from "next/link";
 import { PROPERTIES_ROUTE } from "@/constants/routes";
-import { IProperty } from "@/interface/property";
+import { IProperty, parsePropertyMeta } from "@/interface/property";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/useUser";
 import { formatPrice } from "@/lib/payment";
-import { Building2, MapPin } from "lucide-react";
+import {
+  formatPropertyPricePeriod,
+  isCommercialPropertyType,
+  isLandPropertyType,
+} from "@/store/data/property";
+import { Building2, Car, FileCheck2, MapPin, Maximize2 } from "lucide-react";
 
 interface Props {
   property: IProperty;
@@ -21,12 +26,14 @@ const PropertyCard = (props: Props) => {
   const { property } = props;
 
   const categoryName = property.category?.name || "";
-  const priceSuffix =
-    categoryName.toLowerCase() === "sale"
-      ? ""
-      : categoryName.toLowerCase() === "shortlet"
-      ? "/day"
-      : "/yr";
+  const meta = parsePropertyMeta(property.meta);
+  const isLand = isLandPropertyType(property.type);
+  const isCommercial = isCommercialPropertyType(property.type);
+  const priceSuffix = formatPropertyPricePeriod(
+    property.append,
+    categoryName,
+    true
+  );
 
   const locationText = [
     property.address,
@@ -97,11 +104,18 @@ const PropertyCard = (props: Props) => {
                 </span>
               )}
             </p>
-            {property.type && (
-              <span className="text-[11px] font-medium capitalize text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
-                {property.type}
-              </span>
-            )}
+            <div className="flex items-center gap-1.5 shrink-0">
+              {meta.negotiable && (
+                <span className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                  Negotiable
+                </span>
+              )}
+              {property.type && (
+                <span className="text-[11px] font-medium capitalize text-gray-600 bg-gray-100 px-2 py-0.5 rounded">
+                  {property.type}
+                </span>
+              )}
+            </div>
           </div>
 
           <h3 className="font-semibold text-gray-900 text-base line-clamp-1 group-hover:text-primary transition-colors">
@@ -125,33 +139,100 @@ const PropertyCard = (props: Props) => {
             "mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600"
           )}
         >
-          <div className="inline-flex items-center gap-1.5">
-            <BedIcon />
-            <span>
-              <strong className="font-semibold text-gray-800">
-                {property.bedrooms ?? 0}
-              </strong>{" "}
-              Beds
-            </span>
-          </div>
-          <div className="inline-flex items-center gap-1.5">
-            <BathIcon />
-            <span>
-              <strong className="font-semibold text-gray-800">
-                {property.bathrooms ?? 0}
-              </strong>{" "}
-              Baths
-            </span>
-          </div>
-          <div className="inline-flex items-center gap-1.5">
-            <ToiletIcon />
-            <span>
-              <strong className="font-semibold text-gray-800">
-                {property.toilets ?? 0}
-              </strong>{" "}
-              Toilets
-            </span>
-          </div>
+          {isLand ? (
+            <>
+              <div className="inline-flex items-center gap-1.5">
+                <Maximize2 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                <span>
+                  <strong className="font-semibold text-gray-800">
+                    {meta.size ? `${meta.size} ${meta.sizeUnit || "sqm"}` : "Land"}
+                  </strong>
+                </span>
+              </div>
+              {meta.titleDocument && (
+                <div className="inline-flex items-center gap-1.5 truncate">
+                  <FileCheck2 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  <span className="truncate font-medium text-gray-700">
+                    {meta.titleDocument}
+                  </span>
+                </div>
+              )}
+            </>
+          ) : isCommercial || Number(property.bedrooms || 0) === 0 ? (
+            <>
+              {meta.size ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <Maximize2 className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  <span>
+                    <strong className="font-semibold text-gray-800">
+                      {meta.size}
+                    </strong>{" "}
+                    {meta.sizeUnit || "sqm"}
+                  </span>
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1.5">
+                  <BathIcon />
+                  <span>
+                    <strong className="font-semibold text-gray-800">
+                      {property.bathrooms ?? 0}
+                    </strong>{" "}
+                    Baths
+                  </span>
+                </div>
+              )}
+              <div className="inline-flex items-center gap-1.5">
+                <ToiletIcon />
+                <span>
+                  <strong className="font-semibold text-gray-800">
+                    {property.toilets ?? 0}
+                  </strong>{" "}
+                  Toilets
+                </span>
+              </div>
+              {meta.parkingSpaces ? (
+                <div className="inline-flex items-center gap-1.5">
+                  <Car className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                  <span>
+                    <strong className="font-semibold text-gray-800">
+                      {meta.parkingSpaces}
+                    </strong>{" "}
+                    Parking
+                  </span>
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <div className="inline-flex items-center gap-1.5">
+                <BedIcon />
+                <span>
+                  <strong className="font-semibold text-gray-800">
+                    {property.bedrooms ?? 0}
+                  </strong>{" "}
+                  Beds
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-1.5">
+                <BathIcon />
+                <span>
+                  <strong className="font-semibold text-gray-800">
+                    {property.bathrooms ?? 0}
+                  </strong>{" "}
+                  Baths
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-1.5">
+                <ToiletIcon />
+                <span>
+                  <strong className="font-semibold text-gray-800">
+                    {property.toilets ?? 0}
+                  </strong>{" "}
+                  Toilets
+                </span>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </Link>

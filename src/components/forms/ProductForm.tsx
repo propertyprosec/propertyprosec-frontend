@@ -24,7 +24,12 @@ import {
 } from "@/lib/general";
 import { SelectedImagePreview } from "@/interface/image";
 import { ICategory } from "@/interface/category";
-import { IProduct } from "@/interface/product";
+import {
+  IProduct,
+  parseProductMeta,
+  PRODUCT_UNITS,
+  PRODUCT_WARRANTY_OPTIONS,
+} from "@/interface/product";
 import { ICity, ICountry } from "@/interface/location";
 import { createProduct, updateProduct } from "@/services/product.service";
 import { revalidateProductData } from "@/actions/product";
@@ -36,22 +41,50 @@ const PRODUCT_CONDITIONS = [
   { label: "Not Applicable", value: "not_applicable" },
 ];
 
-const ProductFormSchema = z.object({
-  title: z.string().min(3, "Title must be at least 3 characters"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  condition: z.enum(["new", "used", "refurbished", "not_applicable"]),
-  brand: z.string().optional(),
-  model: z.string().optional(),
-  specifications: z.string().optional(),
-  price: z.string().min(1, "Price is required"),
-  quantity: z.string().min(1, "Quantity is required"),
-  negotiable: z.boolean().default(false),
-  categoryId: z.string().min(1, "Category is required"),
-  subcategoryId: z.string().optional(),
-  stateId: z.string().min(1, "State is required"),
-  cityId: z.string().min(1, "City is required"),
-  address: z.string().optional(),
-});
+const ProductFormSchema = z
+  .object({
+    title: z.string().min(3, "Title must be at least 3 characters"),
+    description: z.string().min(10, "Description must be at least 10 characters"),
+    condition: z.enum(["new", "used", "refurbished", "not_applicable"]),
+    brand: z.string().optional(),
+    model: z.string().optional(),
+    specifications: z.string().optional(),
+    price: z.string().min(1, "Price is required"),
+    quantity: z.string().min(1, "Quantity is required"),
+    unit: z.string().default("piece"),
+    minOrderQuantity: z.string().optional(),
+    warranty: z.string().default("none"),
+    negotiable: z.boolean().default(false),
+    categoryId: z.string().min(1, "Category is required"),
+    subcategoryId: z.string().optional(),
+    stateId: z.string().min(1, "State is required"),
+    cityId: z.string().min(1, "City is required"),
+    address: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const qty = Number(data.quantity || 1);
+    const moq = data.minOrderQuantity ? Number(data.minOrderQuantity) : 1;
+    if (Number.isNaN(qty) || qty < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["quantity"],
+        message: "Available quantity must be at least 1",
+      });
+    }
+    if (data.minOrderQuantity && (Number.isNaN(moq) || moq < 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["minOrderQuantity"],
+        message: "Minimum order quantity must be at least 1",
+      });
+    } else if (data.minOrderQuantity && !Number.isNaN(qty) && moq > qty) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["minOrderQuantity"],
+        message: "Minimum order quantity cannot exceed available quantity",
+      });
+    }
+  });
 
 type ProductFormData = z.infer<typeof ProductFormSchema>;
 
@@ -91,6 +124,7 @@ const ProductForm = (props: Props) => {
     formState: { errors, isSubmitting },
     reset,
     setValue,
+    getValues,
   } = useForm<ProductFormData>({
     resolver: zodResolver(ProductFormSchema),
     defaultValues: {
@@ -102,6 +136,9 @@ const ProductForm = (props: Props) => {
       specifications: "",
       price: "",
       quantity: "1",
+      unit: "piece",
+      minOrderQuantity: "1",
+      warranty: "none",
       negotiable: false,
       categoryId: "",
       subcategoryId: "",
@@ -176,18 +213,52 @@ const ProductForm = (props: Props) => {
     }
 
     const formData = new FormData();
+    const currentCategory = props.categories?.find(
+      (cat) => cat.id === payload.categoryId
+    );
+    const serviceCategory =
+      currentCategory?.name?.toLowerCase() === "services";
 
-    Object.entries(payload).forEach(([key, value]) => {
-      if (value === undefined || value === null || value === "") {
-        return;
-      }
-      if (key === "price") {
-        const price = String(extractNumFromString(String(value)));
-        formData.append("price", price);
-      } else {
-        formData.append(key, String(value));
-      }
-    });
+    formData.append("title", payload.title);
+    formData.append("description", payload.description);
+    formData.append(
+      "condition",
+      serviceCategory ? "not_applicable" : payload.condition
+    );
+    if (!serviceCategory && payload.brand) {
+      formData.append("brand", payload.brand);
+    }
+    if (!serviceCategory && payload.model) {
+      formData.append("model", payload.model);
+    }
+    if (payload.specifications) {
+      formData.append("specifications", payload.specifications);
+    }
+    formData.append("price", String(extractNumFromString(String(payload.price))));
+    formData.append("quantity", serviceCategory ? "1" : String(payload.quantity));
+    formData.append("negotiable", String(Boolean(payload.negotiable)));
+    formData.append("categoryId", payload.categoryId);
+    if (payload.subcategoryId) {
+      formData.append("subcategoryId", payload.subcategoryId);
+    }
+    formData.append("stateId", payload.stateId);
+    formData.append("cityId", payload.cityId);
+    if (payload.address) {
+      formData.append("address", payload.address);
+    }
+
+    const parsedMoq = serviceCategory
+      ? 1
+      : Math.max(1, parseInt(payload.minOrderQuantity || "1", 10) || 1);
+
+    formData.append(
+      "meta",
+      JSON.stringify({
+        unit: serviceCategory ? "service" : payload.unit || "piece",
+        minOrderQuantity: parsedMoq,
+        warranty: serviceCategory ? "none" : payload.warranty || "none",
+      })
+    );
 
     if (props.mode === "edit" && removedExistingImages.length > 0) {
       removedExistingImages.forEach((imageId) => {
@@ -227,6 +298,13 @@ const ProductForm = (props: Props) => {
   };
 
   const watchedCategoryId = watch("categoryId");
+
+  const isServiceCategory = React.useMemo(() => {
+    const category = props.categories?.find(
+      (cat) => cat.id === watchedCategoryId
+    );
+    return category?.name?.toLowerCase() === "services";
+  }, [props.categories, watchedCategoryId]);
 
   const subcategoryOptions = React.useMemo((): ISelectOption[] => {
     const category = props.categories?.find(
@@ -294,6 +372,8 @@ const ProductForm = (props: Props) => {
         setCities(stateData.cities || []);
       }
 
+      const meta = parseProductMeta(props.product.meta);
+
       reset({
         title: props.product.title || "",
         description: props.product.description || "",
@@ -303,6 +383,11 @@ const ProductForm = (props: Props) => {
         specifications: props.product.specifications || "",
         price: String(props.product.price || ""),
         quantity: String(props.product.quantity ?? 1),
+        unit: meta.unit || "piece",
+        minOrderQuantity: meta.minOrderQuantity
+          ? String(meta.minOrderQuantity)
+          : "1",
+        warranty: meta.warranty || "none",
         negotiable: !!props.product.negotiable,
         categoryId: props.product.categoryId || "",
         subcategoryId:
@@ -371,6 +456,25 @@ const ProductForm = (props: Props) => {
                 onValueChange={(value) => {
                   field.onChange(value);
                   setValue("subcategoryId", "");
+                  const selected = props.categories?.find(
+                    (c) => c.id === value
+                  );
+                  if (selected?.name?.toLowerCase() === "services") {
+                    setValue("condition", "not_applicable");
+                    setValue("quantity", "1");
+                    setValue("minOrderQuantity", "1");
+                    setValue("unit", "service");
+                    setValue("brand", "");
+                    setValue("model", "");
+                    setValue("warranty", "none");
+                  } else {
+                    if (getValues("unit") === "service") {
+                      setValue("unit", "piece");
+                    }
+                    if (getValues("condition") === "not_applicable") {
+                      setValue("condition", "new");
+                    }
+                  }
                 }}
                 wrapperClassName="mb-6 w-full"
                 errorMessage={errors.categoryId?.message}
@@ -402,72 +506,81 @@ const ProductForm = (props: Props) => {
           />
         </article>
 
-        <article className="md:flex gap-6">
-          <Controller
-            name="condition"
-            control={control}
-            render={({ field }) => (
-              <SelectInput
-                inputProps={{ ...field }}
-                name={field.name}
-                formLabel="Condition"
-                placeholder="Select condition"
-                value={field.value || "new"}
-                options={PRODUCT_CONDITIONS}
-                onValueChange={field.onChange}
-                wrapperClassName="mb-6 md:w-1/3"
-                errorMessage={errors.condition?.message}
-              />
-            )}
-          />
+        {isServiceCategory ? (
+          <div className="mb-6 p-3 bg-blue-50 border border-blue-200 rounded-md">
+            <p className="text-sm text-blue-800">
+              Service Listing: Condition, Brand, Model, Stock Quantity, and
+              Warranty fields are automatically hidden for services.
+            </p>
+          </div>
+        ) : (
+          <article className="md:flex gap-6">
+            <Controller
+              name="condition"
+              control={control}
+              render={({ field }) => (
+                <SelectInput
+                  inputProps={{ ...field }}
+                  name={field.name}
+                  formLabel="Condition"
+                  placeholder="Select condition"
+                  value={field.value || "new"}
+                  options={PRODUCT_CONDITIONS}
+                  onValueChange={field.onChange}
+                  wrapperClassName="mb-6 md:w-1/3"
+                  errorMessage={errors.condition?.message}
+                />
+              )}
+            />
 
-          <Controller
-            name="brand"
-            control={control}
-            render={({ field }) => (
-              <CustomInput
-                {...field}
-                label="Brand (Optional)"
-                name={field.name}
-                type="text"
-                placeholder="e.g. Samsung, Dangote, LG"
-                wrapperClassName="mb-6 md:w-1/3"
-                errorMessage={errors.brand?.message}
-              />
-            )}
-          />
+            <Controller
+              name="brand"
+              control={control}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  label="Brand (Optional)"
+                  name={field.name}
+                  type="text"
+                  placeholder="e.g. Samsung, Dangote, LG"
+                  wrapperClassName="mb-6 md:w-1/3"
+                  errorMessage={errors.brand?.message}
+                />
+              )}
+            />
 
-          <Controller
-            name="model"
-            control={control}
-            render={({ field }) => (
-              <CustomInput
-                {...field}
-                label="Model (Optional)"
-                name={field.name}
-                type="text"
-                placeholder="e.g. Model number or series"
-                wrapperClassName="mb-6 md:w-1/3"
-                errorMessage={errors.model?.message}
-              />
-            )}
-          />
-        </article>
+            <Controller
+              name="model"
+              control={control}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  label="Model (Optional)"
+                  name={field.name}
+                  type="text"
+                  placeholder="e.g. Model number or series"
+                  wrapperClassName="mb-6 md:w-1/3"
+                  errorMessage={errors.model?.message}
+                />
+              )}
+            />
+          </article>
+        )}
 
         <TitleWithHR title="Pricing & Inventory" className="mb-6" />
 
-        <article className="md:flex md:items-center gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 items-start">
           <Controller
             name="price"
             control={control}
             render={({ field }) => (
               <NumericFormat
                 {...field}
-                label="Price"
+                label={isServiceCategory ? "Service Rate" : "Unit Price"}
                 prefix="₦"
                 name={field.name}
                 placeholder="e.g. 150,000"
-                wrapperClassName="mb-6 md:w-1/2"
+                wrapperClassName="w-full"
                 errorMessage={errors.price?.message}
                 thousandSeparator={true}
                 customInput={CustomInput}
@@ -476,23 +589,24 @@ const ProductForm = (props: Props) => {
           />
 
           <Controller
-            name="quantity"
+            name="unit"
             control={control}
             render={({ field }) => (
-              <CustomInput
-                {...field}
-                type="number"
-                min="1"
-                label="Available Quantity"
+              <SelectInput
+                inputProps={{ ...field }}
                 name={field.name}
-                placeholder="Enter available quantity"
-                wrapperClassName="mb-6 md:w-1/4"
-                errorMessage={errors.quantity?.message}
+                formLabel="Unit of Measurement"
+                placeholder="Select unit"
+                value={field.value || "piece"}
+                options={PRODUCT_UNITS}
+                onValueChange={field.onChange}
+                wrapperClassName="w-full"
+                errorMessage={errors.unit?.message}
               />
             )}
           />
 
-          <div className="flex items-center space-x-2 mb-6 md:w-1/4 md:pt-6">
+          <div className="flex items-center space-x-2 md:pt-8">
             <Controller
               name="negotiable"
               control={control}
@@ -508,7 +622,60 @@ const ProductForm = (props: Props) => {
               Price is negotiable
             </Label>
           </div>
-        </article>
+        </div>
+
+        {!isServiceCategory && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <Controller
+              name="quantity"
+              control={control}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  type="number"
+                  min="1"
+                  label="Available Quantity"
+                  name={field.name}
+                  placeholder="Enter available quantity"
+                  errorMessage={errors.quantity?.message}
+                />
+              )}
+            />
+
+            <Controller
+              name="minOrderQuantity"
+              control={control}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  type="number"
+                  min="1"
+                  label="Minimum Order Quantity"
+                  name={field.name}
+                  placeholder="e.g. 1"
+                  errorMessage={errors.minOrderQuantity?.message}
+                />
+              )}
+            />
+
+            <Controller
+              name="warranty"
+              control={control}
+              render={({ field }) => (
+                <SelectInput
+                  inputProps={{ ...field }}
+                  name={field.name}
+                  formLabel="Warranty"
+                  placeholder="Select warranty"
+                  value={field.value || "none"}
+                  options={PRODUCT_WARRANTY_OPTIONS}
+                  onValueChange={field.onChange}
+                  errorMessage={errors.warranty?.message}
+                />
+              )}
+            />
+          </div>
+        )}
 
         <TitleWithHR title="Product Location" className="mb-6" />
 

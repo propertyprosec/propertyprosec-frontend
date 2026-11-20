@@ -5,16 +5,35 @@ import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
-import { IProperty } from "@/interface/property";
+import { IProperty, IPropertyMeta, parsePropertyMeta } from "@/interface/property";
 import { IUserRole } from "@/interface/user";
 import { formatPrice } from "@/lib/payment";
 import { fetchPropertyPurchases } from "@/services/admin.service";
+import {
+  formatPropertyOptionLabel,
+  formatPropertyPricePeriod,
+  isCommercialPropertyType,
+  isLandPropertyType,
+  PROPERTY_CONDITION_OPTIONS,
+  PROPERTY_FURNISHING_OPTIONS,
+} from "@/store/data/property";
+import {
+  Car,
+  Check,
+  FileCheck2,
+  Maximize2,
+  Moon,
+  Sofa,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import BathIcon from "../icons/Bath";
 import BedIcon from "../icons/Bed";
 import ToiletIcon from "../icons/Toilet";
 import PropertyFeature from "./PropertyFeature";
 import CustomButton from "../buttons/CustomButton";
 import { getInitials } from "@/lib/user";
+import PropertyJourneyTracker from "./PropertyJourneyTracker";
 
 // Dynamic imports for role-specific components (loaded on demand)
 const BuyerButtons = dynamic(() => import("./BuyerButtons"), { ssr: false });
@@ -47,14 +66,6 @@ const SELLER_ROLES = [
 ];
 
 
-// Helper functions
-const getPricePeriod = (categoryName?: string) => {
-  const normalized = categoryName?.toLowerCase();
-  if (normalized === "sale") return "";
-  if (normalized === "shortlet") return "/day";
-  return "/year";
-};
-
 const getStatusBadgeClass = (status: string) => {
   switch (status) {
     case "COMPLETED":
@@ -66,7 +77,10 @@ const getStatusBadgeClass = (status: string) => {
   }
 };
 
-const PropertyHeader: React.FC<{ property: IProperty }> = ({ property }) => {
+const PropertyHeader: React.FC<{
+  property: IProperty;
+  meta: IPropertyMeta;
+}> = ({ property, meta }) => {
   const fullLocation = [
     property.street,
     property.address,
@@ -77,6 +91,10 @@ const PropertyHeader: React.FC<{ property: IProperty }> = ({ property }) => {
     .join(", ");
 
   const isAvailable = property.availability === "available";
+  const pricePeriod = formatPropertyPricePeriod(
+    property.append,
+    property.category?.name
+  );
 
   return (
     <div className="space-y-4">
@@ -115,36 +133,171 @@ const PropertyHeader: React.FC<{ property: IProperty }> = ({ property }) => {
         )}
       </div>
 
-      <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80 flex items-baseline justify-between">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-0.5">
-            Listing Price
-          </p>
-          <p className="text-2xl font-bold text-primary tracking-tight">
-            {formatPrice(property.price, property.currency)}
-            <span className="text-sm font-normal text-gray-500 ml-1">
-              {getPricePeriod(property.category?.name)}
+      <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80 space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-0.5">
+              Listing Price
+            </p>
+            <p className="text-2xl font-bold text-primary tracking-tight">
+              {formatPrice(property.price, property.currency)}
+              {pricePeriod && (
+                <span className="text-sm font-normal text-gray-500 ml-1">
+                  {pricePeriod}
+                </span>
+              )}
+            </p>
+          </div>
+          {meta.negotiable && (
+            <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Negotiable
             </span>
-          </p>
+          )}
         </div>
+
+        {(meta.serviceCharge || meta.cautionFee) && (
+          <div className="pt-2.5 border-t border-gray-200/80 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
+            {meta.serviceCharge ? (
+              <span>
+                Service Charge:{" "}
+                <strong className="text-gray-900">
+                  {formatPrice(meta.serviceCharge, property.currency)}
+                </strong>
+              </span>
+            ) : null}
+            {meta.cautionFee ? (
+              <span>
+                Caution Deposit:{" "}
+                <strong className="text-gray-900">
+                  {formatPrice(meta.cautionFee, property.currency)}
+                </strong>
+              </span>
+            ) : null}
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
-const PropertyFeatures: React.FC<{ property: IProperty }> = ({ property }) => (
-  <div className="my-5 grid grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
-    <PropertyFeature icon={<BedIcon />} value={`${property.bedrooms ?? 0} Beds`} />
-    <PropertyFeature
-      icon={<BathIcon />}
-      value={`${property.bathrooms ?? 0} Baths`}
-    />
-    <PropertyFeature
-      icon={<ToiletIcon />}
-      value={`${property.toilets ?? 0} Toilets`}
-    />
-  </div>
-);
+const PropertyFeatures: React.FC<{
+  property: IProperty;
+  meta: IPropertyMeta;
+}> = ({ property, meta }) => {
+  const isLand = isLandPropertyType(property.type);
+  const isCommercial = isCommercialPropertyType(property.type);
+
+  const items: { icon: React.ReactNode; value: string }[] = [];
+
+  if (!isLand) {
+    if (!isCommercial || Number(property.bedrooms || 0) > 0) {
+      items.push({
+        icon: <BedIcon />,
+        value: `${property.bedrooms ?? 0} Beds`,
+      });
+    }
+    if (!isCommercial || Number(property.bathrooms || 0) > 0) {
+      items.push({
+        icon: <BathIcon />,
+        value: `${property.bathrooms ?? 0} Baths`,
+      });
+    }
+    items.push({
+      icon: <ToiletIcon />,
+      value: `${property.toilets ?? 0} Toilets`,
+    });
+  }
+
+  if (meta.size) {
+    items.push({
+      icon: <Maximize2 className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: `${meta.size} ${meta.sizeUnit || "sqm"}`,
+    });
+  }
+
+  if (meta.titleDocument) {
+    items.push({
+      icon: <FileCheck2 className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: meta.titleDocument,
+    });
+  }
+
+  if (meta.furnishing) {
+    items.push({
+      icon: <Sofa className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: formatPropertyOptionLabel(
+        meta.furnishing,
+        PROPERTY_FURNISHING_OPTIONS
+      ),
+    });
+  }
+
+  if (meta.propertyCondition) {
+    items.push({
+      icon: <Sparkles className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: formatPropertyOptionLabel(
+        meta.propertyCondition,
+        PROPERTY_CONDITION_OPTIONS
+      ),
+    });
+  }
+
+  if (meta.parkingSpaces && Number(meta.parkingSpaces) > 0) {
+    items.push({
+      icon: <Car className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: `${meta.parkingSpaces} Parking`,
+    });
+  }
+
+  if (meta.minNights) {
+    items.push({
+      icon: <Moon className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: `Min ${meta.minNights} Night(s)`,
+    });
+  }
+
+  if (meta.maxGuests) {
+    items.push({
+      icon: <Users className="w-4 h-4 text-gray-500 shrink-0" />,
+      value: `Max ${meta.maxGuests} Guests`,
+    });
+  }
+
+  if (items.length === 0) return null;
+
+  return (
+    <div className="my-5 grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
+      {items.map((item, idx) => (
+        <PropertyFeature key={idx} icon={item.icon} value={item.value} />
+      ))}
+    </div>
+  );
+};
+
+const PropertyAmenities: React.FC<{ meta: IPropertyMeta }> = ({ meta }) => {
+  if (!Array.isArray(meta.amenities) || meta.amenities.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="mb-6">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">
+        Amenities & Features
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        {meta.amenities.map((amenity) => (
+          <span
+            key={amenity}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-gray-50 border border-gray-200 text-gray-700"
+          >
+            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>{amenity}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const SellerInfo: React.FC<{ property: IProperty }> = ({ property }) => (
   <div className="mb-6 p-4 bg-gray-50 border border-gray-200/80 rounded-xl">
@@ -226,6 +379,7 @@ const PropertyDetails: React.FC<Props> = ({
 }) => {
   const receiptDownloaderRef = useRef<ReceiptDownloaderRef>(null);
   const { user, token } = useUser();
+  const parsedMeta = parsePropertyMeta(property.meta);
 
   // Derived state
   const canViewPurchases =
@@ -290,11 +444,15 @@ const PropertyDetails: React.FC<Props> = ({
   if (!user) {
     return (
       <div>
-        <PropertyHeader property={property} />
-        <PropertyFeatures property={property} />
+        <PropertyHeader property={property} meta={parsedMeta} />
+        <PropertyFeatures property={property} meta={parsedMeta} />
         <div className="mb-6">
-          <p>{property.description}</p>
+          <p className="text-sm text-gray-700 whitespace-pre-line">
+            {property.description}
+          </p>
         </div>
+        <PropertyAmenities meta={parsedMeta} />
+        <PropertyJourneyTracker property={property} />
         <GuestButtons property={property} />
       </div>
     );
@@ -302,8 +460,8 @@ const PropertyDetails: React.FC<Props> = ({
 
   return (
     <div>
-      <PropertyHeader property={property} />
-      <PropertyFeatures property={property} />
+      <PropertyHeader property={property} meta={parsedMeta} />
+      <PropertyFeatures property={property} meta={parsedMeta} />
 
       {/* Property Description */}
       {property.description && (
@@ -313,6 +471,8 @@ const PropertyDetails: React.FC<Props> = ({
           </p>
         </div>
       )}
+
+      <PropertyAmenities meta={parsedMeta} />
 
       {/* Property Status */}
       {property.userId === user.id && (
@@ -327,16 +487,17 @@ const PropertyDetails: React.FC<Props> = ({
       {/* Rejection Reason */}
       {property.userId === user.id &&
         property.status === "rejected" &&
-        property.meta && (
+        parsedMeta.rejectedReason && (
           <div className="mb-6">
             <p className="text-sm text-greyBody">
               Reject Reason:{" "}
-              <span className="font-bold">
-                {JSON.parse(property.meta).rejectedReason}
-              </span>
+              <span className="font-bold">{parsedMeta.rejectedReason}</span>
             </p>
           </div>
         )}
+
+      {/* Journey & Monetization Tracker */}
+      <PropertyJourneyTracker property={property} purchases={purchases} />
 
       {/* Seller Information */}
       {property.user && <SellerInfo property={property} />}

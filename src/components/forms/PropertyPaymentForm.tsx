@@ -19,6 +19,7 @@ import { frontendUrl } from "@/constants/env";
 import { computeClientEscrowSplit } from "@/interface/order";
 import { formatPrice } from "@/lib/payment";
 import { getStoredAffiliateId } from "@/lib/affiliateTracker";
+import { getJourneyConfig } from "@/lib/propertyJourney";
 
 type PropertyPaymentFormData = z.infer<typeof InspectionDetailsSchema>;
 
@@ -40,6 +41,11 @@ const PropertyPaymentForm = ({
   const router = useRouter();
   const [agreed, setAgreed] = React.useState(false);
   const split = computeClientEscrowSplit(Number(property.price || 0));
+  const journey = getJourneyConfig({
+    itemType: "property",
+    categoryName: property.category?.name,
+    propertyType: property.type,
+  });
 
   const {
     control,
@@ -115,7 +121,10 @@ const PropertyPaymentForm = ({
   return (
     <div>
       <form onSubmit={handleSubmit(onSubmit)}>
-        <TitleWithHR title="Buyer Information" className="mb-6 text-left" />
+        <TitleWithHR
+          title={journey.buyerSectionTitle}
+          className="mb-6 text-left"
+        />
         <Controller
           name="fullName"
           control={control}
@@ -173,7 +182,8 @@ const PropertyPaymentForm = ({
           <span>
             I have reviewed this property and I understand that I am paying{" "}
             {formatPrice(split.total, property.currency)} (including 7.5% VAT)
-            into Prosec escrow.
+            into Prosec escrow, to be released only after{" "}
+            {journey.handoverNoun.toLowerCase()} is confirmed.
           </span>
         </label>
         <div className="flex justify-end gap-4">
@@ -190,7 +200,7 @@ const PropertyPaymentForm = ({
           >
             {initializeMutation.isPending
               ? "Processing..."
-              : "Complete Purchase"}
+              : journey.submitButtonLabel}
           </CustomButton>
         </div>
       </form>

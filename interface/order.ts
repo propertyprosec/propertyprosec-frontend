@@ -23,6 +23,8 @@ export interface IOrder {
   itemType: "property" | "product";
   itemId: string;
   itemTitle?: string | null;
+  propertyCategory?: string | null;
+  propertyType?: string | null;
   currency: string;
   price: number;
   vat: number;

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import LoanInfoForm from "../forms/loan/LoanInfo";
 import LoanSteps from "./LoanSteps";
 import { ChevronLeft } from "lucide-react";
@@ -88,13 +89,13 @@ const LoanFormWrapper = (props: Props) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 sm:px-6 rounded-xl border border-gray-200 shadow-sm">
         <div>
-          <a
+          <Link
             href="/loans"
             className="inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-900 mb-1.5 transition-colors"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Back to Loans</span>
-          </a>
+          </Link>
           <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
             Rent Loan Application
           </h1>
