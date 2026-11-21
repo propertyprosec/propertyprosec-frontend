@@ -5,9 +5,6 @@ import { ensureAuthenticatedSession, withServerAuth } from "@/lib/serverAuthGuar
 import { fetchMyPurchasedProperties } from "@/services/user.service";
 import { getServerSession } from "next-auth";
 import { authConfig } from "@/authConfig";
-import { USER_ROLE } from "@/constants/user";
-import { redirect } from "next/navigation";
-import { SIGN_IN_ROUTE } from "@/constants/routes";
 import React from "react";
 
 const isNextRedirectError = (error: unknown) =>
@@ -30,25 +27,6 @@ export default async function MyPurchasesWrapper({ searchParams }: IProps) {
     const session = ensureAuthenticatedSession(await getServerSession(authConfig));
     const token = session.user?.token || session.accessToken || "";
     const user = session.user;
-
-    if (user.role !== USER_ROLE.BUYER) {
-        return (
-            <MyPurchases
-                purchases={[]}
-                meta={{
-                    total: 0,
-                    perPage: 20,
-                    currentPage: 1,
-                    lastPage: 1,
-                    firstPage: 1,
-                    firstPageUrl: "",
-                    lastPageUrl: "",
-                    nextPageUrl: null,
-                    previousPageUrl: null,
-                }}
-            />
-        );
-    }
 
     try {
         const purchases = await withServerAuth(() =>

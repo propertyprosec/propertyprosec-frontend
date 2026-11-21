@@ -6,7 +6,7 @@ import { IProperty, IPropertyFileRecord } from "@/interface/property";
 import Image from "next/image";
 import React, { useState } from "react";
 import { PlayCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import { isVideoFile } from "@/lib/files";
+import { getFileCaption, isVideoFile } from "@/lib/files";
 
 interface Props {
   property: IProperty;
@@ -15,6 +15,13 @@ interface Props {
 const PropertyImage = (props: Props) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const { user } = useUser();
+
+  const files = props.property?.files || [];
+  const activeFile = files[currentIndex];
+  const activeCaption = getFileCaption(activeFile);
+  const activeIsVideo = activeFile ? isVideoFile(activeFile) : false;
+  const guestFile = files[0];
+  const guestCaption = getFileCaption(guestFile);
 
   const handleDotClick = (index: number) => {
     setCurrentIndex(index);
@@ -56,7 +63,11 @@ const PropertyImage = (props: Props) => {
         <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
           <Image
             src={props.property.defaultImageUrl || props.property?.files?.[0]?.fileUrl || ""}
-            alt={props.property.title || "Property image"}
+            alt={
+              guestCaption
+                ? `${props.property.title || "Property image"} - ${guestCaption}`
+                : props.property.title || "Property image"
+            }
             width={imageWidth}
             height={imageHeight}
             className="object-cover w-full h-full"
@@ -64,12 +75,18 @@ const PropertyImage = (props: Props) => {
               objectPosition: "center",
             }}
           />
+          {guestCaption && (
+            <div className="absolute bottom-3 left-3 z-10 max-w-[75%] bg-black/65 backdrop-blur-sm text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md truncate">
+              {guestCaption}
+            </div>
+          )}
         </div>
       ) : (
         <>
           <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
             {props.property?.files.map((file, index) => {
               const isVideo = isVideoFile(file);
+              const caption = getFileCaption(file);
 
               if (!file.fileUrl) return null;
 
@@ -105,7 +122,11 @@ const PropertyImage = (props: Props) => {
                   ) : (
                     <Image
                       src={file.fileUrl}
-                      alt={props.property.title || "Property Image"}
+                      alt={
+                        caption
+                          ? `${props.property.title || "Property Image"} - ${caption}`
+                          : props.property.title || "Property Image"
+                      }
                       width={imageWidth}
                       height={imageHeight}
                       className="object-cover w-full h-full"
@@ -117,6 +138,16 @@ const PropertyImage = (props: Props) => {
                 </div>
               );
             })}
+
+            {activeCaption && (
+              <div
+                className={`absolute left-3 z-10 max-w-[70%] bg-black/65 backdrop-blur-sm text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md truncate ${
+                  activeIsVideo ? "bottom-12" : "bottom-3"
+                }`}
+              >
+                {activeCaption}
+              </div>
+            )}
 
             {/* Counter pill */}
             {props.property?.files && props.property.files.length > 0 && (
@@ -158,19 +189,21 @@ const PropertyImage = (props: Props) => {
             <div className="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1">
               {props.property.files.map((file, index) => {
                 const isVideo = isVideoFile(file);
+                const thumbCaption = getFileCaption(file);
                 if (!file.fileUrl) return null;
 
                 return (
                   <button
                     key={index}
                     type="button"
+                    title={thumbCaption || `View ${isVideo ? "Video" : "Image"} ${index + 1}`}
                     onClick={() => handleDotClick(index)}
                     className={`relative h-16 w-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
                       currentIndex === index
                         ? "border-primary ring-2 ring-primary/20"
                         : "border-transparent opacity-70 hover:opacity-100"
                     }`}
-                    aria-label={`View ${isVideo ? "Video" : "Image"} ${index + 1}`}
+                    aria-label={thumbCaption || `View ${isVideo ? "Video" : "Image"} ${index + 1}`}
                   >
                     {isVideo ? (
                       <div className="w-full h-full bg-gray-900 flex items-center justify-center">
@@ -179,7 +212,7 @@ const PropertyImage = (props: Props) => {
                     ) : (
                       <Image
                         src={file.fileUrl}
-                        alt={`Thumbnail ${index + 1}`}
+                        alt={thumbCaption || `Thumbnail ${index + 1}`}
                         width={80}
                         height={64}
                         className="w-full h-full object-cover"

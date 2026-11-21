@@ -43,6 +43,7 @@ import {
   extractServerErrorMessage,
   showToaster,
 } from "@/lib/general";
+import { appendCaptionsToFormData, getFileCaption } from "@/lib/files";
 import NewImagePreview, { IExistingImage } from "../files/NewImagePreview";
 import { NumericFormat } from "react-number-format";
 import { ICategory } from "@/interface/category";
@@ -70,6 +71,16 @@ const STEPS = [
   { id: 2, title: "Specs, Features & Pricing", shortTitle: "Specs & Price" },
   { id: 3, title: "Description & Media", shortTitle: "Media" },
 ] as const;
+
+const PROPERTY_CAPTION_SUGGESTIONS = [
+  "Front View",
+  "Living Room",
+  "Master Bedroom",
+  "Kitchen",
+  "Bathroom",
+  "Compound / Exterior",
+  "Floor Plan",
+];
 
 const parseOptionalNumericString = (val?: string): number | null => {
   if (!val) return null;
@@ -110,6 +121,7 @@ const PropertyForm = (props: Props) => {
   const [removedExistingImages, setRemovedExistingImages] = useState<string[]>(
     []
   );
+  const [captions, setCaptions] = useState<Record<string, string>>({});
   const hasCustomizedAppendRef = useRef<boolean>(false);
 
   const isVideoUploadAllowed = useMemo(() => {
@@ -381,21 +393,13 @@ const PropertyForm = (props: Props) => {
       return;
     }
 
-    if (!isEditMode && !files?.length && !newFiles?.length) {
-      showToaster(
-        "Please add at least one image of the property",
-        "destructive"
-      );
-      return;
-    }
+    const totalMediaCount = isEditMode
+      ? (existingImages?.length || 0) + (newFiles?.length || 0)
+      : files?.length || 0;
 
-    if (
-      isEditMode &&
-      (!existingImages || existingImages.length === 0) &&
-      (!newFiles || newFiles.length === 0)
-    ) {
+    if (totalMediaCount < 2) {
       showToaster(
-        "Please keep or add at least one image of the property",
+        "Please upload at least 2 images or videos of the property",
         "destructive"
       );
       return;
@@ -488,6 +492,8 @@ const PropertyForm = (props: Props) => {
       formData.append("files[]", file);
     });
 
+    appendCaptionsToFormData(formData, filesToUpload, captions, existingImages);
+
     try {
       if (isEditMode && props.property?.id) {
         await updateMutation.mutateAsync({
@@ -507,6 +513,7 @@ const PropertyForm = (props: Props) => {
       setNewFiles([]);
       setSelectedPhoto(null);
       setRemovedExistingImages([]);
+      setCaptions({});
     } catch (error) {
       console.error("Property submission error:", error);
       throw error;
@@ -536,27 +543,30 @@ const PropertyForm = (props: Props) => {
         setFiles([]);
         setNewFiles([]);
 
+        const initialCaptions: Record<string, string> = {};
+        props.property.files.forEach((img) => {
+          initialCaptions[`image-${img.id}`] = getFileCaption(img);
+        });
+        setCaptions(initialCaptions);
+
         if (props.property.defaultImageUrl) {
           const defaultImage = props.property.files.find(
             (file) => file.fileUrl === props.property?.defaultImageUrl
           );
 
           if (defaultImage) {
-            const dummyFile = new File(
-              [],
-              defaultImage.fileName || `image-${defaultImage.id}`,
-              {
-                type: defaultImage.fileType || "image/jpeg",
-              }
-            );
+            const key = `image-${defaultImage.id}`;
+            const dummyFile = new File([], key, {
+              type: defaultImage.fileType || "image/jpeg",
+            });
 
             setSelectedPhoto({
               image: {
                 url: defaultImage.fileUrl,
-                name: defaultImage.fileName || `image-${defaultImage.id}`,
+                name: key,
                 file: dummyFile,
               },
-              fileName: defaultImage.fileName || `image-${defaultImage.id}`,
+              fileName: key,
             });
           }
         }
@@ -1354,7 +1364,7 @@ const PropertyForm = (props: Props) => {
           <TitleWithHR title="Property Images & Video" className="mb-6" />
           <article className="mb-6">
             <span className="mb-2 font-medium text-grey6 text-sm block">
-              Add at least one photo of your property here
+              Add at least 2 photos or videos of your property here
             </span>
             <span className="mb-2 font-medium text-grey6 text-sm block">
               Each file must not exceed 20MB.
@@ -1373,11 +1383,29 @@ const PropertyForm = (props: Props) => {
               setSelectedPhoto={setSelectedPhoto}
               fileType="both"
               isVideoUploadAllowed={isVideoUploadAllowed}
+              captions={captions}
+              onCaptionChange={(key, value) =>
+                setCaptions((prev) => ({ ...prev, [key]: value }))
+              }
+              captionPlaceholder="e.g. Front view, Master bedroom, Living room"
+              captionSuggestions={PROPERTY_CAPTION_SUGGESTIONS}
+              onRemoveNewFile={(removedName) => {
+                setCaptions((prev) => {
+                  const next = { ...prev };
+                  delete next[removedName];
+                  return next;
+                });
+              }}
               onRemoveExistingImage={(imageId) => {
                 setRemovedExistingImages((prev) => [...prev, imageId]);
                 setExistingImages((prev) =>
                   prev ? prev.filter((img) => img.id !== imageId) : null
                 );
+                setCaptions((prev) => {
+                  const next = { ...prev };
+                  delete next[`image-${imageId}`];
+                  return next;
+                });
               }}
             />
           </article>

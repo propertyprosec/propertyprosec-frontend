@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 import {
   createCoInvestmentProject,
   fetchCoInvestments,
@@ -132,7 +132,7 @@ export default function CoInvestPage() {
       return initializeTransactionApi(token || "", {
         type: "co_investment",
         amount,
-        callbackUrl: `${frontendUrl}/verify`,
+        callbackUrl: getPaymentCallbackUrl("co_investment"),
         metadata: {
           projectId: selectedProject.id,
           slots: slotsToBuy,

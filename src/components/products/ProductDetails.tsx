@@ -7,6 +7,7 @@ import { useCopyToClipboard } from "usehooks-ts";
 import {
   Check,
   Copy,
+  Hash,
   Layers,
   Package,
   Plus,
@@ -50,7 +51,7 @@ import {
 } from "@/interface/product";
 import { computeClientEscrowSplit } from "@/interface/order";
 import { formatPrice } from "@/lib/payment";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 import { initializeTransactionApi } from "@/services/payment.service";
 import {
   extractServerErrorMessage,
@@ -145,6 +146,18 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
   const isOwner = !!user && user.id === product.userId;
   const isAdmin = user?.role === USER_ROLE.ADMIN;
   const isAffiliate = user?.role === USER_ROLE.AFFILIATE && !isOwner;
+  const isServiceListing =
+    product.category?.name?.toLowerCase() === "services";
+  const showCondition =
+    !isServiceListing && product.condition !== "not_applicable";
+  const hasFeatureItems =
+    !isServiceListing ||
+    showCondition ||
+    Boolean(product.model) ||
+    Boolean(
+      parsedMeta.minOrderQuantity && Number(parsedMeta.minOrderQuantity) > 1
+    ) ||
+    Boolean(parsedMeta.warranty && parsedMeta.warranty !== "none");
   const canPurchase =
     product.availability === "available" && Number(product.quantity ?? 1) > 0;
   const parsedCheckoutQty = parseInt(checkoutQtyInput, 10);
@@ -228,7 +241,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
       return initializeTransactionApi(token || "", {
         type: "product_purchase",
         amount: escrowSplit.total,
-        callbackUrl: `${frontendUrl}/verify`,
+        callbackUrl: getPaymentCallbackUrl("product_purchase"),
         metadata: {
           productId: product.id,
           productTitle: product.title,
@@ -455,6 +468,11 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
               {product.category.name}
             </span>
           )}
+          {product.subcategory?.name && (
+            <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+              {product.subcategory.name}
+            </span>
+          )}
           <span
             className={`px-2.5 py-1 rounded-md text-xs font-semibold capitalize ${
               product.availability === "available"
@@ -464,9 +482,11 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
           >
             {product.availability || "Available"}
           </span>
-          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
-            {formatConditionLabel(product.condition)}
-          </span>
+          {showCondition && (
+            <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+              {formatConditionLabel(product.condition)}
+            </span>
+          )}
         </div>
 
         <div>
@@ -481,7 +501,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
         <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-0.5">
-              Unit Price
+              {isServiceListing ? "Service Rate" : "Unit Price"}
             </p>
             <p className="text-2xl font-bold text-primary tracking-tight">
               {formatPrice(product.price, product.currency || "NGN")}
@@ -501,58 +521,80 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
       </div>
 
       {/* Feature Row */}
-      <div className="my-5 grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
-        <div className="flex items-center gap-2">
-          <Tag className="w-4 h-4 text-gray-400 shrink-0" />
-          <div>
-            <p className="text-[10px] uppercase text-gray-400">Condition</p>
-            <p className="font-semibold text-gray-800">
-              {formatConditionLabel(product.condition)}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-gray-400 shrink-0" />
-          <div>
-            <p className="text-[10px] uppercase text-gray-400">Stock</p>
-            <p className="font-semibold text-gray-800">
-              {product.quantity ?? 1} available
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Package className="w-4 h-4 text-gray-400 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-[10px] uppercase text-gray-400">Brand</p>
-            <p className="font-semibold text-gray-800 truncate">
-              {product.brand || "Standard"}
-            </p>
-          </div>
-        </div>
-        {parsedMeta.minOrderQuantity && Number(parsedMeta.minOrderQuantity) > 1 && (
-          <div className="flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-gray-400 shrink-0" />
-            <div>
-              <p className="text-[10px] uppercase text-gray-400">Min. Order</p>
-              <p className="font-semibold text-gray-800">
-                {parsedMeta.minOrderQuantity}{" "}
-                {formatProductUnit(parsedMeta.unit)}(s)
-              </p>
+      {hasFeatureItems && (
+        <div className="my-5 grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
+          {showCondition && (
+            <div className="flex items-center gap-2">
+              <Tag className="w-4 h-4 text-gray-400 shrink-0" />
+              <div>
+                <p className="text-[10px] uppercase text-gray-400">Condition</p>
+                <p className="font-semibold text-gray-800">
+                  {formatConditionLabel(product.condition)}
+                </p>
+              </div>
             </div>
-          </div>
-        )}
-        {parsedMeta.warranty && parsedMeta.warranty !== "none" && (
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-gray-400 shrink-0" />
-            <div>
-              <p className="text-[10px] uppercase text-gray-400">Warranty</p>
-              <p className="font-semibold text-gray-800">
-                {formatProductWarranty(parsedMeta.warranty)}
-              </p>
+          )}
+          {!isServiceListing && (
+            <div className="flex items-center gap-2">
+              <Layers className="w-4 h-4 text-gray-400 shrink-0" />
+              <div>
+                <p className="text-[10px] uppercase text-gray-400">Stock</p>
+                <p className="font-semibold text-gray-800">
+                  {product.quantity ?? 1} available
+                </p>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+          {!isServiceListing && (
+            <div className="flex items-center gap-2">
+              <Package className="w-4 h-4 text-gray-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase text-gray-400">Brand</p>
+                <p className="font-semibold text-gray-800 truncate">
+                  {product.brand || "Standard"}
+                </p>
+              </div>
+            </div>
+          )}
+          {product.model && (
+            <div className="flex items-center gap-2">
+              <Hash className="w-4 h-4 text-gray-400 shrink-0" />
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase text-gray-400">Model</p>
+                <p className="font-semibold text-gray-800 truncate">
+                  {product.model}
+                </p>
+              </div>
+            </div>
+          )}
+          {parsedMeta.minOrderQuantity &&
+            Number(parsedMeta.minOrderQuantity) > 1 && (
+              <div className="flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-gray-400 shrink-0" />
+                <div>
+                  <p className="text-[10px] uppercase text-gray-400">
+                    Min. Order
+                  </p>
+                  <p className="font-semibold text-gray-800">
+                    {parsedMeta.minOrderQuantity}{" "}
+                    {formatProductUnit(parsedMeta.unit)}(s)
+                  </p>
+                </div>
+              </div>
+            )}
+          {parsedMeta.warranty && parsedMeta.warranty !== "none" && (
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-gray-400 shrink-0" />
+              <div>
+                <p className="text-[10px] uppercase text-gray-400">Warranty</p>
+                <p className="font-semibold text-gray-800">
+                  {formatProductWarranty(parsedMeta.warranty)}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Description */}
       <div className="mb-5">

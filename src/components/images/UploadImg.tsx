@@ -24,7 +24,9 @@ interface Props
   isUploaded?: boolean;
   isExisting?: boolean;
   onRemoveExistingImage?: (imageId: string) => void;
+  onRemoveNewFile?: (fileName: string) => void;
   imageId?: string;
+  caption?: string;
 }
 
 export default function UploadImg({
@@ -41,7 +43,9 @@ export default function UploadImg({
   isUploaded,
   isExisting,
   onRemoveExistingImage,
+  onRemoveNewFile,
   imageId,
+  caption,
   ...props
 }: Props) {
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -105,6 +109,7 @@ export default function UploadImg({
         (photo) => photo.url !== preview.url
       );
       setSelectedPhotos?.(newSelectedPhotos || null);
+      onRemoveNewFile?.(preview.name);
       return;
     }
 
@@ -186,6 +191,7 @@ export default function UploadImg({
       >
         <CustomButton
           aria-label={"Delete this image"}
+          type="button"
           variant={"icon"}
           className={`
             after:hidden 
@@ -243,6 +249,15 @@ export default function UploadImg({
           <FileVideo className="absolute" />
         </div>
       ) : null}
+
+      {caption && (
+        <div
+          title={caption}
+          className="pointer-events-none absolute bottom-1 left-1 right-1 truncate rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white"
+        >
+          {caption}
+        </div>
+      )}
     </div>
   );
 }

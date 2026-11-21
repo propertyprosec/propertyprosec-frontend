@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/hooks/useUser";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 
 interface SubscriptionPlanData {
   plan: Plan;
@@ -37,7 +37,7 @@ const SubscriptionCard: React.FC<Props> = ({
       return await initializeTransactionApi(token, {
         type: "subscription",
         amount: data.amount,
-        callbackUrl: `${frontendUrl}/verify`,
+        callbackUrl: getPaymentCallbackUrl("subscription"),
         metadata: {
           planId: data.plan.id,
         },

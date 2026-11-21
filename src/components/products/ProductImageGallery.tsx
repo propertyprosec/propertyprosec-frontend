@@ -4,7 +4,7 @@ import { IProduct } from "@/interface/product";
 import Image from "next/image";
 import React, { useState } from "react";
 import { PlayCircle, ChevronLeft, ChevronRight, Package } from "lucide-react";
-import { isVideoFile } from "@/lib/files";
+import { getFileCaption, isVideoFile } from "@/lib/files";
 
 interface Props {
   product: IProduct;
@@ -14,6 +14,9 @@ const ProductImageGallery = ({ product }: Props) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   const files = product?.files || [];
+  const activeFile = files[currentIndex];
+  const activeCaption = getFileCaption(activeFile);
+  const activeIsVideo = activeFile ? isVideoFile(activeFile as any) : false;
   const imageWidth = 800;
   const imageHeight = 500;
 
@@ -69,6 +72,7 @@ const ProductImageGallery = ({ product }: Props) => {
       <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
         {files.map((file, index) => {
           const isVideo = isVideoFile(file as any);
+          const caption = getFileCaption(file);
 
           if (!file.fileUrl) return null;
 
@@ -103,7 +107,11 @@ const ProductImageGallery = ({ product }: Props) => {
               ) : (
                 <Image
                   src={file.fileUrl}
-                  alt={product.title || "Product Image"}
+                  alt={
+                    caption
+                      ? `${product.title || "Product Image"} - ${caption}`
+                      : product.title || "Product Image"
+                  }
                   width={imageWidth}
                   height={imageHeight}
                   className="object-cover w-full h-full"
@@ -112,6 +120,16 @@ const ProductImageGallery = ({ product }: Props) => {
             </div>
           );
         })}
+
+        {activeCaption && (
+          <div
+            className={`absolute left-3 z-10 max-w-[70%] bg-black/65 backdrop-blur-sm text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md truncate ${
+              activeIsVideo ? "bottom-12" : "bottom-3"
+            }`}
+          >
+            {activeCaption}
+          </div>
+        )}
 
         {files.length > 0 && (
           <div className="absolute bottom-3 right-3 z-10 bg-black/65 backdrop-blur-sm text-white text-xs font-medium px-2.5 py-1 rounded-md">
@@ -153,19 +171,21 @@ const ProductImageGallery = ({ product }: Props) => {
         <div className="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1">
           {files.map((file, index) => {
             const isVideo = isVideoFile(file as any);
+            const thumbCaption = getFileCaption(file);
             if (!file.fileUrl) return null;
 
             return (
               <button
                 type="button"
                 key={file.id || index}
+                title={thumbCaption || `View ${isVideo ? "Video" : "Image"} ${index + 1}`}
                 onClick={() => handleDotClick(index)}
                 className={`relative h-16 w-20 shrink-0 rounded-lg overflow-hidden border-2 transition-all ${
                   currentIndex === index
                     ? "border-primary ring-2 ring-primary/20"
                     : "border-transparent opacity-70 hover:opacity-100"
                 }`}
-                aria-label={`View ${isVideo ? "Video" : "Image"} ${index + 1}`}
+                aria-label={thumbCaption || `View ${isVideo ? "Video" : "Image"} ${index + 1}`}
               >
                 {isVideo ? (
                   <div className="w-full h-full bg-gray-900 flex items-center justify-center">
@@ -174,7 +194,7 @@ const ProductImageGallery = ({ product }: Props) => {
                 ) : (
                   <Image
                     src={file.fileUrl}
-                    alt={`Thumbnail ${index + 1}`}
+                    alt={thumbCaption || `Thumbnail ${index + 1}`}
                     width={80}
                     height={64}
                     className="w-full h-full object-cover"

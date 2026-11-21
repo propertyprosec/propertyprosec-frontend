@@ -49,6 +49,8 @@ const ProductCard = ({ product, className, showModerationStatus }: Props) => {
   const imageUrl =
     product.defaultImageUrl || product.files?.[0]?.fileUrl || null;
   const meta = parseProductMeta(product.meta);
+  const isService = product.category?.name?.toLowerCase() === "services";
+  const showCondition = !isService && product.condition !== "not_applicable";
   const unitLabel =
     meta.unit && meta.unit !== "piece" ? formatProductUnit(meta.unit) : null;
   const locationLabel =
@@ -90,9 +92,11 @@ const ProductCard = ({ product, className, showModerationStatus }: Props) => {
               {product.category.name}
             </span>
           )}
-          <span className="bg-white/95 backdrop-blur-sm text-gray-800 border border-gray-200/80 text-[11px] font-medium px-2 py-0.5 rounded-md shadow-sm">
-            {formatCondition(product.condition)}
-          </span>
+          {showCondition && (
+            <span className="bg-white/95 backdrop-blur-sm text-gray-800 border border-gray-200/80 text-[11px] font-medium px-2 py-0.5 rounded-md shadow-sm">
+              {formatCondition(product.condition)}
+            </span>
+          )}
         </div>
 
         {/* Top Right Badges */}
@@ -150,31 +154,42 @@ const ProductCard = ({ product, className, showModerationStatus }: Props) => {
 
         {/* Footer Specs */}
         <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600">
-          <div className="inline-flex items-center gap-1.5">
-            <Tag className="w-3.5 h-3.5 text-gray-400" />
-            <span>{formatCondition(product.condition)}</span>
-          </div>
-
-          <div className="inline-flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-gray-400" />
-            <span>
-              Stock:{" "}
-              <strong className="font-semibold text-gray-800">
-                {product.quantity ?? 1}
-              </strong>
-            </span>
-          </div>
-
-          {meta.minOrderQuantity && Number(meta.minOrderQuantity) > 1 ? (
-            <span className="truncate font-medium text-gray-700">
-              Min. Order: {meta.minOrderQuantity}
-            </span>
+          {isService ? (
+            <div className="inline-flex items-center gap-1.5">
+              <Tag className="w-3.5 h-3.5 text-gray-400" />
+              <span>{product.subcategory?.name || "Service"}</span>
+            </div>
           ) : (
-            product.brand && (
-              <span className="truncate max-w-[90px] font-medium text-gray-700">
-                {product.brand}
-              </span>
-            )
+            <>
+              {showCondition && (
+                <div className="inline-flex items-center gap-1.5">
+                  <Tag className="w-3.5 h-3.5 text-gray-400" />
+                  <span>{formatCondition(product.condition)}</span>
+                </div>
+              )}
+
+              <div className="inline-flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-gray-400" />
+                <span>
+                  Stock:{" "}
+                  <strong className="font-semibold text-gray-800">
+                    {product.quantity ?? 1}
+                  </strong>
+                </span>
+              </div>
+
+              {meta.minOrderQuantity && Number(meta.minOrderQuantity) > 1 ? (
+                <span className="truncate font-medium text-gray-700">
+                  Min. Order: {meta.minOrderQuantity}
+                </span>
+              ) : (
+                product.brand && (
+                  <span className="truncate max-w-[90px] font-medium text-gray-700">
+                    {product.brand}
+                  </span>
+                )
+              )}
+            </>
           )}
         </div>
       </div>

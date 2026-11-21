@@ -440,7 +440,7 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                     : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                 }`}
               >
-                {tab.replace("_", " ")}
+                {tab.replace(/_/g, " ")}
               </button>
             ))}
           </div>
@@ -498,14 +498,14 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                           order.status
                         )}`}
                       >
-                        {order.status.replace("_", " ")}
+                        {(order.status || "UNKNOWN").replace(/_/g, " ")}
                       </span>
                       <span className="font-mono text-xs text-gray-400">
                         Ref: {order.paymentReference}
                       </span>
                     </div>
                     <h3 className="text-base sm:text-lg font-bold text-gray-900 mt-1.5">
-                      {order.itemTitle || `Order ${order.id.slice(0, 8)}`}
+                      {order.itemTitle || (order.id ? `Order ${order.id.slice(0, 8)}` : "Order")}
                     </h3>
                   </div>
 

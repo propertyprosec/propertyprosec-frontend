@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/useUser";
 import { getLoanById, getLoanRepaymentDetails } from "@/services/loan.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 import { useRouter } from "next/navigation";
 import { initializeTransactionApi } from "@/services/payment.service";
 import { formatDate } from "@/lib/date";
@@ -116,7 +116,7 @@ export default function LoanRepayment({
 
     mutation.mutate({
       amount: Math.ceil(amountToPay),
-      callbackUrl: `${frontendUrl}/verify`,
+      callbackUrl: getPaymentCallbackUrl("loan_repayment"),
       loanId,
       repaymentAmount: Math.ceil(amountToPay),
       repaymentType:

@@ -14,7 +14,7 @@ import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 
 type InspectionFormData = z.infer<typeof InspectionDetailsSchema>;
 
@@ -48,7 +48,7 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
       return await initializeTransactionApi(token, {
         type: "inspection",
         amount: 5000,
-        callbackUrl: `${frontendUrl}/verify`,
+        callbackUrl: getPaymentCallbackUrl("inspection"),
         metadata: {
           propertyId,
           fullName: data.fullName,

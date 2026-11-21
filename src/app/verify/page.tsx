@@ -16,6 +16,7 @@ import {
   DASHBOARD_ROUTE,
   MY_INSPECTIONS_ROUTE,
   MY_PURCHASES_ROUTE,
+  PROPERTIES_ROUTE,
   SIGN_IN_ROUTE,
   SUBSCRIPTION_ROUTE,
 } from "@/constants/routes";
@@ -35,8 +36,26 @@ export default function VerifyTransactionPage() {
     onSuccess: (response) => {
       console.log("Verification response:", response);
 
-      const transactionType =
-        response?.data?.metadata?.type || searchParams.get("type");
+      const rawMeta = response?.data?.metadata;
+      const parsedMeta =
+        typeof rawMeta === "string"
+          ? (() => {
+              try {
+                return JSON.parse(rawMeta);
+              } catch {
+                return undefined;
+              }
+            })()
+          : rawMeta;
+
+      const rawType =
+        response?.data?.type ||
+        parsedMeta?.type ||
+        (response?.data as any)?.transactionData?.transaction?.type ||
+        (response?.data as any)?.transactionType ||
+        searchParams.get("type") ||
+        "";
+      const transactionType = String(rawType).toLowerCase();
 
       toast({
         title: "Payment Confirmed",
@@ -50,6 +69,7 @@ export default function VerifyTransactionPage() {
             router.push(SUBSCRIPTION_ROUTE);
             break;
           case "inspection":
+          case "property_inspection":
             router.push(MY_INSPECTIONS_ROUTE);
             break;
           case "property_purchase":
@@ -63,7 +83,7 @@ export default function VerifyTransactionPage() {
             router.push(DASHBOARD_LOAN_ROUTE);
             break;
           default:
-            router.push(DASHBOARD_ROUTE);
+            router.push(PROPERTIES_ROUTE);
         }
       }, 1000);
     },

@@ -22,6 +22,7 @@ import {
   extractServerErrorMessage,
   showToaster,
 } from "@/lib/general";
+import { appendCaptionsToFormData, getFileCaption } from "@/lib/files";
 import { SelectedImagePreview } from "@/interface/image";
 import { ICategory } from "@/interface/category";
 import {
@@ -39,6 +40,14 @@ const PRODUCT_CONDITIONS = [
   { label: "Used", value: "used" },
   { label: "Refurbished", value: "refurbished" },
   { label: "Not Applicable", value: "not_applicable" },
+];
+
+const PRODUCT_CAPTION_SUGGESTIONS = [
+  "Front View",
+  "Side / Back View",
+  "Close-up / Detail",
+  "Packaging / Label",
+  "Specification Tag",
 ];
 
 const ProductFormSchema = z
@@ -111,6 +120,7 @@ const ProductForm = (props: Props) => {
   const [removedExistingImages, setRemovedExistingImages] = useState<string[]>(
     []
   );
+  const [captions, setCaptions] = useState<Record<string, string>>({});
 
   const isVideoUploadAllowed = React.useMemo(() => {
     const user = sessionData?.user as any;
@@ -192,21 +202,14 @@ const ProductForm = (props: Props) => {
       return;
     }
 
-    if (props.mode !== "edit" && !files?.length && !newFiles?.length) {
-      showToaster(
-        "Please add at least one image of the product",
-        "destructive"
-      );
-      return;
-    }
+    const totalMediaCount =
+      props.mode === "edit"
+        ? (existingImages?.length || 0) + (newFiles?.length || 0)
+        : files?.length || 0;
 
-    if (
-      props.mode === "edit" &&
-      (!existingImages || existingImages.length === 0) &&
-      (!newFiles || newFiles.length === 0)
-    ) {
+    if (totalMediaCount < 2) {
       showToaster(
-        "Please keep or add at least one image of the product",
+        "Please upload at least 2 images or videos of the product",
         "destructive"
       );
       return;
@@ -271,6 +274,8 @@ const ProductForm = (props: Props) => {
       formData.append("files[]", file);
     });
 
+    appendCaptionsToFormData(formData, filesToUpload, captions, existingImages);
+
     try {
       if (props.mode === "edit" && props.product?.id) {
         await updateMutation.mutateAsync({
@@ -291,6 +296,7 @@ const ProductForm = (props: Props) => {
       setSelectedPhoto(null);
       setExistingImages(null);
       setRemovedExistingImages([]);
+      setCaptions({});
     } catch (error) {
       console.error("Product submission error:", error);
       throw error;
@@ -339,26 +345,29 @@ const ProductForm = (props: Props) => {
         setFiles([]);
         setNewFiles([]);
 
+        const initialCaptions: Record<string, string> = {};
+        props.product.files.forEach((img) => {
+          initialCaptions[`image-${img.id}`] = getFileCaption(img);
+        });
+        setCaptions(initialCaptions);
+
         const defaultUrl =
           props.product.defaultImageUrl || props.product.files[0]?.fileUrl;
         const defaultFile = props.product.files.find(
           (f) => f.fileUrl === defaultUrl
         );
         if (defaultFile) {
-          const dummyFile = new File(
-            [],
-            defaultFile.fileName || `image-${defaultFile.id}`,
-            {
-              type: defaultFile.fileType || "image/jpeg",
-            }
-          );
+          const key = `image-${defaultFile.id}`;
+          const dummyFile = new File([], key, {
+            type: defaultFile.fileType || "image/jpeg",
+          });
           setSelectedPhoto({
             image: {
               url: defaultFile.fileUrl,
-              name: defaultFile.fileName || `image-${defaultFile.id}`,
+              name: key,
               file: dummyFile,
             },
-            fileName: defaultFile.fileName || `image-${defaultFile.id}`,
+            fileName: key,
           });
         }
       }
@@ -786,7 +795,7 @@ const ProductForm = (props: Props) => {
 
         <article className="mb-6">
           <span className="mb-2 font-medium text-grey6 text-sm block">
-            Add at least one photo of your product here (max 10 files).
+            Add at least 2 photos or videos of your product here (max 10 files).
           </span>
           <span className="mb-6 font-medium text-grey6 text-sm block">
             Supported formats: PNG, JPG, JPEG, WEBP, GIF for images and MP4,
@@ -803,11 +812,29 @@ const ProductForm = (props: Props) => {
             fileType="both"
             isVideoUploadAllowed={isVideoUploadAllowed}
             maxFileNumber={10}
+            captions={captions}
+            onCaptionChange={(key, value) =>
+              setCaptions((prev) => ({ ...prev, [key]: value }))
+            }
+            captionPlaceholder="e.g. Front view, Packaging, Close-up"
+            captionSuggestions={PRODUCT_CAPTION_SUGGESTIONS}
+            onRemoveNewFile={(removedName) => {
+              setCaptions((prev) => {
+                const next = { ...prev };
+                delete next[removedName];
+                return next;
+              });
+            }}
             onRemoveExistingImage={(imageId) => {
               setRemovedExistingImages((prev) => [...prev, imageId]);
               setExistingImages((prev) =>
                 prev ? prev.filter((img) => img.id !== imageId) : null
               );
+              setCaptions((prev) => {
+                const next = { ...prev };
+                delete next[`image-${imageId}`];
+                return next;
+              });
             }}
           />
         </article>

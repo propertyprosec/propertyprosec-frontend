@@ -15,7 +15,7 @@ import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 import { computeClientEscrowSplit } from "@/interface/order";
 import { formatPrice } from "@/lib/payment";
 import { getStoredAffiliateId } from "@/lib/affiliateTracker";
@@ -65,7 +65,7 @@ const PropertyPaymentForm = ({
       return await initializeTransactionApi(token, {
         type: "property_purchase",
         amount: split.total,
-        callbackUrl: `${frontendUrl}/verify`,
+        callbackUrl: getPaymentCallbackUrl("property_purchase"),
         metadata: {
           propertyId,
           propertyTitle: property.title,

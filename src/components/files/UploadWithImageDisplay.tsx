@@ -40,6 +40,8 @@ interface Props {
   existingImages: IExistingImage[] | null;
   isVideoUploadAllowed?: boolean;
   onRemoveExistingImage?: (imageId: string) => void;
+  onRemoveNewFile?: (fileName: string) => void;
+  captions?: Record<string, string>;
 }
 
 
@@ -196,12 +198,15 @@ const UploadWithImageDisplay = (props: Props) => {
   }, [props.selectedPhoto, imagePreviewUrls.length, propsMaxFileNumber]);
 
   useEffect(() => {
-    if (
-      !propsExistingImages ||
-      !isNotAnEmptyArray(propsExistingImages) ||
-      propsExistingImages.length === 0
-    )
+    if (!propsExistingImages) return;
+
+    if (!isNotAnEmptyArray(propsExistingImages) || propsExistingImages.length === 0) {
+      setImagePreviewUrls((prev) =>
+        prev.filter((photo) => !photo.name.startsWith("image-"))
+      );
+      setExistingImageIds([]);
       return;
+    }
 
     const loadExistingImages = (images: IExistingImage[]) => {
       const previews = images.map((img) => ({
@@ -210,9 +215,14 @@ const UploadWithImageDisplay = (props: Props) => {
         file: new File([new Blob()], `image-${img.id}`, { type: "image/jpeg" }),
       }));
 
-      setImagePreviewUrls(previews);
-      setExistingImageIds(images.map(img => img.id));
-      if (previews.length > 0) {
+      setImagePreviewUrls((prev) => {
+        const nonExisting = prev.filter(
+          (photo) => !photo.name.startsWith("image-")
+        );
+        return [...previews, ...nonExisting];
+      });
+      setExistingImageIds(images.map((img) => img.id));
+      if (previews.length > 0 && !props.selectedPhoto) {
         propsSetSelectedPhoto({
           image: previews[0],
           fileName: previews[0].name,
@@ -358,7 +368,14 @@ const UploadWithImageDisplay = (props: Props) => {
                 selectedPhotos={imagePreviewUrls}
                 isExisting={isExisting}
                 onRemoveExistingImage={props.onRemoveExistingImage}
+                onRemoveNewFile={(removedFileName) => {
+                  propsSetFiles((prev) =>
+                    prev ? prev.filter((f) => f.name !== removedFileName) : prev
+                  );
+                  props.onRemoveNewFile?.(removedFileName);
+                }}
                 imageId={imageId}
+                caption={props.captions?.[photo.name]}
               />
             );
           })

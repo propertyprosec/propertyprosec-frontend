@@ -101,6 +101,7 @@ export interface IPropertyFileMetadata {
   clientName: string;
   size: number;
   type: string;
+  caption?: string;
 }
 
 export interface IPropertyFileRecord {

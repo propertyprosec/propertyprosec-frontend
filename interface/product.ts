@@ -131,4 +131,5 @@ export interface IProductFileMetadata {
   clientName: string;
   size: number;
   type: string;
+  caption?: string;
 }
