@@ -4,7 +4,9 @@ import React from "react";
 import Divider from "@/components/misc/Divider";
 import CustomInput from "@/components/inputs/CustomInput";
 import Link from "next/link";
-import { SIGN_IN_ROUTE, VERIFY_EMAIL_ROUTE } from "@/constants/routes";
+// Temporarily disabled VERIFY_EMAIL_ROUTE until email is set up
+// import { SIGN_IN_ROUTE, VERIFY_EMAIL_ROUTE } from "@/constants/routes";
+import { SIGN_IN_ROUTE } from "@/constants/routes";
 import SelectInput from "@/components/inputs/SelectInput";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,11 +32,15 @@ const RegisterForm = () => {
     onSuccess: (data) => {
       showToaster(
         data?.message ||
-          "Your account has been registered successfully! Confirm your email to complete your registration",
+          // Temporarily disabled email verification until email is set up
+          // "Your account has been registered successfully! Confirm your email to complete your registration",
+          "Your account has been registered successfully! Please sign in.",
         "success"
       );
 
-      push(`${VERIFY_EMAIL_ROUTE}?email=${data?.data?.email}`);
+      // Temporarily disabled email verification step until email is set up
+      // push(`${VERIFY_EMAIL_ROUTE}?email=${data?.data?.email}`);
+      push(SIGN_IN_ROUTE);
     },
     onError: (error) => {
       console.log("error from component", error);
