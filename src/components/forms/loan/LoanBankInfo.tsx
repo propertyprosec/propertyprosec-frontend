@@ -1,63 +1,84 @@
+"use client";
+
 import CustomButton from "@/components/buttons/CustomButton";
-import UploadFile from "@/components/files/UploadFile";
+import DocumentUpload from "@/components/files/DocumentUpload";
 import CustomInput from "@/components/inputs/CustomInput";
-import Title from "@/components/misc/Title";
+import SelectInput from "@/components/inputs/SelectInput";
 import TitleWithHR from "@/components/misc/TitleWithHR";
-import UploadedDoc from "@/components/files/UploadedDoc";
 import { useQueryString } from "@/hooks/useQueryString";
 import { useUser } from "@/hooks/useUser";
-import { IProfileFileInterface } from "@/interface/file";
 import { extractServerErrorMessage, showToaster } from "@/lib/general";
 import { zodResolver } from "@hookform/resolvers/zod";
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { NumericFormat } from "react-number-format";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { takeLoanApi } from "@/services/loan.service";
-import { useLoanRequestStore, IBankInfo } from "@/store/state/loanStore";
+import { LoanStepResponse, takeLoanApi } from "@/services/loan.service";
+import { useLoanRequestStore } from "@/store/state/loanStore";
 import { cn } from "@/lib/utils";
 import { LOANSTEPS_ENUM } from "@/constants/general";
-import NewImagePreview from "@/components/files/NewImagePreview";
-import type { SelectedImagePreview } from "@/interface/image";
+import { LOAN_FLOW_CONFIG } from "@/constants/loanConfig";
 import { revalidateCacheTags } from "@/actions/cache";
+import { Info } from "lucide-react";
+
+const KNOWN_BANKS = LOAN_FLOW_CONFIG.nigerianBanks.filter(
+  (bank) => bank !== "Other"
+);
 
 const LoanBankInfoSchema = z.object({
-  averageSalary: z.string().min(1, { message: "Salary is required" }),
-  bankName: z.string().min(1, { message: "Bank name is required" }),
+  averageSalary: z
+    .string()
+    .min(1, { message: "Monthly salary is required" })
+    .refine((val) => parseFloat(val.replace(/,/g, "")) > 0, {
+      message: "Please enter a valid monthly income",
+    }),
+  employerName: z
+    .string()
+    .trim()
+    .min(2, { message: "Employer or business name is required" }),
+  positionInOffice: z
+    .string()
+    .trim()
+    .min(2, { message: "Role or occupation is required" }),
+  bankName: z.string().trim().min(2, { message: "Bank name is required" }),
   salaryAccountNumber: z
     .string()
-    .min(10, { message: "Account number is required and must be 10 digits" })
-    .max(10, {
-      message: "Account number cannot be more than ten digits",
-    }),
-  nin: z
-    .string()
-    .min(11, { message: "NIN is required and must be eleven digits" })
-    .max(11, {
-      message: "NIN cannot be more than eleven digits",
-    }),
+    .trim()
+    .regex(/^\d{10}$/, { message: "Account number must be exactly 10 digits" }),
   bvn: z
     .string()
-    .min(11, { message: "BVN is required and must be eleven digits" })
-    .max(11, {
-      message: "BVN cannot be more than eleven digits",
-    }),
+    .trim()
+    .regex(/^\d{11}$/, { message: "BVN must be exactly 11 digits" }),
+
+  // [REVERT_LEGACY_LOAN_FIELD] Uncomment to re-require NIN alongside BVN:
+  // nin: z
+  //   .string()
+  //   .trim()
+  //   .regex(/^\d{11}$/, { message: "NIN must be exactly 11 digits" }),
 });
 
 interface Props {
   token: string;
   disabled?: boolean;
+  onNextStep?: () => void;
+  onPrevStep?: () => void;
 }
 
-const LoanBankInfo = (props: Props) => {
+const LoanBankInfo = ({
+  token,
+  disabled,
+  onNextStep,
+  onPrevStep,
+}: Props) => {
   const [files, setFiles] = useState<File[] | undefined>(undefined);
   const [fileErrMessage, setFileErrMessage] = useState<string>("");
-  const [selectedPhoto, setSelectedPhoto] =
-    useState<SelectedImagePreview | null>(null);
+  const [useCustomBank, setUseCustomBank] = useState<boolean>(false);
 
   const { setQueryParam } = useQueryString();
-  const { user } = useUser();
+  const { user, token: sessionToken } = useUser();
+  const authToken = token || sessionToken;
+
   const {
     addCompletedStep,
     bankName,
@@ -66,230 +87,430 @@ const LoanBankInfo = (props: Props) => {
     setAverageSalary,
     salaryAccountNumber,
     setSalaryAccountNumber,
-    nin,
-    setNin,
     bvn,
     setBvn,
+    employerName,
+    setEmployerName,
+    positionInOffice,
+    setPositionInOffice,
+    existingFiles,
+    setExistingFiles,
   } = useLoanRequestStore();
+
+  const existingBankStatements = useMemo(
+    () => existingFiles.filter((f) => f.fileType === "bank_statement"),
+    [existingFiles]
+  );
 
   const mutation = useMutation({
     mutationFn: takeLoanApi,
-    onSuccess: (data) => {
-      const stepData = data?.data as IBankInfo;
-      setSalaryAccountNumber(stepData?.salaryAccountNumber);
-      setNin(stepData?.nin);
-      setBvn(stepData?.bvn);
+    onSuccess: (data, variables) => {
+      const respData = data?.data as LoanStepResponse["2"] | undefined;
+      setBankName(
+        respData?.bankName || String(variables.formData.get("bankName") || "")
+      );
+      setAverageSalary(
+        respData?.averageSalary !== undefined &&
+          respData?.averageSalary !== null
+          ? String(respData.averageSalary)
+          : String(variables.formData.get("averageSalary") || "")
+      );
+      setSalaryAccountNumber(
+        respData?.salaryAccountNumber ||
+          String(variables.formData.get("salaryAccountNumber") || "")
+      );
+      setBvn(respData?.bvn || String(variables.formData.get("bvn") || ""));
+      setEmployerName(
+        respData?.employment?.employerName ||
+          String(variables.formData.get("employerName") || "")
+      );
+      setPositionInOffice(
+        respData?.employment?.positionInOffice ||
+          String(variables.formData.get("positionInOffice") || "")
+      );
+
+      if (respData?.bankStatementFiles?.length) {
+        const otherFiles = existingFiles.filter(
+          (f) => f.fileType !== "bank_statement"
+        );
+        setExistingFiles([...otherFiles, ...respData.bankStatementFiles]);
+      }
+
       addCompletedStep(2);
+      addCompletedStep(3);
       revalidateCacheTags(["user-loans"]).catch((error) => {
         console.error("Failed to revalidate user loan tags:", error);
       });
-      setQueryParam("step", LOANSTEPS_ENUM.OFFICE_STEP_3);
-      showToaster("Bank information saved successfully", "success");
+      showToaster("Bank and income details saved", "success");
+      if (onNextStep) {
+        onNextStep();
+      } else {
+        setQueryParam("step", LOANSTEPS_ENUM.OFFICE_STEP_3);
+      }
     },
     onError: (error) => {
       showToaster(extractServerErrorMessage(error), "destructive");
     },
   });
 
+  const initialBankName = bankName || user?.bankName || "";
+
   const {
     control,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    watch,
+    formState: { errors, dirtyFields },
     setValue,
-  } = useForm({
+  } = useForm<z.infer<typeof LoanBankInfoSchema>>({
     resolver: zodResolver(LoanBankInfoSchema),
     defaultValues: {
-      averageSalary: user?.monthlySalary?.toString() || averageSalary || "",
-      bankName: user?.bankName || bankName || "",
-      salaryAccountNumber: user?.bankAccountNumber || salaryAccountNumber || "",
-      nin: user?.nin || nin || "",
-      bvn: user?.bvn || bvn || "",
+      averageSalary: averageSalary || user?.monthlySalary?.toString() || "",
+      employerName: employerName || user?.businessName || "",
+      positionInOffice: positionInOffice || "",
+      bankName: initialBankName,
+      salaryAccountNumber:
+        salaryAccountNumber || user?.bankAccountNumber || "",
+      bvn: bvn || user?.bvn || "",
     },
   });
 
+  const watchedBankName = watch("bankName");
+
   useEffect(() => {
-    if (user) {
-      setValue("bankName", user.bankName || bankName || "");
-      setValue("salaryAccountNumber", user.bankAccountNumber || salaryAccountNumber || "");
-      setValue("nin", user.nin || nin || "");
-      setValue("bvn", user.bvn || bvn || "");
-      setValue("averageSalary", user.monthlySalary?.toString() || averageSalary || "");
+    const resolvedBank = bankName || user?.bankName || "";
+    const resolvedSalary =
+      averageSalary || user?.monthlySalary?.toString() || "";
+    const resolvedAccount =
+      salaryAccountNumber || user?.bankAccountNumber || "";
+    const resolvedBvn = bvn || user?.bvn || "";
+    const resolvedEmployer = employerName || user?.businessName || "";
+
+    if (!dirtyFields.bankName && resolvedBank) {
+      setValue("bankName", resolvedBank);
+      if (!KNOWN_BANKS.includes(resolvedBank as any)) {
+        setUseCustomBank(true);
+      }
     }
-  }, [user, setValue, bankName, salaryAccountNumber, nin, bvn, averageSalary]);
+    if (!dirtyFields.salaryAccountNumber && resolvedAccount) {
+      setValue("salaryAccountNumber", resolvedAccount);
+    }
+    if (!dirtyFields.bvn && resolvedBvn) {
+      setValue("bvn", resolvedBvn);
+    }
+    if (!dirtyFields.averageSalary && resolvedSalary) {
+      setValue("averageSalary", resolvedSalary);
+    }
+    if (!dirtyFields.employerName && resolvedEmployer) {
+      setValue("employerName", resolvedEmployer);
+    }
+    if (!dirtyFields.positionInOffice && positionInOffice) {
+      setValue("positionInOffice", positionInOffice);
+    }
+  }, [
+    user,
+    bankName,
+    averageSalary,
+    salaryAccountNumber,
+    bvn,
+    employerName,
+    positionInOffice,
+    dirtyFields,
+    setValue,
+  ]);
 
   const onSubmit: SubmitHandler<z.infer<typeof LoanBankInfoSchema>> = async (
     payload
   ) => {
-    // Check if previous step is completed
-    if (props.disabled) {
+    if (disabled) {
       showToaster("Please complete previous steps first", "destructive");
       return;
     }
 
-    if (!files || files.length < 1) {
-      setFileErrMessage("Please upload at least one file");
-      showToaster("Please upload at least one file", "destructive");
+    const hasNewFiles = Boolean(files && files.length > 0);
+    if (!hasNewFiles && existingBankStatements.length === 0) {
+      const msg = "Please upload your bank statement (PDF or image)";
+      setFileErrMessage(msg);
+      showToaster(msg, "destructive");
       return;
     }
 
+    setFileErrMessage("");
     const formData = new FormData();
-    for (const field in payload) {
-      formData.append(field, payload[field]);
-    }
+    Object.entries(payload).forEach(([key, value]) => {
+      formData.append(key, String(value).trim());
+    });
 
-    if (files) {
+    if (files && files.length > 0) {
       files.forEach((file) => {
         formData.append("bankStatement[]", file);
       });
     }
 
-    // Save form data to store regardless of submission
     setBankName(payload.bankName);
     setAverageSalary(payload.averageSalary);
     setSalaryAccountNumber(payload.salaryAccountNumber);
-    setNin(payload.nin);
     setBvn(payload.bvn);
+    setEmployerName(payload.employerName);
+    setPositionInOffice(payload.positionInOffice);
 
-    mutation.mutate({ formData, token: props.token, step: "2" });
-  };
-
-  const goToNextStep = () => {
-    setQueryParam("step", "3");
+    mutation.mutate({ formData, token: authToken, step: "2" });
   };
 
   const goToPreviousStep = () => {
-    setQueryParam("step", "1");
+    if (onPrevStep) {
+      onPrevStep();
+    } else {
+      setQueryParam("step", "1");
+    }
   };
+
+  const selectDropdownValue = useCustomBank
+    ? "Other"
+    : KNOWN_BANKS.includes(watchedBankName as any)
+    ? watchedBankName
+    : watchedBankName
+    ? "Other"
+    : "";
 
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
       className={cn(
-        "bg-white rounded-[0.375rem] border-[0.6px] p-6",
-        props.disabled && "opacity-60 pointer-events-none"
+        "bg-white rounded-xl border border-gray-200 shadow-sm p-5 sm:p-6 space-y-6",
+        disabled && "opacity-60 pointer-events-none"
       )}
     >
-      <TitleWithHR title="Bank Info" className="mb-6 text-left" />
-      <Controller
-        name="averageSalary"
-        control={control}
-        render={({ field }) => (
-          <NumericFormat
-            {...field}
-            label="Average Monthly Salary"
-            name={field.name}
-            type="text"
-            placeholder="Enter your average monthly salary"
-            wrapperClassName="mb-6"
-            errorMessage={errors.averageSalary?.message}
-            thousandSeparator
-            customInput={CustomInput}
+      {/* Employment & Income */}
+      <div>
+        <TitleWithHR title="Employment & Income" className="mb-4 text-left" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <Controller
+            name="employerName"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Employer or Business Name"
+                name={field.name}
+                type="text"
+                placeholder="e.g. Acme Ltd or Self-Employed"
+                errorMessage={errors.employerName?.message}
+              />
+            )}
           />
+          <Controller
+            name="positionInOffice"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Role / Occupation"
+                name={field.name}
+                type="text"
+                placeholder="e.g. Software Engineer"
+                errorMessage={errors.positionInOffice?.message}
+              />
+            )}
+          />
+          <Controller
+            name="averageSalary"
+            control={control}
+            render={({ field }) => (
+              <NumericFormat
+                {...field}
+                label="Average Monthly Income (₦)"
+                name={field.name}
+                type="text"
+                placeholder="e.g. 250,000"
+                errorMessage={errors.averageSalary?.message}
+                thousandSeparator
+                allowNegative={false}
+                customInput={CustomInput}
+              />
+            )}
+          />
+        </div>
+      </div>
+
+      {/* Disbursement Bank & Identity */}
+      <div>
+        <TitleWithHR
+          title={
+            LOAN_FLOW_CONFIG.disbursementTarget === "applicant"
+              ? "Disbursement Bank & Identity"
+              : "Bank & Identity Info"
+          }
+          className="mb-3 text-left"
+        />
+
+        {LOAN_FLOW_CONFIG.disbursementTarget === "applicant" && (
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs text-blue-900">
+            <Info className="w-4 h-4 text-blue-600 shrink-0" />
+            <span>
+              Approved loan funds will be transferred directly to this bank
+              account.
+            </span>
+          </div>
         )}
-      />
 
-      <article className="md:flex gap-6">
-        <Controller
-          name="bankName"
-          control={control}
-          render={({ field }) => (
-            <CustomInput
-              {...field}
-              label="Bank Name"
-              name={field.name}
-              type="text"
-              placeholder="e.g. First Bank"
-              wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.bankName?.message}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
+          <div className="space-y-3">
+            <SelectInput
+              formLabel="Bank Name"
+              name="bankSelect"
+              value={selectDropdownValue}
+              placeholder="Select your bank"
+              options={LOAN_FLOW_CONFIG.nigerianBanks.map((bank) => ({
+                label: bank,
+                value: bank,
+              }))}
+              onValueChange={(value) => {
+                if (value === "Other") {
+                  setUseCustomBank(true);
+                  if (KNOWN_BANKS.includes(watchedBankName as any)) {
+                    setValue("bankName", "", { shouldDirty: true });
+                  }
+                } else {
+                  setUseCustomBank(false);
+                  setValue("bankName", value, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
+                }
+              }}
+              errorMessage={
+                !useCustomBank ? errors.bankName?.message : undefined
+              }
             />
-          )}
-        />
-        <Controller
-          name="salaryAccountNumber"
-          control={control}
-          render={({ field }) => (
-            <NumericFormat
-              {...field}
-              label="Salary Account Number"
-              name={field.name}
-              type="text"
-              placeholder="e.g. 0123456789"
-              wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.salaryAccountNumber?.message}
-              customInput={CustomInput}
-            />
-          )}
-        />
-      </article>
-      <article className="md:flex gap-6">
-        <Controller
-          name="nin"
-          control={control}
-          render={({ field }) => (
-            <NumericFormat
-              {...field}
-              label="NIN"
-              name={field.name}
-              type="text"
-              placeholder="Enter your NIN"
-              wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.nin?.message}
-              customInput={CustomInput}
-            />
-          )}
-        />
-        <Controller
-          name="bvn"
-          control={control}
-          render={({ field }) => (
-            <NumericFormat
-              {...field}
-              label="BVN"
-              name={field.name}
-              type="text"
-              placeholder="Enter your BVN"
-              wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.bvn?.message}
-              customInput={CustomInput}
-            />
-          )}
-        />
-      </article>
 
-      <Title
-        title="Upload Last 6months Bank Statement of Account"
-        className="mb-6 text-left"
-      />
+            {(useCustomBank ||
+              (watchedBankName &&
+                !KNOWN_BANKS.includes(watchedBankName as any))) && (
+              <Controller
+                name="bankName"
+                control={control}
+                render={({ field }) => (
+                  <CustomInput
+                    {...field}
+                    label="Specify Bank Name"
+                    name={field.name}
+                    type="text"
+                    placeholder="Enter bank name"
+                    errorMessage={errors.bankName?.message}
+                  />
+                )}
+              />
+            )}
+          </div>
 
-      <article className="mb-6">
-        <span className="mb-2 font-medium text-grey6 text-sm block">
-          Please upload your bank statement for the last 6 months
-        </span>
-        <NewImagePreview
-          format="multiple"
-          name="files"
+          <Controller
+            name="salaryAccountNumber"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Account Number (10 digits)"
+                name={field.name}
+                value={field.value || ""}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
+                  field.onChange(digits);
+                }}
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="e.g. 0123456789"
+                errorMessage={errors.salaryAccountNumber?.message}
+              />
+            )}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <Controller
+            name="bvn"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="Bank Verification Number (BVN)"
+                name={field.name}
+                value={field.value || ""}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+                  field.onChange(digits);
+                }}
+                type="text"
+                inputMode="numeric"
+                maxLength={11}
+                placeholder="11-digit BVN"
+                errorMessage={errors.bvn?.message}
+              />
+            )}
+          />
+
+          {/*
+            [REVERT_LEGACY_LOAN_FIELD] NIN input removed in simplified flow (BVN is sufficient).
+            Uncomment below and in LoanBankInfoSchema to require NIN again.
+          */}
+          {/*
+          <Controller
+            name="nin"
+            control={control}
+            render={({ field }) => (
+              <CustomInput
+                {...field}
+                label="NIN"
+                name={field.name}
+                value={field.value || ""}
+                onChange={(e) => field.onChange(e.target.value.replace(/\D/g, "").slice(0, 11))}
+                inputMode="numeric"
+                maxLength={11}
+                placeholder="Enter your 11-digit NIN"
+                errorMessage={errors.nin?.message}
+              />
+            )}
+          />
+          */}
+        </div>
+      </div>
+
+      {/* Bank Statement Upload (PDF & Image) */}
+      <div>
+        <TitleWithHR title="Bank Statement" className="mb-3 text-left" />
+        <DocumentUpload
+          label="Upload recent bank statement (PDF or screenshot)"
+          helperText="Last 3–6 months statement from your bank app works great (PDF, PNG, or JPG)."
           files={files}
-          setFiles={setFiles}
-          selectedPhoto={selectedPhoto as SelectedImagePreview}
-          setSelectedPhoto={setSelectedPhoto}
-          fileType="image"
+          setFiles={(next) => {
+            setFiles(next);
+            setFileErrMessage("");
+          }}
+          existingFiles={existingBankStatements}
+          acceptPdf={true}
+          maxFiles={3}
           errorMessage={fileErrMessage}
-          existingImages={null}
         />
-      </article>
+      </div>
 
-      <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton type="button" variant="tertiary" onClick={goToPreviousStep}>
+      <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+        <CustomButton
+          type="button"
+          variant="tertiary"
+          onClick={goToPreviousStep}
+          className="sm:w-auto px-6"
+        >
           Back
         </CustomButton>
         <CustomButton
-          className="mb-2 md:mb-0"
           type="submit"
           loading={mutation.isPending}
+          loadingText="Saving..."
+          className="sm:w-auto px-6"
         >
-          Next
+          Save &amp; Continue
         </CustomButton>
-      </article>
+      </div>
     </form>
   );
 };

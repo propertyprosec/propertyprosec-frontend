@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { persist, createJSONStorage as createStore } from "zustand/middleware";
 import localForage from "localforage";
+import { ILoanFile, IOngoingLoanDraftResponse } from "@/interface/loan";
 
-export type IFormStep = '1' | '2' | '3' | '4' | '5' | '6';
+export type IFormStep = "1" | "2" | "3" | "4" | "5" | "6";
 
 export interface IPersonalInfo {
   fullName: string;
@@ -13,7 +14,6 @@ export interface IPersonalInfo {
   homeAddress: string;
   religion: string;
   nextOfKin: string;
-  pictures: File;
   amount: string;
   duration: string;
 }
@@ -47,7 +47,7 @@ export interface ILandlordInfo {
   landlordBankName: string;
   landlordAccountNumber: string;
   landlordAddress: string;
-  landlordPhoneNumber: string;      
+  landlordPhoneNumber: string;
 }
 
 export interface IGuarantorInfo {
@@ -58,21 +58,23 @@ export interface IGuarantorInfo {
   guarantorPhoneNumber: string;
 }
 
-
 export interface IFormProgress {
+  ownerUserId: string | null;
+  hasServerDraft: boolean;
+  existingFiles: ILoanFile[];
   currentStep: IFormStep;
   visitedSteps: number[];
   completedSteps: number[];
 }
 
-export interface ILoanRequestData extends 
-  IPersonalInfo,
-  IBankInfo,
-  IOfficeInfo,
-  ILoanDetails,
-  ILandlordInfo,
-  IGuarantorInfo,
-  IFormProgress {
+export interface ILoanRequestData
+  extends IPersonalInfo,
+    IBankInfo,
+    IOfficeInfo,
+    ILoanDetails,
+    ILandlordInfo,
+    IGuarantorInfo,
+    IFormProgress {
   // Personal Info setters
   setFullName: (fullName: string) => void;
   setEmail: (email: string) => void;
@@ -82,7 +84,6 @@ export interface ILoanRequestData extends
   setHomeAddress: (homeAddress: string) => void;
   setReligion: (religion: string) => void;
   setNextOfKin: (nextOfKin: string) => void;
-  setPictures: (pictures: File) => void;
 
   // Bank Info setters
   setAverageSalary: (averageSalary: string) => void;
@@ -119,70 +120,67 @@ export interface ILoanRequestData extends
   setGuarantorOfficeAddress: (guarantorOfficeAddress: string) => void;
   setGuarantorPhoneNumber: (guarantorPhoneNumber: string) => void;
 
-  // Form progress methods
+  // Form progress & server hydration methods
   setCurrentStep: (step: IFormStep) => void;
   addVisitedStep: (step: number) => void;
   addCompletedStep: (step: number) => void;
   removeCompletedStep: (step: number) => void;
-  
+  setExistingFiles: (files: ILoanFile[]) => void;
+  hydrateFromServer: (
+    userId: string,
+    draftResponse: IOngoingLoanDraftResponse | null
+  ) => void;
+
   // Reset functionality
   resetAllForms: () => void;
 }
 
-// Store creation with grouped state
+const EMPTY_FORM_FIELDS = {
+  fullName: "",
+  email: "",
+  phoneNumber: "",
+  stateOfOrigin: "",
+  nationality: "",
+  homeAddress: "",
+  religion: "",
+  nextOfKin: "",
+  averageSalary: "",
+  bankName: "",
+  salaryAccountNumber: "",
+  nin: "",
+  bvn: "",
+  officeName: "",
+  employerName: "",
+  positionInOffice: "",
+  officeContact: "",
+  officeAddress: "",
+  amount: "",
+  duration: "",
+  noOfRooms: "",
+  noOfYears: "",
+  reasonForLoanRequest: "",
+  landlordName: "",
+  landlordBankName: "",
+  landlordAccountNumber: "",
+  landlordAddress: "",
+  landlordPhoneNumber: "",
+  guarantorName: "",
+  guarantorEmail: "",
+  guarantorHomeAddress: "",
+  guarantorOfficeAddress: "",
+  guarantorPhoneNumber: "",
+  ownerUserId: null as string | null,
+  hasServerDraft: false,
+  existingFiles: [] as ILoanFile[],
+  currentStep: "1" as IFormStep,
+  visitedSteps: [] as number[],
+  completedSteps: [] as number[],
+};
+
 export const useLoanRequestStore = create(
   persist<ILoanRequestData>(
     (set) => ({
-      // Personal Info initial state
-      fullName: "",
-      email: "",
-      phoneNumber: "",
-      stateOfOrigin: "",
-      nationality: "",
-      homeAddress: "",
-      religion: "",
-      nextOfKin: "",
-      pictures: new File([], ""),
-
-      // Bank Info initial state
-      averageSalary: "",
-      bankName: "",
-      salaryAccountNumber: "",
-      nin: "",
-      bvn: "",
-
-      // Office Info initial state
-      officeName: "",
-      employerName: "",
-      positionInOffice: "",
-      officeContact: "",
-      officeAddress: "",
-
-      // Loan Details initial state
-      amount: "",
-      duration: "",
-      noOfRooms: "",
-      noOfYears: "",
-      reasonForLoanRequest: "",
-
-      // Landlord Info initial state
-      landlordName: "",
-      landlordBankName: "",
-      landlordAccountNumber: "",
-      landlordAddress: "",
-      landlordPhoneNumber: "",
-
-      // Guarantor Info initial state
-      guarantorName: "",
-      guarantorEmail: "",
-      guarantorHomeAddress: "",
-      guarantorOfficeAddress: "",
-      guarantorPhoneNumber: "",
-
-      // Form progress
-      currentStep: "1" as IFormStep,
-      visitedSteps: [],
-      completedSteps: [],
+      ...EMPTY_FORM_FIELDS,
 
       // Personal Info setters
       setFullName: (fullName: string) => set({ fullName }),
@@ -193,19 +191,20 @@ export const useLoanRequestStore = create(
       setHomeAddress: (homeAddress: string) => set({ homeAddress }),
       setReligion: (religion: string) => set({ religion }),
       setNextOfKin: (nextOfKin: string) => set({ nextOfKin }),
-      setPictures: (pictures: File) => set({ pictures }),
 
       // Bank Info setters
       setAverageSalary: (averageSalary: string) => set({ averageSalary }),
       setBankName: (bankName: string) => set({ bankName }),
-      setSalaryAccountNumber: (salaryAccountNumber: string) => set({ salaryAccountNumber }),
+      setSalaryAccountNumber: (salaryAccountNumber: string) =>
+        set({ salaryAccountNumber }),
       setNin: (nin: string) => set({ nin }),
       setBvn: (bvn: string) => set({ bvn }),
 
       // Office Info setters
       setOfficeName: (officeName: string) => set({ officeName }),
       setEmployerName: (employerName: string) => set({ employerName }),
-      setPositionInOffice: (positionInOffice: string) => set({ positionInOffice }),
+      setPositionInOffice: (positionInOffice: string) =>
+        set({ positionInOffice }),
       setOfficeContact: (officeContact: string) => set({ officeContact }),
       setOfficeAddress: (officeAddress: string) => set({ officeAddress }),
 
@@ -214,76 +213,255 @@ export const useLoanRequestStore = create(
       setDuration: (duration: string) => set({ duration }),
       setNoOfRooms: (noOfRooms: string) => set({ noOfRooms }),
       setNoOfYears: (noOfYears: string) => set({ noOfYears }),
-      setReasonForLoanRequest: (reasonForLoanRequest: string) => set({ reasonForLoanRequest }),
+      setReasonForLoanRequest: (reasonForLoanRequest: string) =>
+        set({ reasonForLoanRequest }),
 
       // Landlord Info setters
       setLandlordName: (landlordName: string) => set({ landlordName }),
-      setLandlordBankName: (landlordBankName: string) => set({ landlordBankName }),
-      setLandlordAccountNumber: (landlordAccountNumber: string) => set({ landlordAccountNumber }),
-      setLandlordAddress: (landlordAddress: string) => set({ landlordAddress }),
-      setLandlordPhoneNumber: (landlordPhoneNumber: string) => set({ landlordPhoneNumber }),
+      setLandlordBankName: (landlordBankName: string) =>
+        set({ landlordBankName }),
+      setLandlordAccountNumber: (landlordAccountNumber: string) =>
+        set({ landlordAccountNumber }),
+      setLandlordAddress: (landlordAddress: string) =>
+        set({ landlordAddress }),
+      setLandlordPhoneNumber: (landlordPhoneNumber: string) =>
+        set({ landlordPhoneNumber }),
 
       // Guarantor Info setters
       setGuarantorName: (guarantorName: string) => set({ guarantorName }),
       setGuarantorEmail: (guarantorEmail: string) => set({ guarantorEmail }),
-      setGuarantorHomeAddress: (guarantorHomeAddress: string) => set({ guarantorHomeAddress }),
-      setGuarantorOfficeAddress: (guarantorOfficeAddress: string) => set({ guarantorOfficeAddress }),
-      setGuarantorPhoneNumber: (guarantorPhoneNumber: string) => set({ guarantorPhoneNumber }),
+      setGuarantorHomeAddress: (guarantorHomeAddress: string) =>
+        set({ guarantorHomeAddress }),
+      setGuarantorOfficeAddress: (guarantorOfficeAddress: string) =>
+        set({ guarantorOfficeAddress }),
+      setGuarantorPhoneNumber: (guarantorPhoneNumber: string) =>
+        set({ guarantorPhoneNumber }),
 
       // Form progress methods
       setCurrentStep: (step: IFormStep) => set({ currentStep: step }),
-      addVisitedStep: (step: number) => set((state) => ({
-        visitedSteps: state.visitedSteps.includes(step) 
-          ? state.visitedSteps 
-          : [...state.visitedSteps, step]
-      })),
-      addCompletedStep: (step: number) => set((state) => ({
-        completedSteps: state.completedSteps.includes(step)
-          ? state.completedSteps
-          : [...state.completedSteps, step]
-      })),
-      removeCompletedStep: (step: number) => set((state) => ({
-        completedSteps: state.completedSteps.filter(s => s !== step)
-      })),
+      addVisitedStep: (step: number) =>
+        set((state) => ({
+          visitedSteps: state.visitedSteps.includes(step)
+            ? state.visitedSteps
+            : [...state.visitedSteps, step],
+        })),
+      addCompletedStep: (step: number) =>
+        set((state) => ({
+          completedSteps: state.completedSteps.includes(step)
+            ? state.completedSteps
+            : [...state.completedSteps, step],
+        })),
+      removeCompletedStep: (step: number) =>
+        set((state) => ({
+          completedSteps: state.completedSteps.filter((s) => s !== step),
+        })),
+      setExistingFiles: (files: ILoanFile[]) => set({ existingFiles: files }),
+
+      hydrateFromServer: (
+        userId: string,
+        draftResponse: IOngoingLoanDraftResponse | null
+      ) =>
+        set((state) => {
+          const isDifferentUser =
+            Boolean(state.ownerUserId) && state.ownerUserId !== userId;
+          const base = isDifferentUser ? { ...EMPTY_FORM_FIELDS } : state;
+
+          if (!draftResponse) {
+            return {
+              ...base,
+              ownerUserId: userId,
+            };
+          }
+
+          if (draftResponse.draft) {
+            const {
+              loanRequest,
+              bank,
+              employment,
+              landlord,
+              guarantor,
+              files,
+              completedSteps,
+            } = draftResponse.draft;
+
+            return {
+              ...base,
+              ownerUserId: userId,
+              hasServerDraft: true,
+              amount: loanRequest?.amount || base.amount || "",
+              duration: loanRequest?.duration || base.duration || "",
+              noOfRooms: loanRequest?.noOfRooms || base.noOfRooms || "",
+              noOfYears: loanRequest?.noOfYears || base.noOfYears || "",
+              reasonForLoanRequest:
+                loanRequest?.reasonForLoanRequest ||
+                base.reasonForLoanRequest ||
+                "",
+              ...(bank
+                ? {
+                    averageSalary:
+                      bank.averageSalary !== undefined &&
+                      bank.averageSalary !== null
+                        ? String(bank.averageSalary)
+                        : base.averageSalary,
+                    bankName: bank.bankName || base.bankName || "",
+                    salaryAccountNumber:
+                      bank.salaryAccountNumber ||
+                      base.salaryAccountNumber ||
+                      "",
+                    nin: bank.nin || base.nin || "",
+                    bvn: bank.bvn || base.bvn || "",
+                  }
+                : {}),
+              ...(employment
+                ? {
+                    officeName: employment.officeName || base.officeName || "",
+                    employerName:
+                      employment.employerName || base.employerName || "",
+                    positionInOffice:
+                      employment.positionInOffice ||
+                      base.positionInOffice ||
+                      "",
+                    officeContact:
+                      employment.officeContact || base.officeContact || "",
+                    officeAddress:
+                      employment.officeAddress || base.officeAddress || "",
+                  }
+                : {}),
+              ...(landlord
+                ? {
+                    landlordName: landlord.name || base.landlordName || "",
+                    landlordBankName:
+                      landlord.bankName || base.landlordBankName || "",
+                    landlordAccountNumber:
+                      landlord.accountNumber ||
+                      base.landlordAccountNumber ||
+                      "",
+                    landlordAddress:
+                      landlord.address || base.landlordAddress || "",
+                    landlordPhoneNumber:
+                      landlord.phoneNumber || base.landlordPhoneNumber || "",
+                  }
+                : {}),
+              ...(guarantor
+                ? {
+                    guarantorName: guarantor.name || base.guarantorName || "",
+                    guarantorEmail:
+                      guarantor.email || base.guarantorEmail || "",
+                    guarantorHomeAddress:
+                      guarantor.homeAddress || base.guarantorHomeAddress || "",
+                    guarantorOfficeAddress:
+                      guarantor.officeAddress ||
+                      base.guarantorOfficeAddress ||
+                      "",
+                    guarantorPhoneNumber:
+                      guarantor.phoneNumber || base.guarantorPhoneNumber || "",
+                  }
+                : {}),
+              existingFiles: files || [],
+              completedSteps: completedSteps || [],
+            };
+          }
+
+          // No ongoing server draft: reset stale draft progress and prefill returning borrower data
+          const prev = draftResponse.previousData;
+          const freshBase =
+            isDifferentUser || state.hasServerDraft
+              ? { ...EMPTY_FORM_FIELDS }
+              : {
+                  ...base,
+                  completedSteps: [],
+                  visitedSteps: [],
+                  existingFiles: [],
+                  hasServerDraft: false,
+                  currentStep: "1" as IFormStep,
+                };
+
+          return {
+            ...freshBase,
+            ownerUserId: userId,
+            hasServerDraft: false,
+            ...(prev?.bank
+              ? {
+                  averageSalary:
+                    freshBase.averageSalary ||
+                    (prev.bank.averageSalary !== undefined &&
+                    prev.bank.averageSalary !== null
+                      ? String(prev.bank.averageSalary)
+                      : ""),
+                  bankName: freshBase.bankName || prev.bank.bankName || "",
+                  salaryAccountNumber:
+                    freshBase.salaryAccountNumber ||
+                    prev.bank.salaryAccountNumber ||
+                    "",
+                  nin: freshBase.nin || prev.bank.nin || "",
+                  bvn: freshBase.bvn || prev.bank.bvn || "",
+                }
+              : {}),
+            ...(prev?.employment
+              ? {
+                  officeName:
+                    freshBase.officeName || prev.employment.officeName || "",
+                  employerName:
+                    freshBase.employerName ||
+                    prev.employment.employerName ||
+                    "",
+                  positionInOffice:
+                    freshBase.positionInOffice ||
+                    prev.employment.positionInOffice ||
+                    "",
+                  officeContact:
+                    freshBase.officeContact ||
+                    prev.employment.officeContact ||
+                    "",
+                  officeAddress:
+                    freshBase.officeAddress ||
+                    prev.employment.officeAddress ||
+                    "",
+                }
+              : {}),
+            ...(prev?.landlord
+              ? {
+                  landlordName:
+                    freshBase.landlordName || prev.landlord.name || "",
+                  landlordBankName:
+                    freshBase.landlordBankName || prev.landlord.bankName || "",
+                  landlordAccountNumber:
+                    freshBase.landlordAccountNumber ||
+                    prev.landlord.accountNumber ||
+                    "",
+                  landlordAddress:
+                    freshBase.landlordAddress || prev.landlord.address || "",
+                  landlordPhoneNumber:
+                    freshBase.landlordPhoneNumber ||
+                    prev.landlord.phoneNumber ||
+                    "",
+                }
+              : {}),
+            ...(prev?.guarantor
+              ? {
+                  guarantorName:
+                    freshBase.guarantorName || prev.guarantor.name || "",
+                  guarantorEmail:
+                    freshBase.guarantorEmail || prev.guarantor.email || "",
+                  guarantorHomeAddress:
+                    freshBase.guarantorHomeAddress ||
+                    prev.guarantor.homeAddress ||
+                    "",
+                  guarantorOfficeAddress:
+                    freshBase.guarantorOfficeAddress ||
+                    prev.guarantor.officeAddress ||
+                    "",
+                  guarantorPhoneNumber:
+                    freshBase.guarantorPhoneNumber ||
+                    prev.guarantor.phoneNumber ||
+                    "",
+                }
+              : {}),
+          };
+        }),
 
       // Reset functionality
-      resetAllForms: () => set({
-        fullName: "",
-        email: "",
-        phoneNumber: "",
-        stateOfOrigin: "",
-        nationality: "",
-        homeAddress: "",
-        religion: "",
-        nextOfKin: "",
-        pictures: new File([], ""),
-        averageSalary: "",
-        bankName: "",
-        salaryAccountNumber: "",
-        officeName: "",
-        employerName: "",
-        positionInOffice: "",
-        officeContact: "",
-        officeAddress: "",
-        amount: "",
-        duration: "",
-        noOfRooms: "",
-        noOfYears: "",
-        reasonForLoanRequest: "",
-        landlordName: "",
-        landlordBankName: "",
-        landlordAccountNumber: "",
-        landlordAddress: "",
-        landlordPhoneNumber: "",
-        guarantorName: "",
-        guarantorEmail: "",
-        guarantorHomeAddress: "",
-        guarantorOfficeAddress: "",
-        guarantorPhoneNumber: "",
-        currentStep: "1" as IFormStep,
-        visitedSteps: [],
-        completedSteps: [],
-      }),
+      resetAllForms: () => set({ ...EMPTY_FORM_FIELDS }),
     }),
     {
       name: "loan-request-data",

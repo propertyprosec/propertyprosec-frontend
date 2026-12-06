@@ -121,6 +121,19 @@ const LoanDetail = ({ loan }: Props) => {
     );
   }, [applicationFiles]);
 
+  const parsedMeta = useMemo(() => {
+    if (!loan.meta) return null;
+    try {
+      return JSON.parse(loan.meta);
+    } catch {
+      return null;
+    }
+  }, [loan.meta]);
+
+  const disbursementTarget: "applicant" | "landlord" =
+    parsedMeta?.disbursementTarget ||
+    (loan.landlord ? "landlord" : "applicant");
+
   const otherFiles = filesByType.other ?? [];
   const hasOtherInformationSection = Boolean(
     loan.loanRequest?.noOfRooms ||
@@ -771,6 +784,24 @@ const LoanDetail = ({ loan }: Props) => {
                 </button>
                 {expandedSections.bank && (
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 border-t">
+                    <div
+                      className={`mt-4 p-3 rounded-lg border text-xs sm:text-sm ${
+                        disbursementTarget === "applicant"
+                          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                          : "bg-blue-50/70 border-blue-200 text-blue-900"
+                      }`}
+                    >
+                      <span className="font-semibold">
+                        Disbursement Destination:
+                      </span>{" "}
+                      {disbursementTarget === "applicant"
+                        ? `Applicant Account — ${loan.bank.bankName} (${loan.bank.salaryAccountNumber})`
+                        : `Landlord Account${
+                            loan.landlord
+                              ? ` — ${loan.landlord.bankName} (${loan.landlord.accountNumber})`
+                              : ""
+                          }`}
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
                       <div>
                         <p className="text-sm text-gray-600">Bank Name</p>
@@ -788,14 +819,18 @@ const LoanDetail = ({ loan }: Props) => {
                           {formatPrice(loan.bank?.averageSalary || 0)}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-600">NIN</p>
-                        <p className="font-medium font-mono">{loan.bank.nin}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">BVN</p>
-                        <p className="font-medium font-mono">{loan.bank.bvn}</p>
-                      </div>
+                      {loan.bank.nin && (
+                        <div>
+                          <p className="text-sm text-gray-600">NIN</p>
+                          <p className="font-medium font-mono">{loan.bank.nin}</p>
+                        </div>
+                      )}
+                      {loan.bank.bvn && (
+                        <div>
+                          <p className="text-sm text-gray-600">BVN</p>
+                          <p className="font-medium font-mono">{loan.bank.bvn}</p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Bank Statement Files */}
@@ -865,36 +900,48 @@ const LoanDetail = ({ loan }: Props) => {
                 {expandedSections.employment && (
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 border-t">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      {loan.employment.officeName && (
+                        <div>
+                          <p className="text-sm text-gray-600">Office Name</p>
+                          <p className="font-medium">
+                            {loan.employment.officeName}
+                          </p>
+                        </div>
+                      )}
                       <div>
-                        <p className="text-sm text-gray-600">Office Name</p>
-                        <p className="font-medium">
-                          {loan.employment.officeName}
+                        <p className="text-sm text-gray-600">
+                          Employer / Business Name
                         </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Employer Name</p>
                         <p className="font-medium">
                           {loan.employment.employerName}
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-600">Position</p>
+                        <p className="text-sm text-gray-600">Position / Role</p>
                         <p className="font-medium">
                           {loan.employment.positionInOffice}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Office Contact</p>
-                        <p className="font-medium">
-                          {loan.employment.officeContact}
-                        </p>
-                      </div>
-                      <div className="md:col-span-2">
-                        <p className="text-sm text-gray-600">Office Address</p>
-                        <p className="font-medium">
-                          {loan.employment.officeAddress}
-                        </p>
-                      </div>
+                      {loan.employment.officeContact && (
+                        <div>
+                          <p className="text-sm text-gray-600">
+                            Office Contact
+                          </p>
+                          <p className="font-medium">
+                            {loan.employment.officeContact}
+                          </p>
+                        </div>
+                      )}
+                      {loan.employment.officeAddress && (
+                        <div className="md:col-span-2">
+                          <p className="text-sm text-gray-600">
+                            Office Address
+                          </p>
+                          <p className="font-medium">
+                            {loan.employment.officeAddress}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Employment Letter Files */}
@@ -969,29 +1016,37 @@ const LoanDetail = ({ loan }: Props) => {
                         <p className="font-medium">{loan.guarantor.name}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-600">Email</p>
-                        <p className="font-medium break-all">
-                          {loan.guarantor.email}
-                        </p>
-                      </div>
-                      <div>
                         <p className="text-sm text-gray-600">Phone Number</p>
                         <p className="font-medium">
                           {loan.guarantor.phoneNumber}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Home Address</p>
-                        <p className="font-medium">
-                          {loan.guarantor.homeAddress}
-                        </p>
-                      </div>
-                      <div className="md:col-span-2">
-                        <p className="text-sm text-gray-600">Office Address</p>
-                        <p className="font-medium">
-                          {loan.guarantor.officeAddress}
-                        </p>
-                      </div>
+                      {loan.guarantor.email && (
+                        <div>
+                          <p className="text-sm text-gray-600">Email</p>
+                          <p className="font-medium break-all">
+                            {loan.guarantor.email}
+                          </p>
+                        </div>
+                      )}
+                      {loan.guarantor.homeAddress && (
+                        <div>
+                          <p className="text-sm text-gray-600">Home Address</p>
+                          <p className="font-medium">
+                            {loan.guarantor.homeAddress}
+                          </p>
+                        </div>
+                      )}
+                      {loan.guarantor.officeAddress && (
+                        <div className="md:col-span-2">
+                          <p className="text-sm text-gray-600">
+                            Office Address
+                          </p>
+                          <p className="font-medium">
+                            {loan.guarantor.officeAddress}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Guarantor Form Files */}
@@ -1453,8 +1508,34 @@ const LoanDetail = ({ loan }: Props) => {
                             <span className="font-semibold text-gray-900">
                               {formatPrice(Number(loan.loanAmount))}
                             </span>{" "}
-                            to the applicant.
+                            to{" "}
+                            {disbursementTarget === "applicant"
+                              ? "the applicant's account"
+                              : "the landlord's account"}
+                            .
                           </p>
+                          {disbursementTarget === "applicant" && loan.bank && (
+                            <div className="p-2.5 rounded-md bg-white border border-gray-200 text-xs space-y-0.5">
+                              <p className="font-semibold text-gray-900">
+                                {loan.bank.bankName}
+                              </p>
+                              <p className="font-mono text-gray-700">
+                                {loan.bank.salaryAccountNumber}
+                              </p>
+                            </div>
+                          )}
+                          {disbursementTarget === "landlord" &&
+                            loan.landlord && (
+                              <div className="p-2.5 rounded-md bg-white border border-gray-200 text-xs space-y-0.5">
+                                <p className="font-semibold text-gray-900">
+                                  {loan.landlord.name} •{" "}
+                                  {loan.landlord.bankName}
+                                </p>
+                                <p className="font-mono text-gray-700">
+                                  {loan.landlord.accountNumber}
+                                </p>
+                              </div>
+                            )}
                           <div>
                             <label className="block text-xs font-medium text-gray-700 mb-1">
                               Disbursement Method
@@ -1729,7 +1810,11 @@ const LoanDetail = ({ loan }: Props) => {
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-gray-600">Landlord Info</span>
                   <Badge variant={loan.landlord ? "default" : "secondary"}>
-                    {loan.landlord ? "Complete" : "Missing"}
+                    {loan.landlord
+                      ? "Complete"
+                      : disbursementTarget === "applicant"
+                      ? "Not required"
+                      : "Missing"}
                   </Badge>
                 </div>
               </div>

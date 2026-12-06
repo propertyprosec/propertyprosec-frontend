@@ -2,7 +2,7 @@ import { $requestWithToken } from "@/api/general";
 import { IApiResponse, IFetchOptions } from "@/interface/general";
 import { buildNextTags } from "@/lib/cacheTags";
 import { IBankInfo, IGuarantorInfo, ILandlordInfo, ILoanDetails, IOfficeInfo, IPersonalInfo } from "@/store/state/loanStore";
-import { ILoan } from "@/interface/loan";
+import { ILoan, ILoanFile, IOngoingLoanDraftResponse } from "@/interface/loan";
 import { safeServiceCall } from "@/lib/safeService";
 
 // export interface ILoanStep1Data {
@@ -33,7 +33,10 @@ export interface ILoanStep3Data {
 
 export type LoanStepResponse = {
   "1": IPersonalInfo;
-  "2": IBankInfo;
+  "2": IBankInfo & {
+    employment?: IOfficeInfo | null;
+    bankStatementFiles?: ILoanFile[];
+  };
   "3": IOfficeInfo;
   "4": ILoanDetails;
   "5": ILandlordInfo;
@@ -91,6 +94,18 @@ export const getUserLoans = async (
       nextConfig
     );
     return response;
+  });
+};
+
+export const getOngoingLoanRequest = async (
+  token: string
+): Promise<IApiResponse<IOngoingLoanDraftResponse> | null> => {
+  return safeServiceCall(async () => {
+    return await $requestWithToken.get<IOngoingLoanDraftResponse>(
+      `/loans/request/ongoing`,
+      token,
+      "no-cache"
+    );
   });
 };
 

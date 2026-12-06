@@ -115,6 +115,10 @@ export default function LoanDetail({ loanId, initialLoan = null }: LoanDetailPro
     }
   })();
 
+  const disbursementTarget: "applicant" | "landlord" =
+    parsedMeta?.disbursementTarget ||
+    (loan.landlord ? "landlord" : "applicant");
+
   const allFiles =
     loan.files && loan.files.length > 0
       ? loan.files
@@ -369,56 +373,87 @@ export default function LoanDetail({ loanId, initialLoan = null }: LoanDetailPro
 
           {loan.bank && (
             <div className="pt-4 border-t">
-              <h3 className="text-sm font-semibold text-gray-800 mb-3">Bank & Identity Details</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 className="text-sm font-semibold text-gray-800">
+                  Bank &amp; Identity Details
+                </h3>
+                <Badge variant="outline" className="text-xs">
+                  {disbursementTarget === "applicant"
+                    ? "Disbursement to Your Account"
+                    : "Disbursement to Landlord"}
+                </Badge>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-sm">
                 <div>
                   <p className="text-gray-500">Bank Name</p>
                   <p className="font-medium">{loan.bank.bankName}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Salary Account Number</p>
-                  <p className="font-medium">{loan.bank.salaryAccountNumber}</p>
+                  <p className="text-gray-500">Salary / Disbursement Account</p>
+                  <p className="font-medium font-mono">
+                    {loan.bank.salaryAccountNumber}
+                  </p>
                 </div>
                 <div>
                   <p className="text-gray-500">Average Monthly Salary</p>
-                  <p className="font-medium">{formatPrice(Number(loan.bank.averageSalary))}</p>
+                  <p className="font-medium">
+                    {formatPrice(Number(loan.bank.averageSalary))}
+                  </p>
                 </div>
-                <div>
-                  <p className="text-gray-500">NIN</p>
-                  <p className="font-medium">{loan.bank.nin}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500">BVN</p>
-                  <p className="font-medium">{loan.bank.bvn}</p>
-                </div>
+                {loan.bank.nin && (
+                  <div>
+                    <p className="text-gray-500">NIN</p>
+                    <p className="font-medium font-mono">{loan.bank.nin}</p>
+                  </div>
+                )}
+                {loan.bank.bvn && (
+                  <div>
+                    <p className="text-gray-500">BVN</p>
+                    <p className="font-medium font-mono">{loan.bank.bvn}</p>
+                  </div>
+                )}
               </div>
             </div>
           )}
 
           {loan.employment && (
             <div className="pt-4 border-t">
-              <h3 className="text-sm font-semibold text-gray-800 mb-3">Employment Details</h3>
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">
+                Employment Details
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                {loan.employment.officeName && (
+                  <div>
+                    <p className="text-gray-500">Office Name</p>
+                    <p className="font-medium">{loan.employment.officeName}</p>
+                  </div>
+                )}
                 <div>
-                  <p className="text-gray-500">Office Name</p>
-                  <p className="font-medium">{loan.employment.officeName}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500">Employer Name</p>
+                  <p className="text-gray-500">Employer / Business Name</p>
                   <p className="font-medium">{loan.employment.employerName}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Position</p>
-                  <p className="font-medium">{loan.employment.positionInOffice}</p>
+                  <p className="text-gray-500">Role / Position</p>
+                  <p className="font-medium">
+                    {loan.employment.positionInOffice}
+                  </p>
                 </div>
-                <div>
-                  <p className="text-gray-500">Office Contact</p>
-                  <p className="font-medium">{loan.employment.officeContact}</p>
-                </div>
-                <div className="sm:col-span-2">
-                  <p className="text-gray-500">Office Address</p>
-                  <p className="font-medium">{loan.employment.officeAddress}</p>
-                </div>
+                {loan.employment.officeContact && (
+                  <div>
+                    <p className="text-gray-500">Office Contact</p>
+                    <p className="font-medium">
+                      {loan.employment.officeContact}
+                    </p>
+                  </div>
+                )}
+                {loan.employment.officeAddress && (
+                  <div className="sm:col-span-2">
+                    <p className="text-gray-500">Office Address</p>
+                    <p className="font-medium">
+                      {loan.employment.officeAddress}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -453,26 +488,38 @@ export default function LoanDetail({ loanId, initialLoan = null }: LoanDetailPro
 
           {loan.guarantor && (
             <div className="pt-4 border-t">
-              <h3 className="text-sm font-semibold text-gray-800 mb-3">Guarantor Details</h3>
+              <h3 className="text-sm font-semibold text-gray-800 mb-3">
+                Guarantor Details
+              </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                 <div>
                   <p className="text-gray-500">Guarantor Name</p>
                   <p className="font-medium">{loan.guarantor.name}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Email & Phone</p>
+                  <p className="text-gray-500">
+                    {loan.guarantor.email ? "Email & Phone" : "Phone Number"}
+                  </p>
                   <p className="font-medium">
-                    {loan.guarantor.email} • {loan.guarantor.phoneNumber}
+                    {loan.guarantor.email
+                      ? `${loan.guarantor.email} • ${loan.guarantor.phoneNumber}`
+                      : loan.guarantor.phoneNumber}
                   </p>
                 </div>
-                <div>
-                  <p className="text-gray-500">Home Address</p>
-                  <p className="font-medium">{loan.guarantor.homeAddress}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500">Office Address</p>
-                  <p className="font-medium">{loan.guarantor.officeAddress}</p>
-                </div>
+                {loan.guarantor.homeAddress && (
+                  <div>
+                    <p className="text-gray-500">Home Address</p>
+                    <p className="font-medium">{loan.guarantor.homeAddress}</p>
+                  </div>
+                )}
+                {loan.guarantor.officeAddress && (
+                  <div>
+                    <p className="text-gray-500">Office Address</p>
+                    <p className="font-medium">
+                      {loan.guarantor.officeAddress}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           )}

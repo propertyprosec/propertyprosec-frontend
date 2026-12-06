@@ -3,14 +3,19 @@
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
 import CustomButton from "../buttons/CustomButton";
-import { DASHBOARD_TAKE_LOAN_ROUTE } from "@/constants/routes";
-import { Plus } from "lucide-react";
+import {
+  DASHBOARD_LOAN_ROUTE,
+  DASHBOARD_TAKE_LOAN_ROUTE,
+} from "@/constants/routes";
+import { Eye, Plus } from "lucide-react";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
+import { ILoan } from "@/interface/loan";
 
 interface Props {
   onFilterChange?: (filter: string) => void;
   activeFilter?: string;
+  activeLoan?: ILoan;
 }
 
 const FILTERS = [
@@ -21,7 +26,11 @@ const FILTERS = [
   { key: "overdue", label: "Overdue" },
 ];
 
-const LoanHeader = ({ onFilterChange, activeFilter = "all" }: Props) => {
+const LoanHeader = ({
+  onFilterChange,
+  activeFilter = "all",
+  activeLoan,
+}: Props) => {
   const [selectedFilter, setSelectedFilter] = useState(activeFilter);
   const { user } = useUser();
   const isAdmin = user?.role === USER_ROLE.ADMIN;
@@ -39,21 +48,32 @@ const LoanHeader = ({ onFilterChange, activeFilter = "all" }: Props) => {
             Loans
           </h1>
           <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-            Track your rent financing applications, active facilities, and repayment schedules
+            Track your loan applications, active facilities, and repayment schedules
           </p>
         </div>
 
-        {!isAdmin && (
-          <CustomButton
-            as="link"
-            href={DASHBOARD_TAKE_LOAN_ROUTE}
-            variant="primary"
-            linkClassName="w-auto inline-flex items-center gap-1.5 px-4 py-2 text-sm shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Apply for Loan</span>
-          </CustomButton>
-        )}
+        {!isAdmin &&
+          (activeLoan ? (
+            <CustomButton
+              as="link"
+              href={`${DASHBOARD_LOAN_ROUTE}/${activeLoan.id}`}
+              variant="tertiary"
+              linkClassName="w-auto inline-flex items-center gap-1.5 px-4 py-2 text-sm shrink-0"
+            >
+              <Eye className="w-4 h-4" />
+              <span>View Active Loan</span>
+            </CustomButton>
+          ) : (
+            <CustomButton
+              as="link"
+              href={DASHBOARD_TAKE_LOAN_ROUTE}
+              variant="primary"
+              linkClassName="w-auto inline-flex items-center gap-1.5 px-4 py-2 text-sm shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Apply for Loan</span>
+            </CustomButton>
+          ))}
       </div>
 
       <div className="inline-flex flex-wrap items-center gap-1 bg-gray-100 p-1 rounded-xl w-fit">
