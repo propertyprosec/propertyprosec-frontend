@@ -77,6 +77,10 @@ export interface IUser {
 
   token?: string;
   buyerApproved: boolean;
+  adminRole?: "super_admin" | "finance_admin" | "moderator" | string | null;
+  adminPermissions?: string | null;
+  resolvedAdminRole?: "super_admin" | "finance_admin" | "moderator" | null;
+  resolvedAdminPermissions?: string[];
 
   subscriptionId: string | null;
   subscriptionStatus: IStatus | null;

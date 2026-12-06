@@ -1,7 +1,11 @@
+"use client";
+
 import React from "react";
 import InspectionForm from "../forms/InspectionForm";
 import { IUser } from "@/interface/user";
-import { IProperty } from "@/interface/property";
+import { IProperty, parsePropertyMeta } from "@/interface/property";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
+import { formatPrice } from "@/lib/payment";
 
 interface Props {
   setShowModal: React.Dispatch<React.SetStateAction<boolean>>;
@@ -17,6 +21,29 @@ const STEPS = [
 ];
 
 const InspectionDetails = ({ property, ...props }: Props) => {
+  const { config } = usePublicConfig();
+
+  const propMeta = parsePropertyMeta(property?.meta);
+  const categoryOverride =
+    property?.categoryId &&
+    config.inspection.categoryOverrides?.[property.categoryId];
+
+  const effectiveInspectionFee =
+    (property?.inspectionFee && property.inspectionFee > 0
+      ? property.inspectionFee
+      : undefined) ??
+    (propMeta.inspectionFee && Number(propMeta.inspectionFee) > 0
+      ? Number(propMeta.inspectionFee)
+      : undefined) ??
+    (property?.category?.inspectionFee && property.category.inspectionFee > 0
+      ? property.category.inspectionFee
+      : undefined) ??
+    (categoryOverride && Number(categoryOverride) > 0
+      ? Number(categoryOverride)
+      : undefined) ??
+    config.inspection.defaultFeeNgn ??
+    5000;
+
   return (
     <div>
       {property && (
@@ -33,7 +60,9 @@ const InspectionDetails = ({ property, ...props }: Props) => {
           <p className="text-sm font-medium text-gray-900">Inspection fee</p>
           <p className="text-xs text-gray-500">One-time and non-refundable</p>
         </div>
-        <p className="text-base font-semibold text-gray-900">₦5,000</p>
+        <p className="text-base font-semibold text-gray-900">
+          {formatPrice(effectiveInspectionFee)}
+        </p>
       </div>
 
       <div className="mb-6">
@@ -55,7 +84,7 @@ const InspectionDetails = ({ property, ...props }: Props) => {
         </ol>
       </div>
 
-      <InspectionForm {...props} />
+      <InspectionForm {...props} inspectionFee={effectiveInspectionFee} />
     </div>
   );
 };

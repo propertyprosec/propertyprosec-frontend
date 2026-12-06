@@ -22,12 +22,14 @@ interface Props {
   activeTab: string;
   token: string;
   plans: Plan[];
+  availableDurations?: number[];
 }
 
 const SubscriptionCard: React.FC<Props> = ({
   activeTab = "1",
   plans,
   token,
+  availableDurations,
 }) => {
   const router = useRouter();
   const { user } = useUser();
@@ -60,8 +62,12 @@ const SubscriptionCard: React.FC<Props> = ({
   });
 
   const handlePlanSelection = async (plan: Plan) => {
-    const amount = plan.price;
-    initializeMutation.mutate({ plan, amount });
+    const discountPct = Number(plan.discountPercentage || 0);
+    const effectivePrice =
+      discountPct > 0
+        ? Math.round(plan.price * (1 - discountPct / 100) * 100) / 100
+        : plan.price;
+    initializeMutation.mutate({ plan, amount: effectivePrice });
   };
 
   return (
@@ -75,11 +81,20 @@ const SubscriptionCard: React.FC<Props> = ({
         </p>
       </div>
       <div className="mb-10">
-        <SubscriptionsTabsList isActiveTab={activeTab} />
+        <SubscriptionsTabsList
+          isActiveTab={activeTab}
+          durations={availableDurations}
+        />
       </div>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:items-stretch lg:grid-cols-3">
         {plans.map((plan, index) => {
-          const isPopular = index === 1;
+          const isPopular =
+            typeof plan.isPopular === "boolean" ? plan.isPopular : index === 1;
+          const discountPct = Number(plan.discountPercentage || 0);
+          const effectivePrice =
+            discountPct > 0
+              ? Math.round(plan.price * (1 - discountPct / 100) * 100) / 100
+              : plan.price;
           const isCurrentPlan =
             user?.subscription?.plan?.id === plan.id &&
             user?.subscriptionStatus === "active";
@@ -105,14 +120,24 @@ const SubscriptionCard: React.FC<Props> = ({
                   <span className="sr-only">Plan</span>
                 </h2>
 
-                <p className="mt-4 flex items-baseline">
+                <div className="mt-4 flex flex-wrap items-baseline gap-2">
                   <strong className="text-3xl font-bold text-gray-900 tracking-tight">
-                    {formatPrice(plan.price || 0, "NGN")}
+                    {formatPrice(effectivePrice || 0, plan.currency || "NGN")}
                   </strong>
-                  <span className="ml-1.5 text-xs font-medium text-gray-500">
-                    / billing period
+                  {discountPct > 0 && (
+                    <span className="text-sm text-gray-400 line-through">
+                      {formatPrice(plan.price || 0, plan.currency || "NGN")}
+                    </span>
+                  )}
+                  <span className="text-xs font-medium text-gray-500">
+                    / {plan.duration === 1 ? "month" : `${plan.duration} months`}
                   </span>
-                </p>
+                  {discountPct > 0 && (
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      -{discountPct}% off
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="p-6 flex-1 flex flex-col justify-between">

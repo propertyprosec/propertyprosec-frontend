@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
 import { getPaymentCallbackUrl } from "@/constants/env";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
 
 type InspectionFormData = z.infer<typeof InspectionDetailsSchema>;
 
@@ -22,12 +23,20 @@ interface Props {
   setShowModal: React.Dispatch<React.SetStateAction<boolean>>;
   user?: IUser;
   propertyId: string;
+  inspectionFee?: number;
 }
 
-const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
+const InspectionForm = ({
+  setShowModal,
+  user,
+  propertyId,
+  inspectionFee,
+}: Props) => {
   const affiliateId = new URLSearchParams(window.location.search).get("aff");
   const { token } = useUser();
   const router = useRouter();
+  const { config } = usePublicConfig();
+  const effectiveAmount = inspectionFee || config.inspection.defaultFeeNgn || 5000;
 
   const {
     control,
@@ -47,7 +56,7 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
     mutationFn: async (data: InspectionFormData) => {
       return await initializeTransactionApi(token, {
         type: "inspection",
-        amount: 5000,
+        amount: effectiveAmount,
         callbackUrl: getPaymentCallbackUrl("inspection"),
         metadata: {
           propertyId,

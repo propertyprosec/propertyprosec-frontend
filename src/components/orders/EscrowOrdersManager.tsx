@@ -31,6 +31,7 @@ import {
   UserCheck,
   XCircle,
 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 interface Props {
   mode: "buyer" | "vendor" | "admin";
@@ -679,7 +680,7 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                 {/* Admin Decision Controls */}
                 {canAdminDecide && (
                   <div className="border-t border-gray-100 pt-4 space-y-3">
-                    <input
+                    <Input
                       type="text"
                       value={adminNotes[order.id] || ""}
                       onChange={(e) =>

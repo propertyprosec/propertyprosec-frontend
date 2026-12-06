@@ -42,6 +42,7 @@ import {
   Eye,
 } from "lucide-react";
 import { revalidateCacheTags } from "@/actions/cache";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   loan: ILoanWithDetails;
@@ -1540,19 +1541,19 @@ const LoanDetail = ({ loan }: Props) => {
                             <label className="block text-xs font-medium text-gray-700 mb-1">
                               Disbursement Method
                             </label>
-                            <select
+                            <SelectField
                               value={disbursementMethod}
                               onChange={(e) =>
                                 setDisbursementMethod(e.target.value)
                               }
-                              className="w-full h-9 px-2.5 text-sm bg-white border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              className="w-full"
                             >
                               <option value="bank_transfer">
                                 Bank Transfer
                               </option>
                               <option value="wallet">Wallet</option>
                               <option value="cash">Cash</option>
-                            </select>
+                            </SelectField>
                           </div>
                           <div>
                             <label className="block text-xs font-medium text-gray-700 mb-1">

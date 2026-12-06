@@ -40,7 +40,7 @@ const ProductWrapper = ({ product, isInAffiliateShop }: Props) => {
       </div>
 
       <div className="lg:grid lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 mb-6 lg:mb-0">
+        <div className="lg:col-span-7 mb-6 lg:mb-0 lg:sticky lg:top-24 lg:self-start">
           <ProductImageGallery product={product} />
         </div>
 

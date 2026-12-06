@@ -107,6 +107,9 @@ export interface IProduct {
   files: IProductFileRecord[];
   defaultImageUrl?: string | null;
   meta?: string | null;
+  featuredOverride?: "pinned" | "excluded" | null;
+  featuredUntil?: string | null;
+  isFrontPage?: boolean;
   user?: IUser;
   category?: ICategory;
   subcategory?: ISubcategory;

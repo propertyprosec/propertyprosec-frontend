@@ -8,6 +8,7 @@ import CustomInput from "@/components/inputs/CustomInput";
 import TitleWithHR from "@/components/misc/TitleWithHR";
 import { useQueryString } from "@/hooks/useQueryString";
 import { useUser } from "@/hooks/useUser";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
 import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useEffect } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
@@ -70,6 +71,9 @@ const GuarantorInfoForm = ({
 }: Props) => {
   const { setQueryParam } = useQueryString();
   const { token: sessionToken } = useUser();
+  const { config: publicConfig } = usePublicConfig();
+  const activeInterestRate =
+    publicConfig.loans.interestRatePercent ?? LOAN_FLOW_CONFIG.interestRatePercent;
   const authToken = token || sessionToken;
   const router = useRouter();
 
@@ -398,7 +402,7 @@ const GuarantorInfoForm = ({
               checked={field.value}
               onChange={(e) => field.onChange(e.target.checked)}
               labelClassName="text-xs sm:text-sm text-gray-700 font-normal"
-              label={`I confirm all details provided are accurate and agree to the ${LOAN_FLOW_CONFIG.interestRatePercent}% interest rate and repayment terms.`}
+              label={`I confirm all details provided are accurate and agree to the ${activeInterestRate}% interest rate and repayment terms.`}
             />
           )}
         />

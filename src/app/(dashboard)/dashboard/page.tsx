@@ -1,6 +1,6 @@
 import { getCachedServerSession } from "@/authConfig";
 import {
-  ADMIN_PROPERTIES_ROUTE,
+  ADMIN_OVERVIEW_ROUTE,
   MY_LISTING_ROUTE,
   PROPERTIES_ROUTE,
   SIGN_IN_ROUTE,
@@ -22,7 +22,7 @@ export default async function DashboardPage() {
     case USER_ROLE.LAWYER:
       redirect(MY_LISTING_ROUTE);
     case USER_ROLE.ADMIN:
-      redirect(ADMIN_PROPERTIES_ROUTE);
+      redirect(ADMIN_OVERVIEW_ROUTE);
     case USER_ROLE.BUYER:
     case USER_ROLE.AFFILIATE:
     default:

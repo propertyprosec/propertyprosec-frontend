@@ -1,9 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import TableSearch from "../tables/TableSearch";
 import CustomTable from "../tables/CustomTable";
 import { IStatus, IUser, IUserRole, IUserRoleEnum } from "@/interface/user";
+import { AdminPermission, AdminSubRole } from "@/interface/admin";
+import { updateUserAdminRoleAction } from "@/actions/admin-flexibility";
+import { showToaster } from "@/lib/general";
 import { formatDate } from "@/lib/date";
 import { useRouter } from "next/navigation";
 import { PROFILE_ROUTE } from "@/constants/routes";
@@ -11,11 +14,12 @@ import { cn } from "@/lib/utils";
 import { Stat, StatsWrapper } from "../misc/Stat";
 import CustomButton from "../buttons/CustomButton";
 import RegisterUserModal from "./RegisterUserModal";
-import { ChevronDown, Eye, ListFilter } from "lucide-react";
+import { ChevronDown, Eye, ListFilter, Shield, X } from "lucide-react";
 import { IMeta } from "@/interface/general";
 import CustomPagination from "../misc/CustomPagination";
 import { useQueryString } from "@/hooks/useQueryString";
 import { startCase } from "lodash";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   initialUsers?: IUser[];
@@ -34,9 +38,35 @@ const isValidRole = (value: string | null): value is IUserRole => {
   return (IUserRoleEnum as readonly string[]).includes(value);
 };
 
+const ALL_ADMIN_PERMISSIONS: { id: AdminPermission; label: string }[] = [
+  { id: "overview.view", label: "View Overview" },
+  { id: "plans.manage", label: "Manage Plans & Pricing" },
+  { id: "subscriptions.manage", label: "Grant Subscriptions" },
+  { id: "categories.manage", label: "Manage Categories & Catalog" },
+  { id: "settings.manage", label: "Edit Platform Fees & Rules" },
+  { id: "listings.manage", label: "Moderate Properties & Products" },
+  { id: "front_page.manage", label: "Pin/Exclude Front-Page Items" },
+  { id: "inspections.manage", label: "Manage Inspections" },
+  { id: "loans.manage", label: "Approve/Disburse Loans" },
+  { id: "orders.manage", label: "Resolve Escrow Orders" },
+  { id: "withdrawals.manage", label: "Approve/Refund Affiliate Payouts" },
+  { id: "invoices.manage", label: "Verify Bank Invoices" },
+  { id: "co_investments.manage", label: "Manage Co-Investments" },
+  { id: "users.manage", label: "Manage Users" },
+  { id: "admins.manage", label: "Manage Admin Roles" },
+  { id: "audit_logs.view", label: "View Audit Logs" },
+];
+
 const UsersList = (props: Props) => {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [roleModalUser, setRoleModalUser] = useState<{
+    user: IUser;
+    role: IUserRole;
+    adminRole: AdminSubRole;
+    customPermissions: AdminPermission[];
+  } | null>(null);
   const { setQueryParam, getQueryParam } = useQueryString();
   const users = props.initialUsers || [];
   const totalUsers = props.totalUsers || 0;
@@ -159,9 +189,16 @@ const UsersList = (props: Props) => {
             location: user?.stateOfResidence || "-",
             dateJoined: formatDate(user.createdAt),
             role: (
-              <span className="inline-flex items-center capitalize px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
-                {user.role}
-              </span>
+              <div className="flex flex-col gap-0.5">
+                <span className="inline-flex items-center capitalize px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 w-fit">
+                  {user.role}
+                </span>
+                {user.role === "admin" && (
+                  <span className="text-[10px] font-semibold text-primary capitalize">
+                    {startCase(user.adminRole || "super_admin")}
+                  </span>
+                )}
+              </div>
             ),
             status: (
               <span
@@ -176,7 +213,7 @@ const UsersList = (props: Props) => {
               </span>
             ),
             actions: (
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <CustomButton
                   variant="outline"
                   onClick={(e) => {
@@ -192,7 +229,34 @@ const UsersList = (props: Props) => {
                   className="flex items-center gap-1.5 text-xs h-8 px-3"
                 >
                   <Eye size={14} />
-                  View Listings
+                  Listings
+                </CustomButton>
+                <CustomButton
+                  variant="outline"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    let parsedPerms: AdminPermission[] = [];
+                    if (user.adminPermissions) {
+                      try {
+                        parsedPerms = JSON.parse(user.adminPermissions);
+                      } catch {
+                        parsedPerms = [];
+                      }
+                    }
+                    setRoleModalUser({
+                      user,
+                      role: user.role,
+                      adminRole:
+                        (user.adminRole as AdminSubRole) || "moderator",
+                      customPermissions: Array.isArray(parsedPerms)
+                        ? parsedPerms
+                        : [],
+                    });
+                  }}
+                  className="flex items-center gap-1.5 text-xs h-8 px-2.5"
+                >
+                  <Shield size={13} />
+                  Role
                 </CustomButton>
               </div>
             ),
@@ -219,6 +283,174 @@ const UsersList = (props: Props) => {
         isShown={showRegisterModal}
         setIsShown={setShowRegisterModal}
       />
+
+      {roleModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <div>
+                <h3 className="text-base font-bold text-gray-900">
+                  Manage Role & Admin Access
+                </h3>
+                <p className="text-xs text-gray-500">
+                  {roleModalUser.user.fullName} ({roleModalUser.user.email}) • ID:{" "}
+                  <span className="font-mono">{roleModalUser.user.id}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRoleModalUser(null)}
+                className="p-1 text-gray-400 hover:text-gray-700 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  Account Role
+                </label>
+                <SelectField
+                  value={roleModalUser.role}
+                  onChange={(e) =>
+                    setRoleModalUser({
+                      ...roleModalUser,
+                      role: e.target.value as IUserRole,
+                    })
+                  }
+                  className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm capitalize"
+                >
+                  {IUserRoleEnum.map((r) => (
+                    <option key={r} value={r}>
+                      {startCase(r)}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+
+              {roleModalUser.role === "admin" && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 mb-1">
+                      Admin Sub-Role Tier
+                    </label>
+                    <SelectField
+                      value={roleModalUser.adminRole}
+                      onChange={(e) =>
+                        setRoleModalUser({
+                          ...roleModalUser,
+                          adminRole: e.target.value as AdminSubRole,
+                        })
+                      }
+                      className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="super_admin">
+                        Super Admin (Full Platform & Role Control)
+                      </option>
+                      <option value="finance_admin">
+                        Finance Admin (Pricing, Escrow, Loans, Payouts & Invoices)
+                      </option>
+                      <option value="moderator">
+                        Moderator (Listings, Categories, Inspections & Front-Page)
+                      </option>
+                    </SelectField>
+                  </div>
+
+                  {roleModalUser.adminRole !== "super_admin" && (
+                    <div className="rounded-xl border border-gray-200 bg-gray-50 p-3.5 space-y-2">
+                      <p className="text-xs font-semibold text-gray-800">
+                        Additional Extra Permissions (Optional)
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto">
+                        {ALL_ADMIN_PERMISSIONS.map((perm) => {
+                          const checked =
+                            roleModalUser.customPermissions.includes(perm.id);
+                          return (
+                            <label
+                              key={perm.id}
+                              className="inline-flex items-center gap-2 text-xs text-gray-700 cursor-pointer"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const next = e.target.checked
+                                    ? [
+                                        ...roleModalUser.customPermissions,
+                                        perm.id,
+                                      ]
+                                    : roleModalUser.customPermissions.filter(
+                                        (p) => p !== perm.id
+                                      );
+                                  setRoleModalUser({
+                                    ...roleModalUser,
+                                    customPermissions: next,
+                                  });
+                                }}
+                                className="rounded border-gray-300"
+                              />
+                              <span>{perm.label}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                <CustomButton
+                  type="button"
+                  variant="tertiary"
+                  className="w-auto px-4"
+                  onClick={() => setRoleModalUser(null)}
+                >
+                  Cancel
+                </CustomButton>
+                <CustomButton
+                  type="button"
+                  variant="primary"
+                  disabled={isPending}
+                  className="w-auto px-5"
+                  onClick={() => {
+                    startTransition(async () => {
+                      const res: any = await updateUserAdminRoleAction(
+                        roleModalUser.user.id,
+                        {
+                          role: roleModalUser.role,
+                          adminRole:
+                            roleModalUser.role === "admin"
+                              ? roleModalUser.adminRole
+                              : null,
+                          adminPermissions:
+                            roleModalUser.role === "admin" &&
+                            roleModalUser.adminRole !== "super_admin"
+                              ? roleModalUser.customPermissions
+                              : null,
+                        }
+                      );
+                      if (res?.success === false || res?.requestFail) {
+                        showToaster(
+                          res?.message || "Failed to update user role",
+                          "destructive"
+                        );
+                        return;
+                      }
+                      showToaster("User role & permissions updated!", "success");
+                      setRoleModalUser(null);
+                      router.refresh();
+                    });
+                  }}
+                >
+                  {isPending ? "Saving..." : "Save Role & Access"}
+                </CustomButton>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

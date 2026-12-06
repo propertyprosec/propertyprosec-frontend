@@ -5,7 +5,7 @@ import HeaderMenu from "@/components/header/HeaderMenu";
 import ImageSliderWrapper from "@/components/images/ImageSlider";
 import ServicesCard from "@/components/services/ServicesCard";
 import { ourServices } from "@/components/services/services";
-import { PROPERTIES_ROUTE, PRODUCTS_ROUTE, MY_LISTING_ROUTE, ADMIN_PROPERTIES_ROUTE } from "@/constants/routes";
+import { PROPERTIES_ROUTE, PRODUCTS_ROUTE, MY_LISTING_ROUTE, ADMIN_OVERVIEW_ROUTE } from "@/constants/routes";
 import { USER_ROLE } from "@/constants/user";
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
@@ -29,7 +29,7 @@ export default async function Home() {
         redirect(MY_LISTING_ROUTE);
         break;
       case USER_ROLE.ADMIN:
-        redirect(ADMIN_PROPERTIES_ROUTE);
+        redirect(ADMIN_OVERVIEW_ROUTE);
         break;
       case USER_ROLE.BUYER:
       case USER_ROLE.AFFILIATE:

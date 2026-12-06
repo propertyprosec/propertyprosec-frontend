@@ -19,6 +19,7 @@ import { requestAffiliateWithdrawal } from "@/services/affiliate.service";
 import { toast } from "../ui/use-toast";
 import Link from "next/link";
 import { PROFILE_ROUTE } from "@/constants/routes";
+import { Input } from "@/components/ui/input";
 
 interface AffiliateWalletProps {
   wallet: {
@@ -155,7 +156,7 @@ const AffiliateWallet = ({ wallet }: AffiliateWalletProps) => {
                     Withdrawal Amount ({wallet?.currency || "NGN"})
                   </label>
                   <div className="flex items-center gap-2">
-                    <input
+                    <Input
                       type="number"
                       min={1}
                       max={availableBalance}
@@ -163,7 +164,7 @@ const AffiliateWallet = ({ wallet }: AffiliateWalletProps) => {
                       value={withdrawAmount}
                       onChange={(e) => setWithdrawAmount(e.target.value)}
                       placeholder={`Max: ${availableBalance}`}
-                      className="h-10 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-primary focus:outline-none"
+                      className="h-10 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-primary focus:outline-none sm:h-10"
                     />
                     <button
                       type="button"

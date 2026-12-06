@@ -38,6 +38,7 @@ import {
 } from "@/store/data/property";
 import { useSession } from "next-auth/react";
 import { useUser } from "@/hooks/useUser";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
 import {
   extractNumFromString,
   extractServerErrorMessage,
@@ -272,13 +273,34 @@ const PropertyForm = (props: Props) => {
     );
   }, [props.categories, watchedCategoryId]);
 
-  const isLand = isLandPropertyType(watchedType);
-  const isCommercial = isCommercialPropertyType(watchedType);
+  const { config: publicConfig } = usePublicConfig();
+  const dynamicCatalog = publicConfig.propertyCatalog;
+
+  const isLand =
+    dynamicCatalog.landPropertyTypes?.some(
+      (t) => t.toLowerCase() === (watchedType || "").toLowerCase()
+    ) || isLandPropertyType(watchedType);
+  const isCommercial =
+    dynamicCatalog.commercialPropertyTypes?.some(
+      (t) => t.toLowerCase() === (watchedType || "").toLowerCase()
+    ) || isCommercialPropertyType(watchedType);
   const isSale = selectedCategoryName === "sale";
   const isRent = selectedCategoryName === "rent";
   const isShortlet = selectedCategoryName === "shortlet";
 
-  const availableAmenities = isLand ? LAND_AMENITIES : PROPERTY_AMENITIES;
+  const availableAmenities = isLand
+    ? dynamicCatalog.landAmenities?.length
+      ? dynamicCatalog.landAmenities
+      : LAND_AMENITIES
+    : dynamicCatalog.propertyAmenities?.length
+      ? dynamicCatalog.propertyAmenities
+      : PROPERTY_AMENITIES;
+  const availablePropertyTypes = dynamicCatalog.propertyTypes?.length
+    ? dynamicCatalog.propertyTypes
+    : propertyTypes;
+  const availableTitleDocuments = dynamicCatalog.titleDocuments?.length
+    ? dynamicCatalog.titleDocuments
+    : PROPERTY_TITLE_DOCUMENTS;
 
   const toggleAmenity = (amenity: string) => {
     const current = getValues("amenities") || [];
@@ -781,7 +803,7 @@ const PropertyForm = (props: Props) => {
                   formLabel="Property Type"
                   placeholder="Select type"
                   value={field.value || ""}
-                  options={propertyTypes.map((type) => ({
+                  options={availablePropertyTypes.map((type) => ({
                     label: type,
                     value: type,
                   }))}
@@ -1103,7 +1125,7 @@ const PropertyForm = (props: Props) => {
                     formLabel="Title Document (Optional)"
                     placeholder="Select title document"
                     value={field.value || ""}
-                    options={PROPERTY_TITLE_DOCUMENTS}
+                    options={availableTitleDocuments}
                     onValueChange={field.onChange}
                     errorMessage={errors.titleDocument?.message}
                   />

@@ -17,6 +17,7 @@ export interface IMeta {
 }
 
 export type ICachedRequest =
+  | "no-store"
   | "no-cache"
   | "default"
   | "reload"

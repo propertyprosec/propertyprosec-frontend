@@ -13,6 +13,7 @@ type MenuItem = {
   url: string;
   icon: React.ComponentType<{ className?: string; strokeColor?: string }>;
   adminOnly?: boolean;
+  requiredPermission?: string;
   iconType?: "custom" | "lucid";
 };
 
@@ -180,9 +181,19 @@ const CustomSideMenu = ({
   const isAdmin = user?.role === USER_ROLE.ADMIN;
   const { isOpen, isMobile } = useSidebar();
 
-  const filteredMenuItems = menuItems.filter(
-    (item) => !item.adminOnly || (item.adminOnly && isAdmin)
-  );
+  const filteredMenuItems = menuItems.filter((item) => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (
+      item.requiredPermission &&
+      isAdmin &&
+      user?.resolvedAdminRole &&
+      user.resolvedAdminRole !== "super_admin" &&
+      Array.isArray(user.resolvedAdminPermissions)
+    ) {
+      return user.resolvedAdminPermissions.includes(item.requiredPermission);
+    }
+    return true;
+  });
 
   return (
     <div
@@ -220,9 +231,13 @@ const CustomSideMenu = ({
           <SidebarGroup>
             <SidebarMenu>
               {filteredMenuItems.map((item) => {
+                const isExactRoot =
+                  item.url === "/admin" || item.url === "/dashboard";
                 const isActive =
                   pathname === item.url ||
-                  (item.url !== "/logout" && pathname?.startsWith(`${item.url}/`));
+                  (!isExactRoot &&
+                    item.url !== "/logout" &&
+                    pathname?.startsWith(`${item.url}/`));
 
                 return (
                   <SidebarMenuItem key={item.url}>

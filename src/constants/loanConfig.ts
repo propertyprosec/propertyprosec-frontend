@@ -110,13 +110,20 @@ export function getActiveLoanSteps(): ILoanWizardStep[] {
 }
 
 export function parseDurationMonths(duration?: string | null): number {
+  if (!duration) return 1;
   const map: Record<string, number> = {
     "1 month": 1,
     "3 months": 3,
     "6 months": 6,
     "12 months": 12,
   };
-  return (duration && map[duration]) || 1;
+  if (map[duration]) return map[duration];
+  const match = String(duration).match(/(\d+)/);
+  if (match) {
+    const parsed = Number(match[1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  return 1;
 }
 
 export function calculateLoanPreview(

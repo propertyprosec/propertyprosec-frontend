@@ -45,8 +45,16 @@ export interface Plan {
   features: string[];
   price: number;
   currency: string;
-  name: PlanName;
+  name: PlanName | string;
+  description?: string | null;
   duration: number;
+  order?: number;
+  postLimit?: number | null;
+  rankPriority?: number;
+  frontPageEligible?: boolean;
+  allowVideo?: boolean;
+  isPopular?: boolean;
+  isActive?: boolean;
   meta: null | Record<string, any>;
   // subscriptionId: string;
   // status: Status;

@@ -14,6 +14,7 @@ export interface IPropertyMeta {
   negotiable?: boolean;
   serviceCharge?: number;
   cautionFee?: number;
+  inspectionFee?: number;
   minNights?: number;
   maxGuests?: number;
   parkingSpaces?: number;
@@ -29,7 +30,7 @@ export interface IProperty {
   userId: string;
   title: string;
   categoryId: string;
-  type: IPropertyType;
+  type: IPropertyType | string;
   bedrooms: number;
   bathrooms: number;
   toilets: number;
@@ -51,6 +52,10 @@ export interface IProperty {
   user: IUser;
   category: ICategory;
   files: IPropertyFileRecord[];
+  inspectionFee?: number;
+  featuredOverride?: "pinned" | "excluded" | null;
+  featuredUntil?: string | null;
+  isFrontPage?: boolean;
 
   inspections?: InspectionDetail[];
 }

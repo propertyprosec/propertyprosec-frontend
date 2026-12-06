@@ -29,8 +29,11 @@ async function Page(props: { searchParams?: Promise<ISearchParams> }) {
   const subscriptionPlans = await $requestWithToken.get<Plan[]>(
     `/plans?duration=${activeTab}`,
     session.user?.token,
-    "force-cache"
+    "no-store"
   );
+  const availableDurations = (subscriptionPlans as any)?.availableDurations as
+    | number[]
+    | undefined;
 
   if (!isNotAnEmptyArray(subscriptionPlans?.data as Plan[])) {
     return <EmptyState title="No subscription plans found" />;
@@ -51,6 +54,7 @@ async function Page(props: { searchParams?: Promise<ISearchParams> }) {
           plans={subscriptionPlans?.data as Plan[]}
           activeTab={activeTab}
           token={session.user?.token}
+          availableDurations={availableDurations}
         />
       </Suspense>
     </div>

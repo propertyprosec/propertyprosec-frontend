@@ -15,6 +15,7 @@ import React, { useEffect } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import { useUser } from "@/hooks/useUser";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
 import {
   extractServerErrorMessage,
   showToaster,
@@ -196,7 +197,22 @@ const LoanInfoForm = ({
   const watchedDuration = watch("duration");
   const watchedReason = watch("reasonForLoanRequest") || "";
 
-  const preview = calculateLoanPreview(watchedAmount, watchedDuration);
+  const { config: publicConfig } = usePublicConfig();
+  const activeLoanConfig = publicConfig.loans;
+  const activeLoanAmounts =
+    activeLoanConfig.allowedAmounts?.length > 0
+      ? activeLoanConfig.allowedAmounts
+      : LOAN_FLOW_CONFIG.loanAmounts;
+  const activeLoanDurations =
+    activeLoanConfig.allowedDurations?.length > 0
+      ? activeLoanConfig.allowedDurations
+      : LOAN_FLOW_CONFIG.loanDurations;
+
+  const preview = calculateLoanPreview(
+    watchedAmount,
+    watchedDuration,
+    activeLoanConfig.interestRatePercent ?? LOAN_FLOW_CONFIG.interestRatePercent
+  );
   const hasValidProfilePhone = Boolean(
     user?.phoneNumber && validateNigerianPhoneNumber(user.phoneNumber)
   );
@@ -256,12 +272,12 @@ const LoanInfoForm = ({
                 formLabel="How much do you need?"
                 name={field.name}
                 value={field.value || ""}
-                options={LOAN_FLOW_CONFIG.loanAmounts.map((item) => ({
+                options={activeLoanAmounts.map((item) => ({
                   label: formatPrice(item),
                   value: item,
                 }))}
                 onValueChange={(value) => field.onChange(value)}
-                placeholder="Select amount (₦10,000 – ₦200,000)"
+                placeholder={`Select amount (${formatPrice(activeLoanAmounts[0] || 10000)} – ${formatPrice(activeLoanAmounts[activeLoanAmounts.length - 1] || 200000)})`}
                 errorMessage={errors.amount?.message}
               />
             )}
@@ -277,7 +293,7 @@ const LoanInfoForm = ({
                 name={field.name}
                 value={field.value || ""}
                 placeholder="Choose duration"
-                options={LOAN_FLOW_CONFIG.loanDurations.map((item) => ({
+                options={activeLoanDurations.map((item) => ({
                   label: item,
                   value: item,
                 }))}
@@ -296,7 +312,7 @@ const LoanInfoForm = ({
                 <Banknote className="w-4 h-4 text-primary" />
                 <span>Repayment Estimate</span>
               </div>
-              {LOAN_FLOW_CONFIG.disbursementTarget === "applicant" && (
+              {activeLoanConfig.disbursementTarget === "applicant" && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                   <CheckCircle2 className="w-3 h-3" />
                   Disbursed directly to your bank account

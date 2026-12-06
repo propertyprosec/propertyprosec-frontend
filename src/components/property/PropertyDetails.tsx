@@ -476,25 +476,33 @@ const PropertyDetails: React.FC<Props> = ({
 
       {/* Property Status */}
       {property.userId === user.id && (
-        <div className="mb-6">
-          <p className="text-sm text-greyBody">
-            Property Status:{" "}
-            <span className="font-bold">{property.status}</span>
-          </p>
+        <div className="mb-6 rounded-xl border border-gray-200/80 bg-white p-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+              Listing Status
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
+                property.status === "published"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : property.status === "pending"
+                    ? "bg-amber-50 text-amber-700"
+                    : property.status === "rejected"
+                      ? "bg-red-50 text-red-700"
+                      : "bg-gray-100 text-gray-600"
+              }`}
+            >
+              {property.status}
+            </span>
+          </div>
+          {property.status === "rejected" && parsedMeta.rejectedReason && (
+            <div className="mt-3 rounded-lg bg-red-50/70 px-3 py-2 text-xs text-red-800">
+              <span className="font-semibold">Reject reason: </span>
+              {parsedMeta.rejectedReason}
+            </div>
+          )}
         </div>
       )}
-
-      {/* Rejection Reason */}
-      {property.userId === user.id &&
-        property.status === "rejected" &&
-        parsedMeta.rejectedReason && (
-          <div className="mb-6">
-            <p className="text-sm text-greyBody">
-              Reject Reason:{" "}
-              <span className="font-bold">{parsedMeta.rejectedReason}</span>
-            </p>
-          </div>
-        )}
 
       {/* Journey & Monetization Tracker */}
       <PropertyJourneyTracker property={property} purchases={purchases} />

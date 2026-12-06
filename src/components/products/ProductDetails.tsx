@@ -663,25 +663,49 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
       {/* Admin Controls */}
       {isAdmin && (
         <div className="mb-6">
-          <div className="mb-4 border py-2 px-3 rounded-[0.3125rem]">
-            <div className="text-sm">
-              Current Product Status:{" "}
-              <span className="font-bold">{product.status.toUpperCase()}</span>
+          <div className="mb-4 rounded-xl border border-gray-200/80 bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Moderation Status
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
+                  product.status === "published"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : product.status === "pending"
+                      ? "bg-amber-50 text-amber-700"
+                      : product.status === "rejected"
+                        ? "bg-red-50 text-red-700"
+                        : "bg-gray-100 text-gray-600"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    product.status === "published"
+                      ? "bg-emerald-500"
+                      : product.status === "pending"
+                        ? "bg-amber-500"
+                        : product.status === "rejected"
+                          ? "bg-red-500"
+                          : "bg-gray-400"
+                  }`}
+                />
+                {product.status}
+              </span>
             </div>
             {product.status === "rejected" && (
-              <div className="mt-2 text-sm">
-                Reject Reason:{" "}
-                <span className="font-bold">
-                  {parsedMeta?.rejectedReason ?? "N/A"}
-                </span>
+              <div className="mt-3 rounded-lg bg-red-50/70 px-3 py-2 text-xs text-red-800">
+                <span className="font-semibold">Reject reason: </span>
+                {parsedMeta?.rejectedReason ?? "N/A"}
               </div>
             )}
           </div>
 
-          <div className="flex flex-wrap gap-4 items-center mb-4">
+          <div className="flex gap-3 [&>*]:flex-1">
             {publishableStatuses.includes(product.status) && (
               <ActionButton
                 text="Publish"
+                className="w-full"
                 loading={statusLoading}
                 onClick={handleAdminPublish}
               />
@@ -691,6 +715,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
                 <DialogTrigger asChild>
                   <ActionButton
                     text="Reject"
+                    className="w-full"
                     loading={statusLoading}
                     variant="destructive"
                   />
@@ -738,10 +763,11 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
 
       {/* Owner Actions */}
       {(isOwner || isAdmin) && (
-        <div className="space-y-3">
+        <div className="mb-6 space-y-3 border-t border-gray-100 pt-5">
           {product.availability !== "sold" && (
             <ActionButton
               text="Edit Product"
+              className="w-full"
               onClick={() => router.push(`${EDIT_PRODUCT_ROUTE}/${product.id}`)}
             />
           )}
@@ -754,6 +780,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
                   : "Mark as Sold"
               }
               variant="secondary"
+              className="w-full"
               loading={availabilityMutation.isPending}
               onClick={() =>
                 availabilityMutation.mutate(
@@ -766,6 +793,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
           <ActionButton
             text="Delete"
             variant="secondary"
+            className="w-full text-red-600 border-red-200 hover:bg-red-50"
             onClick={() => setShowDeleteModal(true)}
           />
         </div>

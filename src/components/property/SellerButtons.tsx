@@ -58,10 +58,11 @@ const SellerButtons: React.FC<SellerButtonsProps> = ({
   return (
     <div>
       {user?.id === property.userId && (
-        <>
+        <div className="mb-6 space-y-3 border-t border-gray-100 pt-5">
           {property.availability !== "sold" && (
             <>
               <ActionButton
+                className="w-full"
                 text="Edit Property"
                 onClick={() =>
                   router.push(`${EDIT_PROPERTY_ROUTE}/${property.id}`)
@@ -70,11 +71,12 @@ const SellerButtons: React.FC<SellerButtonsProps> = ({
               <ActionButton
                 text="Delete"
                 variant="secondary"
+                className="w-full text-red-600 border-red-200 hover:bg-red-50"
                 onClick={() => setShowDeleteModal(true)}
               />
             </>
           )}
-        </>
+        </div>
       )}
 
       <CustomModal
