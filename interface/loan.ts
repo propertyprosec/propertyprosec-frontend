@@ -1,5 +1,24 @@
 import { IUser } from "./user";
 
+export interface ILoanRepaymentRecord {
+  id: string;
+  loanId: string;
+  userId: string;
+  repaymentAmount: number;
+  repaymentType: "PARTIAL" | "FULL" | "INTEREST" | "PRINCIPAL";
+  paymentMethod: "CARD" | "BANK_TRANSFER" | "WALLET" | "CASH";
+  paymentReference: string;
+  paymentProvider: "PAYSTACK" | "FLUTTERWAVE" | "MANUAL";
+  repaymentStatus: "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED";
+  outstandingBalance: number;
+  principalAmount: number;
+  interestAmount: number;
+  penaltyAmount?: number;
+  repaymentDate?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface ILoan {
   id: string;
   userId: string;
@@ -14,6 +33,7 @@ export interface ILoan {
   updatedAt: string;
   user?: IUser;
   files?: ILoanFile[];
+  repayments?: ILoanRepaymentRecord[];
 }
 
 export type ILoanAmount =
@@ -24,7 +44,10 @@ export type ILoanAmount =
   | "30000"
   | "40000"
   | "50000"
-  | "100000";
+  | "75000"
+  | "100000"
+  | "150000"
+  | "200000";
 
 export type ILoanDuration = "1 month" | "3 months" | "6 months" | "12 months";
 
@@ -71,12 +94,12 @@ export interface ILoanStatusCount {
 }
 
 export interface ILoanSummary {
-  totalLoans: string;
+  totalLoans: string | number;
   statusCounts: ILoanStatusCount[];
-  approvedLoans: string;
-  disbursedLoans: string;
-  totalAmount: string;
-  totalRepaid: string;
+  approvedLoans: string | number;
+  disbursedLoans: string | number;
+  totalAmount: string | number;
+  totalRepaid: string | number;
 }
 
 // Additional interfaces for complete loan data
@@ -157,6 +180,34 @@ export interface ILoanWithDetails extends ILoan {
   guarantor?: IGuarantor;
   landlord?: ILandlord;
   loanRequest?: ILoanRequest;
+}
+
+export interface IOngoingLoanDraftData {
+  loanRequest: ILoanRequest;
+  bank: IBankInfo | null;
+  employment: IEmployment | null;
+  landlord: ILandlord | null;
+  guarantor: IGuarantor | null;
+  files: ILoanFile[];
+  completedSteps: number[];
+}
+
+export interface IOngoingLoanPreviousData {
+  bank: IBankInfo | null;
+  employment: IEmployment | null;
+  landlord: ILandlord | null;
+  guarantor: IGuarantor | null;
+}
+
+export interface IOngoingLoanDraftResponse {
+  hasActiveLoan: boolean;
+  activeLoan: ILoan | null;
+  draft: IOngoingLoanDraftData | null;
+  previousData: IOngoingLoanPreviousData | null;
+  config?: {
+    simplifiedMode: boolean;
+    disbursementTarget: "applicant" | "landlord";
+  };
 }
 
 // Loan Repayment Interfaces

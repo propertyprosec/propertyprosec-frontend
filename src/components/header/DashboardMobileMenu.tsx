@@ -12,12 +12,12 @@ const DashboardMobileMenu = ({ isOpen, menuItems, user }: DashboardMobileMenuPro
   <div
     className={`md:hidden ${
       isOpen ? "block" : "hidden"
-    } absolute top-16 left-0 right-0 bg-white shadow-lg`}
+    } absolute top-16 left-0 right-0 bg-white border-b border-gray-200 shadow-lg z-50`}
   >
-    <nav className="px-4 py-2">
-      <ul className="flex flex-col space-y-4">{menuItems}</ul>
+    <nav className="px-4 py-3">
+      <ul className="flex flex-col space-y-1">{menuItems}</ul>
     </nav>
-    <div className="px-4 py-4 border-t">
+    <div className="px-4 py-3 border-t border-gray-100 bg-gray-50/50">
       <UserActionButtons user={user} isMobile={true} />
     </div>
   </div>

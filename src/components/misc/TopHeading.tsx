@@ -1,4 +1,5 @@
 import React from "react";
+import { cn } from "@/lib/utils";
 
 interface Props {
   className?: string;
@@ -7,12 +8,13 @@ interface Props {
 
 const TopHeading = (props: Props) => {
   return (
-    <div
-      className={`w-full bg-white font-medium text-xl rounded-[5px] px-6 py-3 ${props.className}`}
-    >
-      <h1 className="">{props.title}</h1>
+    <div className={cn("w-full", props.className)}>
+      <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+        {props.title}
+      </h1>
     </div>
   );
 };
 
 export default TopHeading;
+

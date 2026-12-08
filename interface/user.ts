@@ -63,6 +63,8 @@ export interface IUser {
   bankName?: string;
   bankAccountNumber?: string;
   bankAccountName?: string;
+  phoneUpdatedAt?: string | null;
+  bankUpdatedAt?: string | null;
   monthlySalary?: number;
 
   bvn?: string;
@@ -75,6 +77,10 @@ export interface IUser {
 
   token?: string;
   buyerApproved: boolean;
+  adminRole?: "super_admin" | "finance_admin" | "moderator" | string | null;
+  adminPermissions?: string | null;
+  resolvedAdminRole?: "super_admin" | "finance_admin" | "moderator" | null;
+  resolvedAdminPermissions?: string[];
 
   subscriptionId: string | null;
   subscriptionStatus: IStatus | null;

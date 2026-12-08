@@ -9,13 +9,16 @@ interface Props {
 }
 const MultipleProperties = (props: Props) => {
   return (
-    <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8 bg-white p-6 border-[0.6px] rounded-[0.625rem] border-grey100">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {isNotAnEmptyArray(props.properties) ? (
         props.properties.map((property, index) => (
-          <PropertyCard key={index} property={property} />
+          <PropertyCard key={property.id || index} property={property} />
         ))
       ) : (
-        <EmptyState message="No Listings found" />
+        <EmptyState
+          title="No properties match your criteria"
+          message="Try adjusting your search keywords or resetting the active filters."
+        />
       )}
     </div>
   );

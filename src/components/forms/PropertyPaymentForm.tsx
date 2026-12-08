@@ -15,7 +15,11 @@ import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
+import { computeClientEscrowSplit } from "@/interface/order";
+import { formatPrice } from "@/lib/payment";
+import { getStoredAffiliateId } from "@/lib/affiliateTracker";
+import { getJourneyConfig } from "@/lib/propertyJourney";
 
 type PropertyPaymentFormData = z.infer<typeof InspectionDetailsSchema>;
 
@@ -32,9 +36,16 @@ const PropertyPaymentForm = ({
   propertyId,
   property,
 }: Props) => {
-  const affiliateId = new URLSearchParams(window.location.search).get("aff");
+  const affiliateId = getStoredAffiliateId(user?.id);
   const { token } = useUser();
   const router = useRouter();
+  const [agreed, setAgreed] = React.useState(false);
+  const split = computeClientEscrowSplit(Number(property.price || 0));
+  const journey = getJourneyConfig({
+    itemType: "property",
+    categoryName: property.category?.name,
+    propertyType: property.type,
+  });
 
   const {
     control,
@@ -53,8 +64,8 @@ const PropertyPaymentForm = ({
     mutationFn: async (data: PropertyPaymentFormData) => {
       return await initializeTransactionApi(token, {
         type: "property_purchase",
-        amount: property.price,
-        callbackUrl: `${frontendUrl}/verify`,
+        amount: split.total,
+        callbackUrl: getPaymentCallbackUrl("property_purchase"),
         metadata: {
           propertyId,
           propertyTitle: property.title,
@@ -110,7 +121,10 @@ const PropertyPaymentForm = ({
   return (
     <div>
       <form onSubmit={handleSubmit(onSubmit)}>
-        <TitleWithHR title="Buyer Information" className="mb-6 text-left" />
+        <TitleWithHR
+          title={journey.buyerSectionTitle}
+          className="mb-6 text-left"
+        />
         <Controller
           name="fullName"
           control={control}
@@ -158,6 +172,20 @@ const PropertyPaymentForm = ({
             )}
           />
         </article>
+        <label className="mb-6 flex cursor-pointer items-start gap-3 text-sm text-gray-600">
+          <input
+            type="checkbox"
+            checked={agreed}
+            onChange={(e) => setAgreed(e.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 accent-primary"
+          />
+          <span>
+            I have reviewed this property and I understand that I am paying{" "}
+            {formatPrice(split.total, property.currency)} (including 7.5% VAT)
+            into Prosec escrow, to be released only after{" "}
+            {journey.handoverNoun.toLowerCase()} is confirmed.
+          </span>
+        </label>
         <div className="flex justify-end gap-4">
           <CustomButton
             variant="secondary"
@@ -168,11 +196,11 @@ const PropertyPaymentForm = ({
           </CustomButton>
           <CustomButton
             type="submit"
-            disabled={isSubmitting || initializeMutation.isPending}
+            disabled={!agreed || isSubmitting || initializeMutation.isPending}
           >
             {initializeMutation.isPending
               ? "Processing..."
-              : "Complete Purchase"}
+              : journey.submitButtonLabel}
           </CustomButton>
         </div>
       </form>

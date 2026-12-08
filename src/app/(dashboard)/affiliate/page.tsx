@@ -12,25 +12,30 @@ import {
 } from "@/services/affiliate.service";
 import { useRouter } from "next/navigation";
 import { toast } from "@/components/ui/use-toast";
-import { MY_LISTING_ROUTE, PROPERTIES_ROUTE } from "@/constants/routes";
+import { MY_LISTING_ROUTE, PRODUCTS_ROUTE, PROPERTIES_ROUTE } from "@/constants/routes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useCopyToClipboard } from "usehooks-ts";
 import { Badge } from "@/components/ui/badge";
+import { Copy, ExternalLink, Search, Store } from "lucide-react";
 
-const AffiliateDashboard = () => {
+const AffiliateDashboardPage = () => {
   const { token, user } = useUser();
   const router = useRouter();
-  const [copiedText, copyToClipboard] = useCopyToClipboard();
+  const [, copyToClipboard] = useCopyToClipboard();
 
-  const handleGenerateAffiliateLink = () => {
+  const handleCopyAffiliateLink = (shopOnly: boolean) => {
     const baseUrl = window.location.origin;
-    const affiliateUrl = `${baseUrl}${PROPERTIES_ROUTE}?aff=${user?.id}`;
+    const affiliateUrl = shopOnly
+      ? `${baseUrl}${PROPERTIES_ROUTE}?aff=${user?.id}&shop=true`
+      : `${baseUrl}${PROPERTIES_ROUTE}?aff=${user?.id}`;
 
     copyToClipboard(affiliateUrl)
       .then(() => {
         toast({
-          title: "Link Copied!",
-          description: "Affiliate link has been copied to your clipboard",
+          title: shopOnly ? "Shop Link Copied!" : "Referral Link Copied!",
+          description: shopOnly
+            ? "Your curated shop link has been copied to your clipboard."
+            : "Your marketplace referral link has been copied to your clipboard.",
           variant: "success",
           duration: 3000,
         });
@@ -45,31 +50,15 @@ const AffiliateDashboard = () => {
       });
   };
 
-  const handleViewMyShop = () => {
-    router.push(MY_LISTING_ROUTE);
-  };
-
-  const handleBrowseProperties = () => {
-    router.push(PROPERTIES_ROUTE);
-  };
-
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["affiliate-stats"],
-    queryFn: () =>
-      fetchAffiliateStats(token, {
-        cache: "force-cache",
-        next: { revalidate: 300, tags: ["affiliate-stats"] },
-      }),
+    queryFn: () => fetchAffiliateStats(token, { cache: "no-cache" }),
     enabled: !!token,
   });
 
   const { data: transactions, isLoading: transactionsLoading } = useQuery({
     queryKey: ["affiliate-transactions"],
-    queryFn: () =>
-      fetchAffiliateTransactions(token, {
-        cache: "force-cache",
-        next: { revalidate: 300, tags: ["affiliate-transactions"] },
-      }),
+    queryFn: () => fetchAffiliateTransactions(token, { cache: "no-cache" }),
     enabled: !!token,
   });
 
@@ -83,22 +72,40 @@ const AffiliateDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">
+          <h1 className="text-2xl font-bold text-slate-900">
             Affiliate Dashboard
           </h1>
-          <p className="text-gray-600 mt-1">
-            Monitor your earnings and performance
+          <p className="text-sm text-slate-500 mt-0.5">
+            Track your referrals, curated shop listings, commissions, and payouts
           </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => handleCopyAffiliateLink(true)}
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-primary/90 transition-colors"
+          >
+            <Store className="h-4 w-4" />
+            <span>Copy My Shop Link</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCopyAffiliateLink(false)}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            <Copy className="h-4 w-4 text-slate-500" />
+            <span>Copy Referral Link</span>
+          </button>
         </div>
       </div>
 
-      {/* Commission Stats */}
-      {stats && <Commission stats={stats as any} />}
+      {/* Commission Summary Cards */}
+      <Commission stats={stats as any} />
 
-      {/* Wallet Overview */}
+      {/* Wallet Overview & Payout Request */}
       {(stats as any)?.affiliateWallet && (
         <AffiliateWallet wallet={(stats as any).affiliateWallet} />
       )}
@@ -109,55 +116,110 @@ const AffiliateDashboard = () => {
         isLoading={transactionsLoading}
       />
 
-      {/* Performance Stats */}
+      {/* Commission Rates & Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <Card>
+        <Card className="border-slate-200/80 shadow-xs">
           <CardHeader>
-            <CardTitle>Commission Rates</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-900">
+              Commission Structure
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="flex justify-between">
-              <span>Sale Properties</span>
-              <Badge variant="secondary">2%</Badge>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div>
+                <p className="font-medium text-slate-900">Properties</p>
+                <p className="text-xs text-slate-500">
+                  Paid out of Prosec&apos;s 10% platform fee when escrow releases
+                </p>
+              </div>
+              <Badge variant="secondary" className="font-semibold">
+                2.5% Commission
+              </Badge>
             </div>
-            <div className="flex justify-between">
-              <span>Rent/Shortlet Properties</span>
-              <Badge variant="secondary">5%</Badge>
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-100">
+              <div>
+                <p className="font-medium text-slate-900">
+                  Marketplace Products
+                </p>
+                <p className="text-xs text-slate-500">
+                  Paid out of Prosec&apos;s 10% platform fee on referred product orders
+                </p>
+              </div>
+              <Badge variant="secondary" className="font-semibold">
+                2.5% Commission
+              </Badge>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="border-slate-200/80 shadow-xs">
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
+            <CardTitle className="text-base font-semibold text-slate-900">
+              Quick Actions
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             <button
-              onClick={handleGenerateAffiliateLink}
-              className="w-full text-left p-3 border rounded-lg hover:bg-gray-50 transition-colors"
+              type="button"
+              onClick={() => router.push(MY_LISTING_ROUTE)}
+              className="w-full flex items-center justify-between p-3 border border-slate-200/80 rounded-xl hover:bg-slate-50 transition-colors text-left"
             >
-              <p className="font-medium">Generate Affiliate Link</p>
-              <p className="text-sm text-gray-600">
-                Create shareable links for properties
-              </p>
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-indigo-50 text-indigo-600">
+                  <Store className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Manage My Shop
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    View and curate properties in your affiliate shop
+                  </p>
+                </div>
+              </div>
+              <ExternalLink className="h-4 w-4 text-slate-400" />
             </button>
+
             <button
-              onClick={handleViewMyShop}
-              className="w-full text-left p-3 border rounded-lg hover:bg-gray-50 transition-colors"
+              type="button"
+              onClick={() => router.push(PROPERTIES_ROUTE)}
+              className="w-full flex items-center justify-between p-3 border border-slate-200/80 rounded-xl hover:bg-slate-50 transition-colors text-left"
             >
-              <p className="font-medium">View My Shop</p>
-              <p className="text-sm text-gray-600">
-                Manage your affiliate products
-              </p>
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-sky-50 text-primary">
+                  <Search className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Browse Marketplace Properties
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Discover listings to add to your shop or share directly
+                  </p>
+                </div>
+              </div>
+              <ExternalLink className="h-4 w-4 text-slate-400" />
             </button>
+
             <button
-              onClick={handleBrowseProperties}
-              className="w-full text-left p-3 border rounded-lg hover:bg-gray-50 transition-colors"
+              type="button"
+              onClick={() => router.push(PRODUCTS_ROUTE)}
+              className="w-full flex items-center justify-between p-3 border border-slate-200/80 rounded-xl hover:bg-slate-50 transition-colors text-left"
             >
-              <p className="font-medium">Browse Properties</p>
-              <p className="text-sm text-gray-600">
-                Find properties to add to your shop
-              </p>
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                  <Search className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-slate-900">
+                    Browse Marketplace Products
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Add home essentials and construction products to your shop
+                  </p>
+                </div>
+              </div>
+              <ExternalLink className="h-4 w-4 text-slate-400" />
             </button>
           </CardContent>
         </Card>
@@ -166,4 +228,4 @@ const AffiliateDashboard = () => {
   );
 };
 
-export default AffiliateDashboard;
+export default AffiliateDashboardPage;

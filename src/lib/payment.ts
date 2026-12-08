@@ -54,9 +54,12 @@ export const createPaystackConfig = ({
 };
 
 export const formatPrice = (
-  price: string | number,
+  price: string | number | undefined | null,
   currency: string = "NGN"
 ) => {
+  const numericPrice = Number(price);
+  const safeAmount = Number.isFinite(numericPrice) ? numericPrice : 0;
+
   const formatted = Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: currency || "NGN",
@@ -64,5 +67,5 @@ export const formatPrice = (
     maximumFractionDigits: 0,
   });
 
-  return formatted.format(Number(price));
+  return formatted.format(safeAmount);
 };

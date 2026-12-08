@@ -2,7 +2,7 @@ import { $requestWithToken } from "@/api/general";
 import { IApiResponse, IFetchOptions } from "@/interface/general";
 import { buildNextTags } from "@/lib/cacheTags";
 import { IBankInfo, IGuarantorInfo, ILandlordInfo, ILoanDetails, IOfficeInfo, IPersonalInfo } from "@/store/state/loanStore";
-import { ILoan } from "@/interface/loan";
+import { ILoan, ILoanFile, IOngoingLoanDraftResponse } from "@/interface/loan";
 import { safeServiceCall } from "@/lib/safeService";
 
 // export interface ILoanStep1Data {
@@ -33,7 +33,10 @@ export interface ILoanStep3Data {
 
 export type LoanStepResponse = {
   "1": IPersonalInfo;
-  "2": IBankInfo;
+  "2": IBankInfo & {
+    employment?: IOfficeInfo | null;
+    bankStatementFiles?: ILoanFile[];
+  };
   "3": IOfficeInfo;
   "4": ILoanDetails;
   "5": ILandlordInfo;
@@ -59,8 +62,19 @@ export interface IUserLoansResponse {
     totalLoans: number;
     totalAmount: number;
     approvedAmount: number;
+    disbursedAmount?: number;
+    overdueAmount?: number;
+    completedAmount?: number;
     pendingAmount: number;
     rejectedAmount: number;
+    activeLoanRepaidAmount?: number;
+    repaidLoan?: {
+      totalRepayments: number;
+      totalRepaidAmount: number;
+      totalPrincipalRepaid: number;
+      totalInterestRepaid: number;
+      averageRepaymentAmount: number;
+    };
   };
 }
 
@@ -80,6 +94,18 @@ export const getUserLoans = async (
       nextConfig
     );
     return response;
+  });
+};
+
+export const getOngoingLoanRequest = async (
+  token: string
+): Promise<IApiResponse<IOngoingLoanDraftResponse> | null> => {
+  return safeServiceCall(async () => {
+    return await $requestWithToken.get<IOngoingLoanDraftResponse>(
+      `/loans/request/ongoing`,
+      token,
+      "no-cache"
+    );
   });
 };
 
@@ -118,9 +144,54 @@ export const getLoanById = async (
     const response = await $requestWithToken.get<ILoan>(
       `/loans/${loanId}`,
       token,
-      options?.cache ?? "force-cache",
+      options?.cache ?? "no-cache",
       nextConfig
     );
     return response;
+  });
+};
+
+export interface ILoanRepaymentEndpointData {
+  loan: {
+    id: string;
+    loanAmount: number;
+    interestRate: number;
+    loanDuration: string;
+    loanStatus: string;
+    disbursementDate: string;
+    expectedEndDate: string;
+    isOverdue: boolean;
+  };
+  repaymentDetails: {
+    totalAmountDue: number;
+    totalPaid: number;
+    outstandingPrincipal: number;
+    outstandingInterest: number;
+    penaltyAmount: number;
+    totalOutstanding: number;
+    monthlyPayment: number;
+  };
+  repaymentHistory: Array<{
+    id: string;
+    amount: number;
+    type: string;
+    status: string;
+    paymentMethod: string;
+    paymentReference: string;
+    repaymentDate?: string;
+    createdAt: string;
+  }>;
+}
+
+export const getLoanRepaymentDetails = async (
+  loanId: string,
+  token: string
+): Promise<IApiResponse<ILoanRepaymentEndpointData> | null> => {
+  return safeServiceCall(async () => {
+    return await $requestWithToken.get<ILoanRepaymentEndpointData>(
+      `/loans/${loanId}/repayment-details`,
+      token,
+      "no-cache"
+    );
   });
 };

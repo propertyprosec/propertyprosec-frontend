@@ -12,6 +12,12 @@ export const BuyerProfileSchema = z
     cityOfResidence: z.string().optional(),
     homeAddress: z.string().optional(),
 
+    // Bank Account Details & OTP
+    bankName: z.string().optional(),
+    bankAccountNumber: z.string().optional(),
+    bankAccountName: z.string().optional(),
+    changeOtp: z.string().optional(),
+
     // Password update
     oldPassword: z
       .string()

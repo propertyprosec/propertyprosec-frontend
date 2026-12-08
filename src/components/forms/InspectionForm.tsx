@@ -14,7 +14,8 @@ import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
+import { usePublicConfig } from "@/hooks/usePublicConfig";
 
 type InspectionFormData = z.infer<typeof InspectionDetailsSchema>;
 
@@ -22,12 +23,20 @@ interface Props {
   setShowModal: React.Dispatch<React.SetStateAction<boolean>>;
   user?: IUser;
   propertyId: string;
+  inspectionFee?: number;
 }
 
-const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
+const InspectionForm = ({
+  setShowModal,
+  user,
+  propertyId,
+  inspectionFee,
+}: Props) => {
   const affiliateId = new URLSearchParams(window.location.search).get("aff");
   const { token } = useUser();
   const router = useRouter();
+  const { config } = usePublicConfig();
+  const effectiveAmount = inspectionFee || config.inspection.defaultFeeNgn || 5000;
 
   const {
     control,
@@ -39,6 +48,7 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
       fullName: user?.fullName || "",
       phoneNumber: user?.phoneNumber || "",
       email: user?.email || "",
+      inspectionDate: "",
     },
   });
 
@@ -46,13 +56,14 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
     mutationFn: async (data: InspectionFormData) => {
       return await initializeTransactionApi(token, {
         type: "inspection",
-        amount: 5000,
-        callbackUrl: `${frontendUrl}/verify`,
+        amount: effectiveAmount,
+        callbackUrl: getPaymentCallbackUrl("inspection"),
         metadata: {
           propertyId,
           fullName: data.fullName,
           email: data.email,
           phoneNumber: data.phoneNumber,
+          ...(data.inspectionDate && { inspectionDate: data.inspectionDate }),
           ...(affiliateId && { affiliateId }),
           userId: user?.id,
         },
@@ -135,6 +146,20 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
             )}
           />
         </article>
+        <Controller
+          name="inspectionDate"
+          control={control}
+          render={({ field }) => (
+            <CustomInput
+              {...field}
+              label="Preferred Inspection Date"
+              name={field.name}
+              type="date"
+              wrapperClassName="mb-6"
+              errorMessage={errors.inspectionDate?.message}
+            />
+          )}
+        />
         <div className="flex justify-end gap-4">
           <CustomButton
             variant="secondary"

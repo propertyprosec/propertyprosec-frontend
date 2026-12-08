@@ -42,6 +42,7 @@ import {
   Eye,
 } from "lucide-react";
 import { revalidateCacheTags } from "@/actions/cache";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   loan: ILoanWithDetails;
@@ -62,6 +63,9 @@ const LoanDetail = ({ loan }: Props) => {
   const [isDisbursing, setIsDisbursing] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [showDisburseDialog, setShowDisburseDialog] = useState(false);
+  const [disbursementMethod, setDisbursementMethod] = useState("bank_transfer");
+  const [disbursementDetails, setDisbursementDetails] = useState("");
   const [loanStatus, setLoanStatus] = useState(loan.loanStatus);
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
@@ -117,6 +121,19 @@ const LoanDetail = ({ loan }: Props) => {
       {}
     );
   }, [applicationFiles]);
+
+  const parsedMeta = useMemo(() => {
+    if (!loan.meta) return null;
+    try {
+      return JSON.parse(loan.meta);
+    } catch {
+      return null;
+    }
+  }, [loan.meta]);
+
+  const disbursementTarget: "applicant" | "landlord" =
+    parsedMeta?.disbursementTarget ||
+    (loan.landlord ? "landlord" : "applicant");
 
   const otherFiles = filesByType.other ?? [];
   const hasOtherInformationSection = Boolean(
@@ -271,9 +288,14 @@ const LoanDetail = ({ loan }: Props) => {
     setActionFeedback({ type: null, message: "" });
 
     try {
-      const response = await disburseLoan(session.accessToken, loan.id);
+      const response = await disburseLoan(session.accessToken, loan.id, {
+        disbursementMethod,
+        disbursementDetails: disbursementDetails.trim(),
+        disbursementAmount: loan.loanAmount,
+      });
       if (response?.success) {
         setLoanStatus("disbursed");
+        setShowDisburseDialog(false);
         setActionFeedback({
           type: "success",
           message: `Loan of ${formatPrice(
@@ -590,7 +612,9 @@ const LoanDetail = ({ loan }: Props) => {
                       <div>
                         <p className="text-sm text-gray-600">Next of Kin</p>
                         <p className="font-medium">
-                          {(loan.user as any)?.nextOfKin || "N/A"}
+                          {(loan.user as any)?.nextOfKinName ||
+                            (loan.user as any)?.nextOfKin ||
+                            "N/A"}
                         </p>
                       </div>
                     </div>
@@ -761,6 +785,24 @@ const LoanDetail = ({ loan }: Props) => {
                 </button>
                 {expandedSections.bank && (
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 border-t">
+                    <div
+                      className={`mt-4 p-3 rounded-lg border text-xs sm:text-sm ${
+                        disbursementTarget === "applicant"
+                          ? "bg-emerald-50/70 border-emerald-200 text-emerald-900"
+                          : "bg-blue-50/70 border-blue-200 text-blue-900"
+                      }`}
+                    >
+                      <span className="font-semibold">
+                        Disbursement Destination:
+                      </span>{" "}
+                      {disbursementTarget === "applicant"
+                        ? `Applicant Account — ${loan.bank.bankName} (${loan.bank.salaryAccountNumber})`
+                        : `Landlord Account${
+                            loan.landlord
+                              ? ` — ${loan.landlord.bankName} (${loan.landlord.accountNumber})`
+                              : ""
+                          }`}
+                    </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
                       <div>
                         <p className="text-sm text-gray-600">Bank Name</p>
@@ -778,14 +820,18 @@ const LoanDetail = ({ loan }: Props) => {
                           {formatPrice(loan.bank?.averageSalary || 0)}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-600">NIN</p>
-                        <p className="font-medium font-mono">{loan.bank.nin}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">BVN</p>
-                        <p className="font-medium font-mono">{loan.bank.bvn}</p>
-                      </div>
+                      {loan.bank.nin && (
+                        <div>
+                          <p className="text-sm text-gray-600">NIN</p>
+                          <p className="font-medium font-mono">{loan.bank.nin}</p>
+                        </div>
+                      )}
+                      {loan.bank.bvn && (
+                        <div>
+                          <p className="text-sm text-gray-600">BVN</p>
+                          <p className="font-medium font-mono">{loan.bank.bvn}</p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Bank Statement Files */}
@@ -855,36 +901,48 @@ const LoanDetail = ({ loan }: Props) => {
                 {expandedSections.employment && (
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 border-t">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      {loan.employment.officeName && (
+                        <div>
+                          <p className="text-sm text-gray-600">Office Name</p>
+                          <p className="font-medium">
+                            {loan.employment.officeName}
+                          </p>
+                        </div>
+                      )}
                       <div>
-                        <p className="text-sm text-gray-600">Office Name</p>
-                        <p className="font-medium">
-                          {loan.employment.officeName}
+                        <p className="text-sm text-gray-600">
+                          Employer / Business Name
                         </p>
-                      </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Employer Name</p>
                         <p className="font-medium">
                           {loan.employment.employerName}
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-600">Position</p>
+                        <p className="text-sm text-gray-600">Position / Role</p>
                         <p className="font-medium">
                           {loan.employment.positionInOffice}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Office Contact</p>
-                        <p className="font-medium">
-                          {loan.employment.officeContact}
-                        </p>
-                      </div>
-                      <div className="md:col-span-2">
-                        <p className="text-sm text-gray-600">Office Address</p>
-                        <p className="font-medium">
-                          {loan.employment.officeAddress}
-                        </p>
-                      </div>
+                      {loan.employment.officeContact && (
+                        <div>
+                          <p className="text-sm text-gray-600">
+                            Office Contact
+                          </p>
+                          <p className="font-medium">
+                            {loan.employment.officeContact}
+                          </p>
+                        </div>
+                      )}
+                      {loan.employment.officeAddress && (
+                        <div className="md:col-span-2">
+                          <p className="text-sm text-gray-600">
+                            Office Address
+                          </p>
+                          <p className="font-medium">
+                            {loan.employment.officeAddress}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Employment Letter Files */}
@@ -959,29 +1017,37 @@ const LoanDetail = ({ loan }: Props) => {
                         <p className="font-medium">{loan.guarantor.name}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-600">Email</p>
-                        <p className="font-medium break-all">
-                          {loan.guarantor.email}
-                        </p>
-                      </div>
-                      <div>
                         <p className="text-sm text-gray-600">Phone Number</p>
                         <p className="font-medium">
                           {loan.guarantor.phoneNumber}
                         </p>
                       </div>
-                      <div>
-                        <p className="text-sm text-gray-600">Home Address</p>
-                        <p className="font-medium">
-                          {loan.guarantor.homeAddress}
-                        </p>
-                      </div>
-                      <div className="md:col-span-2">
-                        <p className="text-sm text-gray-600">Office Address</p>
-                        <p className="font-medium">
-                          {loan.guarantor.officeAddress}
-                        </p>
-                      </div>
+                      {loan.guarantor.email && (
+                        <div>
+                          <p className="text-sm text-gray-600">Email</p>
+                          <p className="font-medium break-all">
+                            {loan.guarantor.email}
+                          </p>
+                        </div>
+                      )}
+                      {loan.guarantor.homeAddress && (
+                        <div>
+                          <p className="text-sm text-gray-600">Home Address</p>
+                          <p className="font-medium">
+                            {loan.guarantor.homeAddress}
+                          </p>
+                        </div>
+                      )}
+                      {loan.guarantor.officeAddress && (
+                        <div className="md:col-span-2">
+                          <p className="text-sm text-gray-600">
+                            Office Address
+                          </p>
+                          <p className="font-medium">
+                            {loan.guarantor.officeAddress}
+                          </p>
+                        </div>
+                      )}
                     </div>
 
                     {/* Guarantor Form Files */}
@@ -1210,6 +1276,119 @@ const LoanDetail = ({ loan }: Props) => {
                 )}
               </div>
             )}
+            {/* Repayment Progress & History (for disbursed, overdue, or completed loans) */}
+            {(loanStatus === "disbursed" ||
+              loanStatus === "overdue" ||
+              loanStatus === "completed" ||
+              (loan.repayments && loan.repayments.length > 0)) &&
+              (() => {
+                const principal = Number(loan.loanAmount) || 0;
+                const rate = loan.interestRate || 10;
+                const interest = (principal * rate) / 100;
+                const totalPayable = principal + interest;
+                const successfulRepayments = (loan.repayments || []).filter(
+                  (r) => r.repaymentStatus === "SUCCESS"
+                );
+                const totalRepaid = successfulRepayments.reduce(
+                  (sum, r) => sum + Number(r.repaymentAmount),
+                  0
+                );
+                const remainingBalance =
+                  loanStatus === "completed"
+                    ? 0
+                    : Math.max(0, totalPayable - totalRepaid);
+
+                return (
+                  <div className="bg-white rounded-lg border shadow-sm p-4 sm:p-6">
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                      <div className="flex items-center gap-2">
+                        <CreditCard className="w-5 h-5 text-emerald-600" />
+                        <h2 className="text-lg font-semibold">
+                          Repayment Progress & History
+                        </h2>
+                      </div>
+                      <Badge
+                        variant={
+                          remainingBalance <= 0 ? "default" : "secondary"
+                        }
+                      >
+                        {remainingBalance <= 0
+                          ? "Fully Repaid"
+                          : `${successfulRepayments.length} payment(s)`}
+                      </Badge>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                      <div className="p-3.5 bg-gray-50 rounded-lg border">
+                        <p className="text-xs text-gray-500 mb-1">
+                          Total Payable (Principal + {rate}%)
+                        </p>
+                        <p className="text-base font-bold text-gray-900">
+                          {formatPrice(totalPayable)}
+                        </p>
+                      </div>
+                      <div className="p-3.5 bg-emerald-50/70 rounded-lg border border-emerald-100">
+                        <p className="text-xs text-emerald-700 mb-1">
+                          Total Amount Repaid
+                        </p>
+                        <p className="text-base font-bold text-emerald-700">
+                          {formatPrice(totalRepaid)}
+                        </p>
+                      </div>
+                      <div className="p-3.5 bg-amber-50/70 rounded-lg border border-amber-100">
+                        <p className="text-xs text-amber-800 mb-1">
+                          Outstanding Balance
+                        </p>
+                        <p className="text-base font-bold text-amber-800">
+                          {formatPrice(remainingBalance)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {loan.repayments && loan.repayments.length > 0 ? (
+                      <div className="space-y-2.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                          Repayment Transactions
+                        </p>
+                        {loan.repayments.map((repayment) => (
+                          <div
+                            key={repayment.id}
+                            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border bg-gray-50/60 text-sm"
+                          >
+                            <div>
+                              <p className="font-semibold text-gray-900">
+                                {formatPrice(Number(repayment.repaymentAmount))}{" "}
+                                <span className="text-xs font-normal text-gray-500">
+                                  ({repayment.repaymentType})
+                                </span>
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                Ref: {repayment.paymentReference} •{" "}
+                                {formatDate(
+                                  repayment.repaymentDate || repayment.createdAt
+                                )}
+                              </p>
+                            </div>
+                            <Badge
+                              variant={
+                                repayment.repaymentStatus === "SUCCESS"
+                                  ? "default"
+                                  : "secondary"
+                              }
+                            >
+                              {repayment.repaymentStatus}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-gray-500">
+                        No repayments have been recorded for this loan yet.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
           </div>
 
           {/* Sidebar */}
@@ -1310,23 +1489,116 @@ const LoanDetail = ({ loan }: Props) => {
                   )}
 
                   {loanStatus === "approved" && (
-                    <CustomButton
-                      className="w-full flex items-center gap-2 justify-center bg-green-600 hover:bg-green-700"
-                      onClick={handleDisburseLoan}
-                      disabled={isDisbursing}
-                    >
-                      {isDisbursing ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Disbursing...
-                        </>
-                      ) : (
-                        <>
+                    <div>
+                      {!showDisburseDialog ? (
+                        <CustomButton
+                          className="w-full flex items-center gap-2 justify-center bg-green-600 hover:bg-green-700"
+                          onClick={() => setShowDisburseDialog(true)}
+                          disabled={isDisbursing}
+                        >
                           <DollarSign className="w-4 h-4" />
                           Disburse Loan
-                        </>
+                        </CustomButton>
+                      ) : (
+                        <div className="space-y-3 p-4 border rounded-lg bg-gray-50">
+                          <h4 className="font-medium text-sm text-gray-900">
+                            Confirm Loan Disbursement
+                          </h4>
+                          <p className="text-xs text-gray-600">
+                            Disburse{" "}
+                            <span className="font-semibold text-gray-900">
+                              {formatPrice(Number(loan.loanAmount))}
+                            </span>{" "}
+                            to{" "}
+                            {disbursementTarget === "applicant"
+                              ? "the applicant's account"
+                              : "the landlord's account"}
+                            .
+                          </p>
+                          {disbursementTarget === "applicant" && loan.bank && (
+                            <div className="p-2.5 rounded-md bg-white border border-gray-200 text-xs space-y-0.5">
+                              <p className="font-semibold text-gray-900">
+                                {loan.bank.bankName}
+                              </p>
+                              <p className="font-mono text-gray-700">
+                                {loan.bank.salaryAccountNumber}
+                              </p>
+                            </div>
+                          )}
+                          {disbursementTarget === "landlord" &&
+                            loan.landlord && (
+                              <div className="p-2.5 rounded-md bg-white border border-gray-200 text-xs space-y-0.5">
+                                <p className="font-semibold text-gray-900">
+                                  {loan.landlord.name} •{" "}
+                                  {loan.landlord.bankName}
+                                </p>
+                                <p className="font-mono text-gray-700">
+                                  {loan.landlord.accountNumber}
+                                </p>
+                              </div>
+                            )}
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Disbursement Method
+                            </label>
+                            <SelectField
+                              value={disbursementMethod}
+                              onChange={(e) =>
+                                setDisbursementMethod(e.target.value)
+                              }
+                              className="w-full"
+                            >
+                              <option value="bank_transfer">
+                                Bank Transfer
+                              </option>
+                              <option value="wallet">Wallet</option>
+                              <option value="cash">Cash</option>
+                            </SelectField>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Transfer Reference / Notes (Optional)
+                            </label>
+                            <textarea
+                              placeholder="e.g. NIP Session ID or bank transfer receipt reference..."
+                              value={disbursementDetails}
+                              onChange={(e) =>
+                                setDisbursementDetails(e.target.value)
+                              }
+                              className="w-full p-2.5 text-sm bg-white border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              rows={2}
+                            />
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              onClick={() => setShowDisburseDialog(false)}
+                              className="flex-1"
+                              disabled={isDisbursing}
+                            >
+                              Cancel
+                            </Button>
+                            <CustomButton
+                              className="flex-1 flex items-center gap-1.5 justify-center bg-green-600 hover:bg-green-700"
+                              onClick={handleDisburseLoan}
+                              disabled={isDisbursing}
+                            >
+                              {isDisbursing ? (
+                                <>
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                                  Disbursing...
+                                </>
+                              ) : (
+                                <>
+                                  <DollarSign className="w-4 h-4" />
+                                  Confirm
+                                </>
+                              )}
+                            </CustomButton>
+                          </div>
+                        </div>
                       )}
-                    </CustomButton>
+                    </div>
                   )}
                 </div>
               </div>
@@ -1539,7 +1811,11 @@ const LoanDetail = ({ loan }: Props) => {
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-gray-600">Landlord Info</span>
                   <Badge variant={loan.landlord ? "default" : "secondary"}>
-                    {loan.landlord ? "Complete" : "Missing"}
+                    {loan.landlord
+                      ? "Complete"
+                      : disbursementTarget === "applicant"
+                      ? "Not required"
+                      : "Missing"}
                   </Badge>
                 </div>
               </div>

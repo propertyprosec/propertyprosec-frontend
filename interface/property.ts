@@ -1,14 +1,36 @@
 import { ICategory } from "./category";
+import { parseMetaObject } from "./general";
 import { IProductAvailability } from "./product";
 import { InspectionDetail, IUser } from "./user";
 import { IState } from "./location";
+
+export interface IPropertyMeta {
+  rejectedReason?: string;
+  size?: number | string;
+  sizeUnit?: "sqm" | "plots" | "acres" | "hectares";
+  titleDocument?: string;
+  furnishing?: "furnished" | "semi_furnished" | "unfurnished";
+  propertyCondition?: "newly_built" | "renovated" | "used" | "off_plan";
+  negotiable?: boolean;
+  serviceCharge?: number;
+  cautionFee?: number;
+  inspectionFee?: number;
+  minNights?: number;
+  maxGuests?: number;
+  parkingSpaces?: number;
+  amenities?: string[];
+}
+
+export const parsePropertyMeta = (
+  meta?: string | IPropertyMeta | null
+): IPropertyMeta => parseMetaObject<IPropertyMeta>(meta);
 
 export interface IProperty {
   id: string;
   userId: string;
   title: string;
   categoryId: string;
-  type: IPropertyType;
+  type: IPropertyType | string;
   bedrooms: number;
   bathrooms: number;
   toilets: number;
@@ -30,6 +52,10 @@ export interface IProperty {
   user: IUser;
   category: ICategory;
   files: IPropertyFileRecord[];
+  inspectionFee?: number;
+  featuredOverride?: "pinned" | "excluded" | null;
+  featuredUntil?: string | null;
+  isFrontPage?: boolean;
 
   inspections?: InspectionDetail[];
 }
@@ -80,6 +106,7 @@ export interface IPropertyFileMetadata {
   clientName: string;
   size: number;
   type: string;
+  caption?: string;
 }
 
 export interface IPropertyFileRecord {

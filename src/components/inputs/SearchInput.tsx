@@ -25,11 +25,8 @@ const SearchInput = ({
 }: Props) => {
   return (
     <div className={cn(wrapperClass, "relative")}>
-      <span className="absolute inset-y-0 start-2 grid place-content-center">
-        <button type="button" className="text-gray-600 hover:text-gray-700">
-          <span className="sr-only">Search</span>
-          <SearchIcon />
-        </button>
+      <span className="absolute inset-y-0 start-3.5 flex items-center pointer-events-none text-gray-400">
+        <SearchIcon />
       </span>
 
       <label htmlFor="Search" className="sr-only">
@@ -41,7 +38,7 @@ const SearchInput = ({
         id="Search"
         placeholder={placeholder || "Search for..."}
         className={cn(
-          "w-full rounded-[0.635rem] border-gray-200 py-2.5 pe-10 shadow-sm sm:text-sm indent-5 bg-offWhite",
+          "w-full rounded-lg border-gray-300 pl-10 pr-4 h-11 text-sm bg-white shadow-sm",
           inputClass
         )}
         value={value}

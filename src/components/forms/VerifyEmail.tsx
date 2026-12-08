@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import Title from "@/components/misc/Title";
 import { formStyle } from "@/lib/authSharedStyles";
 import OTPInput from "../inputs/OTPInput";
 import { showToaster, extractServerErrorMessage } from "@/lib/general";
 import { useRouter } from "next/navigation";
-// import ResendOtp from "../misc/ResendOtp";
 import { SIGN_IN_ROUTE } from "@/constants/routes";
 import CustomButton from "../buttons/CustomButton";
 import { useMutation } from "@tanstack/react-query";
@@ -23,7 +21,7 @@ const VerifyEmail = (props: Props) => {
 
   const mutation = useMutation({
     mutationFn: verifyOtpApi,
-    onSuccess: (res) => {
+    onSuccess: () => {
       showToaster("Your email has been verified successfully!", "success");
       push(SIGN_IN_ROUTE);
     },
@@ -41,23 +39,28 @@ const VerifyEmail = (props: Props) => {
 
   return (
     <form onSubmit={onSubmit} className={formStyle}>
-      <Title title="Verify email" className="mb-6" />
-      <p className="font-semibold mb-6 text-center">{props.email}</p>
-      <p className="font-normal text-greyBodyText mb-8 text-center">
-        Please enter the 6-digit verification code we sent to the above email.
-        This code expires within 20 minutes.
-      </p>
+      <div className="mb-7 text-center">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Verify your email
+        </h1>
+        <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">
+          We sent a 6-digit verification code to{" "}
+          <span className="font-semibold text-gray-800">{props.email}</span>.
+          This code expires within 20 minutes.
+        </p>
+      </div>
 
-      <div className="mb-8 flex justify-center">
+      <div className="mb-7 flex justify-center">
         <OTPInput otp={otp} setOtp={setOtp} />
       </div>
 
       <CustomButton
-        className="w-full mb-6"
+        className="w-full h-11 font-semibold mb-5"
         disabled={!otp || otp.length < 6}
         loading={mutation.isPending}
+        loadingText="Verifying..."
       >
-        Verify
+        Verify Email
       </CustomButton>
 
       <ResendOtp email={props.email} />

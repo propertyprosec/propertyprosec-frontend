@@ -1,12 +1,11 @@
 import { $requestWithToken } from "@/api/general";
-import { authConfig } from "@/authConfig";
+import { getCachedServerSession } from "@/authConfig";
 import EmptyState from "@/components/misc/Empty";
 import Spinner from "@/components/misc/Spinner";
 import SubscriptionCard from "@/components/subscription/SubscriptionCard";
 import { Plan } from "@/interface/payment";
 import { isNotAnEmptyArray } from "@/lib/general";
 import { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import React, { Suspense } from "react";
 
@@ -21,7 +20,7 @@ interface ISearchParams {
 async function Page(props: { searchParams?: Promise<ISearchParams> }) {
   const searchParams = await props.searchParams;
   const activeTab = searchParams?.tab || "1";
-  const session = await getServerSession(authConfig);
+  const session = await getCachedServerSession();
 
   if (!session || !session.user || !session.user?.token) {
     redirect("/");
@@ -30,8 +29,11 @@ async function Page(props: { searchParams?: Promise<ISearchParams> }) {
   const subscriptionPlans = await $requestWithToken.get<Plan[]>(
     `/plans?duration=${activeTab}`,
     session.user?.token,
-    "force-cache"
+    "no-store"
   );
+  const availableDurations = (subscriptionPlans as any)?.availableDurations as
+    | number[]
+    | undefined;
 
   if (!isNotAnEmptyArray(subscriptionPlans?.data as Plan[])) {
     return <EmptyState title="No subscription plans found" />;
@@ -52,6 +54,7 @@ async function Page(props: { searchParams?: Promise<ISearchParams> }) {
           plans={subscriptionPlans?.data as Plan[]}
           activeTab={activeTab}
           token={session.user?.token}
+          availableDurations={availableDurations}
         />
       </Suspense>
     </div>

@@ -59,58 +59,45 @@ const DashboardHeader = ({ className }: { className?: string }) => {
   return (
     <header
       className={cn(
-        "bg-white text-base z-10 sticky top-0 shadow-md",
+        "bg-white/95 backdrop-blur-sm border-b border-gray-200 text-base z-40 sticky top-0",
         className
       )}
     >
-      <div className="mx-auto flex h-16 max-w-screen-xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
-        {/* Left side - Logo */}
-        <div className="flex items-center gap-4">
+      <div className="mx-auto flex h-16 max-w-screen-xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Left side - Logo & Nav */}
+        <div className="flex items-center gap-6">
           <Logo />
           {/* Show section title on mobile for non-admin users */}
           {!isAdmin && (
             <div className="md:hidden flex items-center">
-              <span className="h-6 w-px bg-gray-200 mx-3" aria-hidden="true" />
-              <h1 className="text-lg font-semibold text-gray-900">
+              <span className="h-5 w-px bg-gray-200 mx-2.5" aria-hidden="true" />
+              <h1 className="text-sm font-semibold text-gray-800 truncate max-w-[160px]">
                 {getCurrentSection()}
               </h1>
             </div>
           )}
+
+          {!isAdmin && (
+            <nav aria-label="Global" className="hidden md:block">
+              <ul className="flex items-center gap-1 text-sm">{menuItems}</ul>
+            </nav>
+          )}
         </div>
 
-        {/* Middle section - Search for admin, menu for others */}
-        <div className="flex flex-1 items-center justify-end md:justify-between ">
-          {isAdmin ? (
-            <div className="hidden md:flex flex-1 justify-center px-4 invisible">
-              <SearchInput
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={handleSearch}
-                wrapperClass="w-full max-w-md"
-                inputClass="border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary"
-              />
-            </div>
-          ) : (
-            <>
-              <nav aria-label="Global" className="hidden md:block">
-                <ul className="flex items-center gap-4 text-sm">{menuItems}</ul>
-              </nav>
-            </>
-          )}
-
+        {/* Right side - User actions & mobile menu toggle */}
+        <div className="flex items-center gap-3">
           {/* Mobile menu toggle (hidden for admin) */}
           {!isAdmin && (
             <div className="md:hidden" ref={menuRef}>
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="p-2 text-gray-600 hover:text-gray-700"
+                className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
                 aria-label="Toggle menu"
               >
                 {isMenuOpen ? (
-                  <X className="h-6 w-6" />
+                  <X className="h-5 w-5" />
                 ) : (
-                  <Menu className="h-6 w-6" />
+                  <Menu className="h-5 w-5" />
                 )}
               </button>
 
@@ -122,25 +109,12 @@ const DashboardHeader = ({ className }: { className?: string }) => {
             </div>
           )}
 
-          {/* Right side - User actions (always visible) */}
+          {/* Right side - User actions (desktop) */}
           <div className="hidden md:block">
             <UserActionButtons user={user as IUser} />
           </div>
         </div>
       </div>
-
-      {/* Mobile search input for admin (shown only on mobile) */}
-      {isAdmin && (
-        <div className="md:hidden px-4 py-2 border-t invisible">
-          <SearchInput
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyPress={handleSearch}
-            inputClass="border-gray-300 focus:border-primary focus:ring-1 focus:ring-primary"
-          />
-        </div>
-      )}
     </header>
   );
 };

@@ -1,8 +1,7 @@
-import { authConfig } from "@/authConfig";
-import { HOME_ROUTE, SIGN_IN_ROUTE } from "@/constants/routes";
+import { getCachedServerSession } from "@/authConfig";
+import { HOME_ROUTE } from "@/constants/routes";
 import { USER_ROLE } from "@/constants/user";
 import { fetchMyProperties } from "@/services/properties.service";
-import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import React, { Suspense } from "react";
 import Landlord from "@/components/dashboard/Landlord";
@@ -24,7 +23,7 @@ type ISearchParams = Promise<{
 
 async function Page({ searchParams }: { searchParams: ISearchParams }) {
   const queries = await searchParams;
-  const session = ensureAuthenticatedSession(await getServerSession(authConfig));
+  const session = ensureAuthenticatedSession(await getCachedServerSession());
   const token = session.user?.token || session.accessToken || "";
   if (session.user.role === USER_ROLE.BUYER) {
     redirect(HOME_ROUTE);
@@ -89,7 +88,10 @@ async function Page({ searchParams }: { searchParams: ISearchParams }) {
     );
     return (
       <Suspense fallback={<Spinner fullScreen={false} size="md" message="Loading shop..." />}>
-        <AffiliateDashboard properties={shop?.data?.properties || []} />
+        <AffiliateDashboard
+          properties={shop?.data?.properties || []}
+          products={shop?.data?.products || []}
+        />
       </Suspense>
     );
   }

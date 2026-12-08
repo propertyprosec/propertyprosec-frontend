@@ -23,6 +23,10 @@ export const updateUserProfile = async ({
   }
 };
 
+export const requestChangeOtp = async (token: string) => {
+  return $requestWithToken.post("/users/request-change-otp", token, {});
+};
+
 export const deleteFile = async ({
   fileId,
   token,

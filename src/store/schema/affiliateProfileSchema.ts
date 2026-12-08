@@ -10,6 +10,12 @@ export const AffiliateProfileSchema = z
     aboutBusiness: z.string().optional(),
     businessAddress: z.string().optional(),
 
+    // Bank Account Details
+    bankName: z.string().optional(),
+    bankAccountNumber: z.string().optional(),
+    bankAccountName: z.string().optional(),
+    changeOtp: z.string().optional(),
+
     // Password update
     oldPassword: z
       .string()

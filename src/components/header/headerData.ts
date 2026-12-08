@@ -6,8 +6,12 @@ import {
   DASHBOARD_TAKE_LOAN_ROUTE,
   HOME_ROUTE,
   MY_LISTING_ROUTE,
+  MY_PRODUCTS_ROUTE,
   MY_PURCHASES_ROUTE,
   MY_INSPECTIONS_ROUTE,
+  ORDERS_ROUTE,
+  CO_INVEST_ROUTE,
+  PRODUCTS_ROUTE,
   PROPERTIES_ROUTE,
   SUBSCRIPTION_ROUTE,
 } from "@/constants/routes";
@@ -21,7 +25,7 @@ import MarketPlaceIcon from "../icons/MarketPlace";
 import ListingIcon from "../icons/Listing";
 import SubscriptionIcon from "../icons/Subscription";
 import LoanIcon from "../icons/Loan";
-import { DollarSign, Receipt } from "lucide-react";
+import { Building2, DollarSign, Package, ShieldCheck } from "lucide-react";
 import { IUserRole } from "@/interface/user";
 
 export interface MenuItemData {
@@ -38,6 +42,16 @@ export const headerMenu = [
     icon: HomeIcon,
   },
   {
+    name: "Properties",
+    url: PROPERTIES_ROUTE,
+    icon: MarketPlaceIcon,
+  },
+  {
+    name: "Products",
+    url: PRODUCTS_ROUTE,
+    icon: Package,
+  },
+  {
     name: "About",
     url: ABOUT_ROUTE,
     icon: InformationCircleIcon,
@@ -51,15 +65,31 @@ export const headerMenu = [
 
 export const DashboardHeaderData: MenuItemData[] = [
   {
-    name: "MarketPlace",
+    name: "Properties",
     url: PROPERTIES_ROUTE,
     icon: MarketPlaceIcon,
   },
   {
-    name: "My Listing",
+    name: "Products",
+    url: PRODUCTS_ROUTE,
+    icon: Package,
+  },
+  {
+    name: "My Properties",
     url: MY_LISTING_ROUTE,
     icon: ListingIcon,
     allowedRoles: [USER_ROLE.LANDLORD, USER_ROLE.DEVELOPER, USER_ROLE.LAWYER],
+  },
+  {
+    name: "My Products",
+    url: MY_PRODUCTS_ROUTE,
+    icon: Package,
+    allowedRoles: [
+      USER_ROLE.LANDLORD,
+      USER_ROLE.DEVELOPER,
+      USER_ROLE.LAWYER,
+      USER_ROLE.AFFILIATE,
+    ],
   },
   {
     name: "My Shop",
@@ -68,26 +98,21 @@ export const DashboardHeaderData: MenuItemData[] = [
     allowedRoles: [USER_ROLE.AFFILIATE],
   },
   {
-    name: "My Dashboard",
+    name: "Affiliate",
     url: DASHBOARD_AFFILIATE_ROUTE,
     icon: DollarSign,
     allowedRoles: [USER_ROLE.AFFILIATE],
   },
   {
-    name: "Subscription",
-    url: SUBSCRIPTION_ROUTE,
-    icon: SubscriptionIcon,
-    allowedRoles: [USER_ROLE.LANDLORD, USER_ROLE.DEVELOPER, USER_ROLE.LAWYER],
-  },
-  {
-    name: "My Loans",
+    name: "Loans",
     url: DASHBOARD_LOAN_ROUTE,
     icon: LoanIcon,
   },
   {
-    name: "Loan to Rent",
-    url: DASHBOARD_TAKE_LOAN_ROUTE,
-    icon: LoanIcon,
+    name: "Inspections",
+    url: MY_INSPECTIONS_ROUTE,
+    icon: ListingIcon,
+    allowedRoles: [USER_ROLE.BUYER],
   },
   {
     name: "My Purchases",
@@ -96,10 +121,14 @@ export const DashboardHeaderData: MenuItemData[] = [
     allowedRoles: [USER_ROLE.BUYER],
   },
   {
-    name: "My Inspections",
-    url: MY_INSPECTIONS_ROUTE,
-    icon: ListingIcon,
-    allowedRoles: [USER_ROLE.BUYER, USER_ROLE.LANDLORD, USER_ROLE.DEVELOPER, USER_ROLE.LAWYER],
+    name: "Escrow Orders",
+    url: ORDERS_ROUTE,
+    icon: ShieldCheck,
+  },
+  {
+    name: "Co-Invest",
+    url: CO_INVEST_ROUTE,
+    icon: Building2,
   },
 ];
 

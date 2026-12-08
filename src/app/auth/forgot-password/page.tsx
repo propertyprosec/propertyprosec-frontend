@@ -7,8 +7,8 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="flex justify-center min-h-screen">
-      <ForgotPasswordForm  />
+    <div className="w-full flex justify-center">
+      <ForgotPasswordForm />
     </div>
   );
 }

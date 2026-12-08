@@ -5,9 +5,6 @@ import { ensureAuthenticatedSession, withServerAuth } from "@/lib/serverAuthGuar
 import { fetchMyPurchasedProperties } from "@/services/user.service";
 import { getServerSession } from "next-auth";
 import { authConfig } from "@/authConfig";
-import { USER_ROLE } from "@/constants/user";
-import { redirect } from "next/navigation";
-import { SIGN_IN_ROUTE } from "@/constants/routes";
 import React from "react";
 
 const isNextRedirectError = (error: unknown) =>
@@ -29,11 +26,6 @@ interface IProps {
 export default async function MyPurchasesWrapper({ searchParams }: IProps) {
     const session = ensureAuthenticatedSession(await getServerSession(authConfig));
     const token = session.user?.token || session.accessToken || "";
-
-    if (session.user.role !== USER_ROLE.BUYER) {
-        redirect(SIGN_IN_ROUTE);
-    }
-
     const user = session.user;
 
     try {
@@ -63,14 +55,22 @@ export default async function MyPurchasesWrapper({ searchParams }: IProps) {
             return <ErrorDisplay message="Failed to fetch purchased properties" />;
         }
 
-        if (!purchases.data?.purchases?.length) {
-            return <EmptyState title="No purchased properties found" />;
-        }
-
         return (
             <MyPurchases
-                purchases={purchases.data.purchases}
-                meta={purchases.data.meta}
+                purchases={purchases.data?.purchases || []}
+                meta={
+                    purchases.data?.meta || {
+                        total: 0,
+                        perPage: 20,
+                        currentPage: 1,
+                        lastPage: 1,
+                        firstPage: 1,
+                        firstPageUrl: "",
+                        lastPageUrl: "",
+                        nextPageUrl: null,
+                        previousPageUrl: null,
+                    }
+                }
             />
         );
     } catch (error) {

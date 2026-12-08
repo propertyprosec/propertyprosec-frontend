@@ -148,3 +148,52 @@ export const appendFiles = (
     files.forEach((file) => formData.append(`${fieldName}[]`, file));
   }
 };
+
+export const getFileCaption = (
+  file?: { meta?: string | { caption?: string } | null } | null
+): string => {
+  if (!file?.meta) return "";
+  if (typeof file.meta === "string") {
+    try {
+      const parsed = JSON.parse(file.meta);
+      return typeof parsed?.caption === "string" ? parsed.caption.trim() : "";
+    } catch {
+      return "";
+    }
+  }
+  if (typeof file.meta === "object" && typeof file.meta.caption === "string") {
+    return file.meta.caption.trim();
+  }
+  return "";
+};
+
+export const appendCaptionsToFormData = (
+  formData: FormData,
+  filesToUpload: File[],
+  captions: Record<string, string>,
+  existingImages?: { id: string }[] | null
+) => {
+  const newFileCaptions: Record<string, string> = {};
+  filesToUpload.forEach((file) => {
+    const caption = captions[file.name]?.trim();
+    if (caption) {
+      newFileCaptions[file.name] = caption;
+    }
+  });
+  if (Object.keys(newFileCaptions).length > 0) {
+    formData.append("fileCaptions", JSON.stringify(newFileCaptions));
+  }
+
+  if (existingImages && existingImages.length > 0) {
+    const existingCaptions: Record<string, string> = {};
+    existingImages.forEach((img) => {
+      const key = `image-${img.id}`;
+      if (captions[key] !== undefined) {
+        existingCaptions[img.id] = captions[key].trim();
+      }
+    });
+    if (Object.keys(existingCaptions).length > 0) {
+      formData.append("existingFileCaptions", JSON.stringify(existingCaptions));
+    }
+  }
+};

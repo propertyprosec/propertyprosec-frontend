@@ -39,12 +39,21 @@ export const CONTACT_ROUTE = "/contact";
 export const PRIVACY_POLICY_ROUTE = "/privacy-policy";
 export const TERMS_ROUTE = "/terms-and-conditions";
 
+export const ADMIN_OVERVIEW_ROUTE = "/admin";
 export const ADMIN_PRODUCTS_ROUTE = "/admin/products";
 export const ADMIN_PROPERTIES_ROUTE = "/admin/properties";
+export const ADMIN_CATEGORIES_ROUTE = "/admin/categories";
 export const ADMIN_USERS_ROUTE = "/admin/users";
 export const ADMIN_LOANS_ROUTE = "/admin/loans";
 export const ADMIN_LOAN_DETAIL_ROUTE = "/admin/loans";
 export const ADMIN_FRONT_PAGE_ROUTE = "/admin/front-page";
+export const ADMIN_ORDERS_ROUTE = "/admin/orders";
+export const ADMIN_PAYOUTS_ROUTE = "/admin/payouts";
+export const ADMIN_CO_INVESTMENTS_ROUTE = "/admin/co-investments";
+export const ADMIN_SETTINGS_ROUTE = "/admin/settings";
+export const ADMIN_AUDIT_LOGS_ROUTE = "/admin/audit-logs";
+export const ORDERS_ROUTE = "/orders";
+export const CO_INVEST_ROUTE = "/co-invest";
 export const MY_PURCHASES_ROUTE = "/my-purchases";
 export const MY_INSPECTIONS_ROUTE = "/my-inspections";
 

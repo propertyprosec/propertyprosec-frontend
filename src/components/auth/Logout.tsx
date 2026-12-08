@@ -1,18 +1,18 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { showToaster } from "@/lib/general";
 import { signOut, useSession } from "next-auth/react";
 import { googleLogout } from "@react-oauth/google";
+import { LogOut, ArrowLeft } from "lucide-react";
 import CustomButton from "../buttons/CustomButton";
-import { $requestWithToken } from "@/api/general";
-import CustomModal from "../modal/CustomModal";
 import { logoutApi } from "@/services/auth.service";
 
 const Logout = () => {
+  const router = useRouter();
   const { data } = useSession();
   const [loading, setLoading] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const handleLogout = async () => {
     if (!data || !data?.accessToken) {
@@ -47,61 +47,51 @@ const Logout = () => {
     }
   };
 
-  const initiateLogout = () => {
-    setShowConfirmModal(true);
-  };
-
   return (
-    <div className="p-6">
-      <h2 className="mb-6 text-black font-medium text-2xl bg-white p-4 md:p-6 rounded-[0.625rem]">
-        Logout
-      </h2>
-      <div className="bg-white rounded-[0.625rem] min-h-[70vh]">
-        <p className="font-medium text-sm md:text-xl mb-10 p-4 md:p-6 text-greyBody">
-          For security purposes, clicking logout will end your current session
-          and require re-authentication for future access.
+    <div className="flex items-center justify-center min-h-[65vh] px-4 py-12">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm text-center">
+        <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-red-50 border border-red-100 text-red-600">
+          <LogOut className="h-5 w-5" />
+        </div>
+
+        <h1 className="text-xl font-bold text-gray-900 tracking-tight mb-2">
+          Sign out of your account?
+        </h1>
+
+        <p className="text-sm text-gray-500 leading-relaxed mb-6">
+          Clicking sign out will end your active session
+          {data?.user?.email ? (
+            <>
+              {" "}
+              for <span className="font-medium text-gray-800">{data.user.email}</span>
+            </>
+          ) : null}
+          . You will need to sign in again to access your dashboard.
         </p>
-        <div className="flex justify-center">
+
+        <div className="flex flex-col-reverse sm:flex-row items-center gap-3">
           <CustomButton
-            loading={loading}
-            onClick={initiateLogout}
-            className="md:w-[20%]"
+            type="button"
+            variant="outline"
+            onClick={() => router.back()}
+            disabled={loading}
+            className="w-full sm:w-1/2 flex items-center justify-center gap-2"
           >
-            {loading ? "Logging out..." : "Logout"}
+            <ArrowLeft className="w-4 h-4" />
+            Cancel
+          </CustomButton>
+          <CustomButton
+            type="button"
+            variant="destructive"
+            loading={loading}
+            loadingText="Signing out..."
+            onClick={handleLogout}
+            className="w-full sm:w-1/2"
+          >
+            Sign Out
           </CustomButton>
         </div>
       </div>
-
-      <CustomModal
-        isShown={showConfirmModal}
-        setIsShown={setShowConfirmModal}
-        contentClass="max-w-md"
-        title="Confirm Logout"
-      >
-        <div className="p-4">
-          <p className="text-greyBody mb-6">
-            Are you sure you want to logout? You will need to sign in again to
-            access your account.
-          </p>
-          <div className="flex justify-end gap-3">
-            <CustomButton
-              onClick={() => setShowConfirmModal(false)}
-              variant="outline"
-              disabled={loading}
-            >
-              Cancel
-            </CustomButton>
-            <CustomButton
-              loading={loading}
-              onClick={handleLogout}
-              variant="destructive"
-              loadingText="Logging out..."
-            >
-              Logout
-            </CustomButton>
-          </div>
-        </div>
-      </CustomModal>
     </div>
   );
 };

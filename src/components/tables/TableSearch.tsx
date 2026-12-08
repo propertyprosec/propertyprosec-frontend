@@ -1,17 +1,19 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useState } from "react";
 import SearchBar from "../misc/SearchBar";
 import { useDebounceCallback } from "usehooks-ts";
+import { cn } from "@/lib/utils";
 
 interface TableSearchProps {
-  title: string;
+  title?: string;
   placeholder?: string;
   searchParam?: string;
   className?: string;
   debounceTime?: number;
   onSearch?: (value: string) => void;
+  rightSlot?: React.ReactNode;
 }
 
 export default function TableSearch({
@@ -21,6 +23,7 @@ export default function TableSearch({
   className = "",
   debounceTime = 400,
   onSearch,
+  rightSlot,
 }: TableSearchProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -68,16 +71,24 @@ export default function TableSearch({
   };
 
   return (
-    <div className={className}>
-      <h1 className="text-lg font-medium mb-4">{title}</h1>
-      <SearchBar
-        placeholder={placeholder}
-        searchValue={searchValue}
-        onSearchChange={handleSearchChange}
-        onKeyPress={handleKeyPress}
-        onSearch={handleSearch}
-        wrapperClass="mb-6"
-      />
+    <div className={cn("mb-5", className)}>
+      {title && (
+        <h2 className="text-base font-semibold text-gray-900 mb-3">{title}</h2>
+      )}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <SearchBar
+          placeholder={placeholder}
+          searchValue={searchValue}
+          onSearchChange={handleSearchChange}
+          onKeyPress={handleKeyPress}
+          onSearch={handleSearch}
+          wrapperClass="flex-1"
+        />
+        {rightSlot && (
+          <div className="flex items-center gap-2.5 shrink-0">{rightSlot}</div>
+        )}
+      </div>
     </div>
   );
 }
+

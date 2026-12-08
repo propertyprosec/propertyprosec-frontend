@@ -25,6 +25,7 @@ import UploadWithImageDisplay from "../files/UploadWithImageDisplay";
 import Title from "../misc/Title";
 import { AffiliateProfileSchema } from "@/store/schema/affiliateProfileSchema";
 import UploadedDocDisplay from "../files/UploadedDocDisplay";
+import { BankAccountFields, ChangeOtpPrompt } from "./ChangeOtpSection";
 
 interface Props {
   token: string;
@@ -49,6 +50,7 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
+    watch,
     setValue,
   } = useForm<FormData>({
     resolver: zodResolver(AffiliateProfileSchema),
@@ -62,8 +64,16 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
       aboutBusiness: "",
       businessAddress: "",
       nin: "",
+      bankName: "",
+      bankAccountNumber: "",
+      bankAccountName: "",
+      changeOtp: "",
     },
   });
+
+  const watchedPhone = watch("phoneNumber");
+  const watchedBankName = watch("bankName");
+  const watchedBankAccountNumber = watch("bankAccountNumber");
 
   const mutation = useMutation({
     mutationFn: updateUserProfile,
@@ -97,6 +107,9 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
       setValue("phoneNumber", user.phoneNumber || "");
       setValue("businessAddress", user.businessAddress || "");
       setValue("nin", user.nin || "");
+      setValue("bankName", user.bankName || "");
+      setValue("bankAccountNumber", user.bankAccountNumber || "");
+      setValue("bankAccountName", user.bankAccountName || "");
     };
 
     setFormValues();
@@ -160,10 +173,17 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
   };
 
   return (
-    <div className="space-y-6">
-      <h1 className="font-medium text-xl text-black">Profile</h1>
+    <div className="space-y-6 max-w-5xl mx-auto">
+      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+          Account Settings
+        </h1>
+        <p className="text-sm text-gray-500 mt-1">
+          Manage your affiliate profile, business details, identification documents, and password.
+        </p>
+      </div>
 
-      <div className="p-10 w-full bg-white md:max-w-[1200px]">
+      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
           {/* Personal Info Section */}
           <section>
@@ -299,6 +319,19 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
             />
           </section>
 
+          {/* Bank Account Section */}
+          <BankAccountFields control={control} errors={errors} />
+
+          <ChangeOtpPrompt
+            user={user}
+            token={token}
+            control={control}
+            errors={errors}
+            watchedPhone={watchedPhone}
+            watchedBankName={watchedBankName}
+            watchedBankAccountNumber={watchedBankAccountNumber}
+          />
+
           {/* Password Section */}
           <section>
             <TitleWithHR title="Change Password" className="mb-6" />
@@ -307,10 +340,9 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
               name="oldPassword"
               control={control}
               render={({ field }) => (
-                <CustomInput
+                <PasswordInput
                   {...field}
                   label="Old Password"
-                  type="password"
                   placeholder="Enter old password"
                   wrapperClassName="mb-6"
                   errorMessage={errors.oldPassword?.message}

@@ -11,6 +11,7 @@ import { USER_ROLE } from "@/constants/user";
 import AdminEditUserForm from "../forms/AdminEditUserForm";
 import { deleteAccount } from "@/services/admin.service";
 import CustomModal from "../modal/CustomModal";
+import DeleteSummary from "../modal/DeleteSummary";
 import { showToaster } from "@/lib/general";
 import { Button } from "../ui/button";
 import { useRouter } from "next/navigation";
@@ -130,11 +131,17 @@ const ProfileWrapper = ({ user }: Props) => {
         contentClass="max-w-md"
         title={`Delete ${user.fullName}'s Account`}
       >
-        <div className="p-4">
-          <p className="text-greyBody mb-6">
-            Are you sure you want to permanently delete this account? This
-            action cannot be undone.
-          </p>
+        <div>
+          <div className="mb-6">
+            <DeleteSummary
+              itemName={user.fullName}
+              details={[user.email, user.role]}
+              consequences={[
+                "The account and its profile information will be permanently removed.",
+                "The user will no longer be able to sign in.",
+              ]}
+            />
+          </div>
           <div className="flex justify-end gap-3">
             <Button
               onClick={() => setShowDeleteModal(false)}

@@ -22,10 +22,16 @@ import {
   extractServerErrorMessage,
   showToaster,
 } from "@/lib/general";
+import { appendCaptionsToFormData, getFileCaption } from "@/lib/files";
 import { SelectedImagePreview } from "@/interface/image";
 import { ICategory } from "@/interface/category";
-import { IProduct } from "@/interface/product";
-import { ICountry } from "@/interface/location";
+import {
+  IProduct,
+  parseProductMeta,
+  PRODUCT_UNITS,
+  PRODUCT_WARRANTY_OPTIONS,
+} from "@/interface/product";
+import { ICity, ICountry } from "@/interface/location";
 import { createProduct, updateProduct } from "@/services/product.service";
 import { revalidateProductData } from "@/actions/product";
 
@@ -36,31 +42,58 @@ const PRODUCT_CONDITIONS = [
   { label: "Not Applicable", value: "not_applicable" },
 ];
 
-const ProductFormSchema = z.object({
-  // Basic Information
-  title: z.string().min(3, "Title must be at least 3 characters"),
-  description: z.string().min(10, "Description must be at least 10 characters"),
-  condition: z.enum(["new", "used", "refurbished", "not_applicable"]),
+const PRODUCT_CAPTION_SUGGESTIONS = [
+  "Front View",
+  "Side / Back View",
+  "Close-up / Detail",
+  "Packaging / Label",
+  "Specification Tag",
+];
 
-  // Product Details
-  brand: z.string().optional(),
-  model: z.string().optional(),
-  specifications: z.string().optional(),
-
-  // Pricing & Inventory
-  price: z.string().min(1, "Price is required"),
-  quantity: z.string().min(1, "Quantity is required"),
-  negotiable: z.boolean().default(false),
-
-  // Category Information
-  categoryId: z.string().min(1, "Category is required"),
-  subcategoryId: z.string().min(1, "Subcategory is required"),
-
-  // Location Information
-  stateId: z.string().min(1, "State is required"),
-  cityId: z.string().min(1, "City is required"),
-  address: z.string().optional(),
-});
+const ProductFormSchema = z
+  .object({
+    title: z.string().min(3, "Title must be at least 3 characters"),
+    description: z.string().min(10, "Description must be at least 10 characters"),
+    condition: z.enum(["new", "used", "refurbished", "not_applicable"]),
+    brand: z.string().optional(),
+    model: z.string().optional(),
+    specifications: z.string().optional(),
+    price: z.string().min(1, "Price is required"),
+    quantity: z.string().min(1, "Quantity is required"),
+    unit: z.string().default("piece"),
+    minOrderQuantity: z.string().optional(),
+    warranty: z.string().default("none"),
+    negotiable: z.boolean().default(false),
+    categoryId: z.string().min(1, "Category is required"),
+    subcategoryId: z.string().optional(),
+    stateId: z.string().min(1, "State is required"),
+    cityId: z.string().min(1, "City is required"),
+    address: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const qty = Number(data.quantity || 1);
+    const moq = data.minOrderQuantity ? Number(data.minOrderQuantity) : 1;
+    if (Number.isNaN(qty) || qty < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["quantity"],
+        message: "Available quantity must be at least 1",
+      });
+    }
+    if (data.minOrderQuantity && (Number.isNaN(moq) || moq < 1)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["minOrderQuantity"],
+        message: "Minimum order quantity must be at least 1",
+      });
+    } else if (data.minOrderQuantity && !Number.isNaN(qty) && moq > qty) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["minOrderQuantity"],
+        message: "Minimum order quantity cannot exceed available quantity",
+      });
+    }
+  });
 
 type ProductFormData = z.infer<typeof ProductFormSchema>;
 
@@ -76,12 +109,23 @@ const ProductForm = (props: Props) => {
   const router = useRouter();
 
   const [files, setFiles] = useState<File[] | undefined>([]);
+  const [newFiles, setNewFiles] = useState<File[] | undefined>([]);
+  const [selectedStateId, setSelectedStateId] = useState<string>("");
+  const [cities, setCities] = useState<ICity[]>([]);
   const [selectedPhoto, setSelectedPhoto] =
     useState<SelectedImagePreview | null>(null);
   const [existingImages, setExistingImages] = useState<IExistingImage[] | null>(
     null
   );
-  const [removedImages, setRemovedImages] = useState<string[]>([]);
+  const [removedExistingImages, setRemovedExistingImages] = useState<string[]>(
+    []
+  );
+  const [captions, setCaptions] = useState<Record<string, string>>({});
+
+  const isVideoUploadAllowed = React.useMemo(() => {
+    const user = sessionData?.user as any;
+    return user?.subscriptionStatus === "active" || user?.role === "admin";
+  }, [sessionData?.user]);
 
   const {
     control,
@@ -90,6 +134,7 @@ const ProductForm = (props: Props) => {
     formState: { errors, isSubmitting },
     reset,
     setValue,
+    getValues,
   } = useForm<ProductFormData>({
     resolver: zodResolver(ProductFormSchema),
     defaultValues: {
@@ -101,6 +146,9 @@ const ProductForm = (props: Props) => {
       specifications: "",
       price: "",
       quantity: "1",
+      unit: "piece",
+      minOrderQuantity: "1",
+      warranty: "none",
       negotiable: false,
       categoryId: "",
       subcategoryId: "",
@@ -117,13 +165,14 @@ const ProductForm = (props: Props) => {
     );
 
     const productId = props.mode === "edit" ? props.product?.id : data?.id;
-    if (productId) {
-      revalidateProductData(productId).catch((error) => {
-        console.error("Failed to revalidate product tags:", error);
-      });
-    }
+    revalidateProductData({ productId }).catch((error) => {
+      console.error("Failed to revalidate product tags:", error);
+    });
+
     if (productId) {
       router.push(`/products/${productId}`);
+    } else {
+      router.push("/products/me");
     }
   };
 
@@ -153,35 +202,79 @@ const ProductForm = (props: Props) => {
       return;
     }
 
-    if (!files?.length && !existingImages?.length) {
+    const totalMediaCount =
+      props.mode === "edit"
+        ? (existingImages?.length || 0) + (newFiles?.length || 0)
+        : files?.length || 0;
+
+    if (totalMediaCount < 2) {
       showToaster(
-        "Please add at least one image of the product",
+        "Please upload at least 2 images or videos of the product",
         "destructive"
       );
       return;
     }
 
     const formData = new FormData();
+    const currentCategory = props.categories?.find(
+      (cat) => cat.id === payload.categoryId
+    );
+    const serviceCategory =
+      currentCategory?.name?.toLowerCase() === "services";
 
-    Object.entries(payload).forEach(([key, value]) => {
-      if (key === "price") {
-        const price = String(extractNumFromString(value as string));
-        formData.append("price", price);
-      } else {
-        formData.append(key, String(value));
-      }
-    });
+    formData.append("title", payload.title);
+    formData.append("description", payload.description);
+    formData.append(
+      "condition",
+      serviceCategory ? "not_applicable" : payload.condition
+    );
+    if (!serviceCategory && payload.brand) {
+      formData.append("brand", payload.brand);
+    }
+    if (!serviceCategory && payload.model) {
+      formData.append("model", payload.model);
+    }
+    if (payload.specifications) {
+      formData.append("specifications", payload.specifications);
+    }
+    formData.append("price", String(extractNumFromString(String(payload.price))));
+    formData.append("quantity", serviceCategory ? "1" : String(payload.quantity));
+    formData.append("negotiable", String(Boolean(payload.negotiable)));
+    formData.append("categoryId", payload.categoryId);
+    if (payload.subcategoryId) {
+      formData.append("subcategoryId", payload.subcategoryId);
+    }
+    formData.append("stateId", payload.stateId);
+    formData.append("cityId", payload.cityId);
+    if (payload.address) {
+      formData.append("address", payload.address);
+    }
 
-    if (files) {
-      files.forEach((file) => {
-        formData.append("files[]", file);
+    const parsedMoq = serviceCategory
+      ? 1
+      : Math.max(1, parseInt(payload.minOrderQuantity || "1", 10) || 1);
+
+    formData.append(
+      "meta",
+      JSON.stringify({
+        unit: serviceCategory ? "service" : payload.unit || "piece",
+        minOrderQuantity: parsedMoq,
+        warranty: serviceCategory ? "none" : payload.warranty || "none",
+      })
+    );
+
+    if (props.mode === "edit" && removedExistingImages.length > 0) {
+      removedExistingImages.forEach((imageId) => {
+        formData.append("removedImages[]", imageId);
       });
     }
 
-    // Append removed images if in edit mode
-    if (props.mode === "edit" && removedImages.length > 0) {
-      formData.append("removedImages", JSON.stringify(removedImages));
-    }
+    const filesToUpload = props.mode === "edit" ? newFiles || [] : files || [];
+    filesToUpload.forEach((file) => {
+      formData.append("files[]", file);
+    });
+
+    appendCaptionsToFormData(formData, filesToUpload, captions, existingImages);
 
     try {
       if (props.mode === "edit" && props.product?.id) {
@@ -199,43 +292,46 @@ const ProductForm = (props: Props) => {
 
       reset();
       setFiles([]);
+      setNewFiles([]);
       setSelectedPhoto(null);
       setExistingImages(null);
-      setRemovedImages([]);
+      setRemovedExistingImages([]);
+      setCaptions({});
     } catch (error) {
       console.error("Product submission error:", error);
       throw error;
     }
   };
 
-  const selectCategory = (): ISelectOption[] => {
-    const category = props.categories.find(
-      (cat) => cat.id === watch("categoryId")
+  const watchedCategoryId = watch("categoryId");
+
+  const isServiceCategory = React.useMemo(() => {
+    const category = props.categories?.find(
+      (cat) => cat.id === watchedCategoryId
     );
-    if (!category) return [];
+    return category?.name?.toLowerCase() === "services";
+  }, [props.categories, watchedCategoryId]);
+
+  const subcategoryOptions = React.useMemo((): ISelectOption[] => {
+    const category = props.categories?.find(
+      (cat) => cat.id === watchedCategoryId
+    );
+    if (!category || !Array.isArray(category.subcategories)) return [];
     return category.subcategories.map((subcat) => ({
       label: subcat.name,
       value: String(subcat.id),
     }));
-  };
+  }, [props.categories, watchedCategoryId]);
 
-  const selectedState = (): ISelectOption[] => {
-    const state = props.country.states.find(
-      (state) => String(state.id) === watch("stateId")
+  useEffect(() => {
+    if (!selectedStateId) return;
+    const stateData = props.country?.states?.find(
+      (state) => String(state.id) === selectedStateId
     );
-    if (!state) return [];
-    return state.cities.map((city) => ({
-      label: city.name,
-      value: String(city.id),
-    }));
-  };
-
-  const handleImageRemove = (imageId: string) => {
-    if (existingImages) {
-      setExistingImages(existingImages.filter((img) => img.id !== imageId));
-      setRemovedImages([...removedImages, imageId]);
+    if (stateData) {
+      setCities(stateData.cities || []);
     }
-  };
+  }, [selectedStateId, props.country?.states]);
 
   useEffect(() => {
     if (props.mode === "edit" && props.product) {
@@ -246,70 +342,206 @@ const ProductForm = (props: Props) => {
           itemId: img.productId,
         }));
         setExistingImages(imageUrls);
+        setFiles([]);
+        setNewFiles([]);
+
+        const initialCaptions: Record<string, string> = {};
+        props.product.files.forEach((img) => {
+          initialCaptions[`image-${img.id}`] = getFileCaption(img);
+        });
+        setCaptions(initialCaptions);
+
+        const defaultUrl =
+          props.product.defaultImageUrl || props.product.files[0]?.fileUrl;
+        const defaultFile = props.product.files.find(
+          (f) => f.fileUrl === defaultUrl
+        );
+        if (defaultFile) {
+          const key = `image-${defaultFile.id}`;
+          const dummyFile = new File([], key, {
+            type: defaultFile.fileType || "image/jpeg",
+          });
+          setSelectedPhoto({
+            image: {
+              url: defaultFile.fileUrl,
+              name: key,
+              file: dummyFile,
+            },
+            fileName: key,
+          });
+        }
       }
 
+      const stateId = String(props.product.stateId || "");
+      setSelectedStateId(stateId);
+      const stateData = props.country?.states?.find(
+        (state) => String(state.id) === stateId
+      );
+      if (stateData) {
+        setCities(stateData.cities || []);
+      }
+
+      const meta = parseProductMeta(props.product.meta);
+
       reset({
-        title: props.product.title,
-        description: props.product.description,
-        condition: props.product.condition,
+        title: props.product.title || "",
+        description: props.product.description || "",
+        condition: props.product.condition || "new",
         brand: props.product.brand || "",
         model: props.product.model || "",
         specifications: props.product.specifications || "",
-        price: String(props.product.price),
-        quantity: String(props.product.quantity),
-        negotiable: props.product.negotiable,
-        categoryId: props.product.categoryId,
-        subcategoryId: props.product.subCategoryId,
-        stateId: props.product.stateId,
-        cityId: props.product.cityId,
-        address: props.product.address,
+        price: String(props.product.price || ""),
+        quantity: String(props.product.quantity ?? 1),
+        unit: meta.unit || "piece",
+        minOrderQuantity: meta.minOrderQuantity
+          ? String(meta.minOrderQuantity)
+          : "1",
+        warranty: meta.warranty || "none",
+        negotiable: !!props.product.negotiable,
+        categoryId: props.product.categoryId || "",
+        subcategoryId:
+          props.product.subcategoryId || props.product.subCategoryId || "",
+        stateId,
+        cityId: String(props.product.cityId || ""),
+        address: props.product.address || "",
       });
     }
-  }, [props.product, props.mode, reset]);
+  }, [props.product, props.mode, props.country?.states, reset]);
+
+  if (props.mode === "edit" && props.product?.availability === "sold") {
+    return (
+      <div className="p-10 w-full bg-white rounded-[0.625rem] border-[0.6px] border-grey100">
+        <div className="text-center py-10">
+          <h2 className="text-2xl font-bold text-gray-900 mb-4">
+            Product Cannot Be Edited
+          </h2>
+          <p className="text-gray-600">
+            This product is marked as sold. Mark it as available first if you
+            wish to edit its details.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="p-6 md:p-10 w-full bg-white md:max-w-[1200px] mx-auto">
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-        {/* Basic Information Section */}
-        <section>
-          <TitleWithHR title="Basic Information" />
-          <div className="mt-6 space-y-6">
+    <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm md:max-w-[1000px] mx-auto">
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <TitleWithHR title="Product Details" className="mb-0" />
+
+        <Controller
+          name="title"
+          control={control}
+          render={({ field }) => (
+            <CustomInput
+              {...field}
+              label="Product Title"
+              name={field.name}
+              type="text"
+              placeholder="e.g. 50kg Dangote Cement, 5KVA Inverter, Executive Office Desk"
+              wrapperClassName="mb-6"
+              errorMessage={errors.title?.message}
+            />
+          )}
+        />
+
+        <article className="md:flex gap-6">
+          <Controller
+            name="categoryId"
+            control={control}
+            render={({ field }) => (
+              <SelectInput
+                inputProps={{ ...field }}
+                name={field.name}
+                formLabel="Category"
+                placeholder="Select product category"
+                value={field.value || ""}
+                options={
+                  props.categories?.map((c) => ({
+                    label: c.name,
+                    value: c.id,
+                  })) || []
+                }
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  setValue("subcategoryId", "");
+                  const selected = props.categories?.find(
+                    (c) => c.id === value
+                  );
+                  if (selected?.name?.toLowerCase() === "services") {
+                    setValue("condition", "not_applicable");
+                    setValue("quantity", "1");
+                    setValue("minOrderQuantity", "1");
+                    setValue("unit", "service");
+                    setValue("brand", "");
+                    setValue("model", "");
+                    setValue("warranty", "none");
+                  } else {
+                    if (getValues("unit") === "service") {
+                      setValue("unit", "piece");
+                    }
+                    if (getValues("condition") === "not_applicable") {
+                      setValue("condition", "new");
+                    }
+                  }
+                }}
+                wrapperClassName="mb-6 w-full"
+                errorMessage={errors.categoryId?.message}
+              />
+            )}
+          />
+
+          <Controller
+            name="subcategoryId"
+            control={control}
+            render={({ field }) => (
+              <SelectInput
+                inputProps={{ ...field }}
+                name={field.name}
+                formLabel="Subcategory (Optional)"
+                placeholder={
+                  subcategoryOptions.length
+                    ? "Select subcategory"
+                    : "No subcategories available"
+                }
+                value={field.value || ""}
+                disabled={!watchedCategoryId || subcategoryOptions.length === 0}
+                options={subcategoryOptions}
+                onValueChange={field.onChange}
+                wrapperClassName="mb-6 w-full"
+                errorMessage={errors.subcategoryId?.message}
+              />
+            )}
+          />
+        </article>
+
+        {isServiceCategory ? (
+          <div className="mb-6 p-3 bg-blue-50 border border-blue-200 rounded-md">
+            <p className="text-sm text-blue-800">
+              Service Listing: Condition, Brand, Model, Stock Quantity, and
+              Warranty fields are automatically hidden for services.
+            </p>
+          </div>
+        ) : (
+          <article className="md:flex gap-6">
             <Controller
-              name="title"
+              name="condition"
               control={control}
               render={({ field }) => (
-                <CustomInput
-                  {...field}
-                  label="Product Title*"
-                  placeholder="Enter product title"
-                  errorMessage={errors.title?.message}
+                <SelectInput
+                  inputProps={{ ...field }}
+                  name={field.name}
+                  formLabel="Condition"
+                  placeholder="Select condition"
+                  value={field.value || "new"}
+                  options={PRODUCT_CONDITIONS}
+                  onValueChange={field.onChange}
+                  wrapperClassName="mb-6 md:w-1/3"
+                  errorMessage={errors.condition?.message}
                 />
               )}
             />
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Controller
-                name="condition"
-                control={control}
-                render={({ field }) => (
-                  <SelectInput
-                    {...field}
-                    formLabel="Condition*"
-                    placeholder="Select condition"
-                    options={PRODUCT_CONDITIONS}
-                    onValueChange={field.onChange}
-                    errorMessage={errors.condition?.message}
-                  />
-                )}
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Product Details Section */}
-        <section>
-          <TitleWithHR title="Product Details" />
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
             <Controller
               name="brand"
               control={control}
@@ -317,7 +549,10 @@ const ProductForm = (props: Props) => {
                 <CustomInput
                   {...field}
                   label="Brand (Optional)"
-                  placeholder="e.g., Samsung, Apple"
+                  name={field.name}
+                  type="text"
+                  placeholder="e.g. Samsung, Dangote, LG"
+                  wrapperClassName="mb-6 md:w-1/3"
                   errorMessage={errors.brand?.message}
                 />
               )}
@@ -330,77 +565,76 @@ const ProductForm = (props: Props) => {
                 <CustomInput
                   {...field}
                   label="Model (Optional)"
-                  placeholder="e.g., iPhone 15, Galaxy S23"
+                  name={field.name}
+                  type="text"
+                  placeholder="e.g. Model number or series"
+                  wrapperClassName="mb-6 md:w-1/3"
                   errorMessage={errors.model?.message}
                 />
               )}
             />
+          </article>
+        )}
+
+        <TitleWithHR title="Pricing & Inventory" className="mb-6" />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 items-start">
+          <Controller
+            name="price"
+            control={control}
+            render={({ field }) => (
+              <NumericFormat
+                {...field}
+                label={isServiceCategory ? "Service Rate" : "Unit Price"}
+                prefix="₦"
+                name={field.name}
+                placeholder="e.g. 150,000"
+                wrapperClassName="w-full"
+                errorMessage={errors.price?.message}
+                thousandSeparator={true}
+                customInput={CustomInput}
+              />
+            )}
+          />
+
+          <Controller
+            name="unit"
+            control={control}
+            render={({ field }) => (
+              <SelectInput
+                inputProps={{ ...field }}
+                name={field.name}
+                formLabel="Unit of Measurement"
+                placeholder="Select unit"
+                value={field.value || "piece"}
+                options={PRODUCT_UNITS}
+                onValueChange={field.onChange}
+                wrapperClassName="w-full"
+                errorMessage={errors.unit?.message}
+              />
+            )}
+          />
+
+          <div className="flex items-center space-x-2 md:pt-8">
+            <Controller
+              name="negotiable"
+              control={control}
+              render={({ field }) => (
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  id="negotiable"
+                />
+              )}
+            />
+            <Label htmlFor="negotiable" className="cursor-pointer">
+              Price is negotiable
+            </Label>
           </div>
-        </section>
+        </div>
 
-        {/* Category Information */}
-        <section>
-          <TitleWithHR title="Category" />
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Controller
-              name="categoryId"
-              control={control}
-              render={({ field }) => (
-                <SelectInput
-                  {...field}
-                  placeholder="Select category*"
-                  formLabel="Main Category*"
-                  options={props.categories?.map((c) => ({
-                    label: c.name,
-                    value: c.id,
-                  }))}
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    setValue("subcategoryId", "");
-                  }}
-                  errorMessage={errors.categoryId?.message}
-                />
-              )}
-            />
-
-            <Controller
-              name="subcategoryId"
-              control={control}
-              render={({ field }) => (
-                <SelectInput
-                  {...field}
-                  placeholder="Select subcategory*"
-                  formLabel="Subcategory*"
-                  disabled={!watch("categoryId")}
-                  options={selectCategory()}
-                  onValueChange={field.onChange}
-                  errorMessage={errors.subcategoryId?.message}
-                />
-              )}
-            />
-          </div>
-        </section>
-
-        {/* Pricing & Inventory */}
-        <section>
-          <TitleWithHR title="Pricing & Inventory" />
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Controller
-              name="price"
-              control={control}
-              render={({ field }) => (
-                <NumericFormat
-                  {...field}
-                  label="Price*"
-                  prefix={"₦"}
-                  thousandSeparator
-                  customInput={CustomInput}
-                  placeholder="Enter price"
-                  errorMessage={errors.price?.message}
-                />
-              )}
-            />
-
+        {!isServiceCategory && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             <Controller
               name="quantity"
               control={control}
@@ -409,152 +643,203 @@ const ProductForm = (props: Props) => {
                   {...field}
                   type="number"
                   min="1"
-                  label="Quantity*"
-                  placeholder="Enter quantity"
+                  label="Available Quantity"
+                  name={field.name}
+                  placeholder="Enter available quantity"
                   errorMessage={errors.quantity?.message}
                 />
               )}
             />
 
-            <div className="flex items-center space-x-2 pt-2">
-              <Controller
-                name="negotiable"
-                control={control}
-                render={({ field }) => (
-                  <Switch
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                    id="negotiable"
-                  />
-                )}
-              />
-              <Label htmlFor="negotiable">Price is negotiable</Label>
-            </div>
-          </div>
-        </section>
-
-        {/* Location Information */}
-        <section>
-          <TitleWithHR title="Location" />
-          <div className="mt-6 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Controller
-                name="stateId"
-                control={control}
-                render={({ field }) => (
-                  <SelectInput
-                    {...field}
-                    formLabel="State*"
-                    options={props.country?.states?.map((state) => ({
-                      label: state.name,
-                      value: String(state.id),
-                    }))}
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                      setValue("cityId", "");
-                    }}
-                    placeholder="Select state"
-                    errorMessage={errors.stateId?.message}
-                  />
-                )}
-              />
-
-              <Controller
-                name="cityId"
-                control={control}
-                render={({ field }) => (
-                  <SelectInput
-                    {...field}
-                    formLabel="City*"
-                    options={selectedState()}
-                    disabled={!watch("stateId")}
-                    placeholder="Select city"
-                    onValueChange={field.onChange}
-                    errorMessage={errors.cityId?.message}
-                  />
-                )}
-              />
-            </div>
-
             <Controller
-              name="address"
+              name="minOrderQuantity"
               control={control}
               render={({ field }) => (
                 <CustomInput
                   {...field}
-                  label="Full Address (Optional)"
-                  placeholder="e.g., 123 Main Street, Apartment 4B"
-                  errorMessage={errors.address?.message}
+                  type="number"
+                  min="1"
+                  label="Minimum Order Quantity"
+                  name={field.name}
+                  placeholder="e.g. 1"
+                  errorMessage={errors.minOrderQuantity?.message}
                 />
               )}
             />
-          </div>
-        </section>
 
-        {/* Description */}
-        <section>
-          <TitleWithHR title="Description" />
-          <div className="mt-6">
             <Controller
-              name="description"
+              name="warranty"
               control={control}
               render={({ field }) => (
-                <TextArea
-                  {...field}
-                  label="Detailed Description*"
-                  rows={6}
-                  placeholder="Describe your product in detail..."
-                  errorMessage={errors.description?.message}
+                <SelectInput
+                  inputProps={{ ...field }}
+                  name={field.name}
+                  formLabel="Warranty"
+                  placeholder="Select warranty"
+                  value={field.value || "none"}
+                  options={PRODUCT_WARRANTY_OPTIONS}
+                  onValueChange={field.onChange}
+                  errorMessage={errors.warranty?.message}
                 />
               )}
             />
           </div>
-        </section>
+        )}
 
-        {/* Specifications */}
-        <section>
-          <TitleWithHR title="Specifications" />
-          <div className="mt-6">
-            <Controller
-              name="specifications"
-              control={control}
-              render={({ field }) => (
-                <TextArea
-                  {...field}
-                  label="Technical Specifications (Optional)"
-                  rows={4}
-                  placeholder="List key specifications (e.g., RAM, Storage, Color)..."
-                  errorMessage={errors.specifications?.message}
-                />
-              )}
+        <TitleWithHR title="Product Location" className="mb-6" />
+
+        <article className="md:flex gap-6">
+          <Controller
+            name="stateId"
+            control={control}
+            render={({ field }) => (
+              <SelectInput
+                inputProps={{ ...field }}
+                formLabel="State"
+                value={field.value || ""}
+                options={
+                  props.country?.states?.map((state) => ({
+                    label: state.name,
+                    value: String(state.id),
+                  })) || []
+                }
+                onValueChange={(value) => {
+                  field.onChange(value);
+                  setSelectedStateId(value);
+                  setValue("cityId", "");
+                }}
+                name={field.name}
+                placeholder="Select state"
+                wrapperClassName="mb-6 md:w-1/2"
+                errorMessage={errors.stateId?.message}
+              />
+            )}
+          />
+
+          <Controller
+            name="cityId"
+            control={control}
+            render={({ field }) => (
+              <SelectInput
+                inputProps={{ ...field }}
+                formLabel="City"
+                name={field.name}
+                value={field.value || ""}
+                options={
+                  cities?.map((city) => ({
+                    label: city.name,
+                    value: String(city.id),
+                  })) || []
+                }
+                disabled={!cities?.length}
+                placeholder="Select city"
+                wrapperClassName="mb-6 md:w-1/2"
+                onValueChange={field.onChange}
+                errorMessage={errors.cityId?.message}
+              />
+            )}
+          />
+        </article>
+
+        <Controller
+          name="address"
+          control={control}
+          render={({ field }) => (
+            <CustomInput
+              {...field}
+              label="Address / Area (Optional)"
+              name={field.name}
+              type="text"
+              placeholder="e.g. Plot 14, Lekki Phase 1"
+              wrapperClassName="mb-6"
+              errorMessage={errors.address?.message}
             />
-          </div>
-        </section>
+          )}
+        />
 
-        {/* Media Section */}
-        <section>
-          <TitleWithHR title="Product Images" />
-          <div className="mt-6 space-y-4">
-            <p className="text-sm text-gray-600">
-              Add at least one photo of your product (max 10 images). First
-              image will be used as the main display image.
-            </p>
-            <NewImagePreview
-              existingImages={existingImages}
-              format="multiple"
-              name="files"
-              files={files}
-              setFiles={setFiles}
-              selectedPhoto={selectedPhoto as SelectedImagePreview}
-              setSelectedPhoto={setSelectedPhoto}
-              fileType="both"
-              maxFileNumber={10}
+        <TitleWithHR title="Description & Specifications" className="mb-6" />
+
+        <Controller
+          name="description"
+          control={control}
+          render={({ field }) => (
+            <TextArea
+              {...field}
+              label="Description"
+              name={field.name}
+              rows={5}
+              placeholder="Provide a clear description of the product, its condition, and delivery/pickup details"
+              wrapperClassName="mb-6"
+              errorMessage={errors.description?.message}
             />
-          </div>
-        </section>
+          )}
+        />
 
-        {/* Form Actions */}
-        <section className="flex flex-col-reverse md:flex-row md:justify-end gap-4 pt-6">
+        <Controller
+          name="specifications"
+          control={control}
+          render={({ field }) => (
+            <TextArea
+              {...field}
+              label="Technical Specifications (Optional)"
+              name={field.name}
+              rows={4}
+              placeholder="List dimensions, capacity, warranty, or other specifications"
+              wrapperClassName="mb-6"
+              errorMessage={errors.specifications?.message}
+            />
+          )}
+        />
+
+        <TitleWithHR title="Product Media" className="mb-6" />
+
+        <article className="mb-6">
+          <span className="mb-2 font-medium text-grey6 text-sm block">
+            Add at least 2 photos or videos of your product here (max 10 files).
+          </span>
+          <span className="mb-6 font-medium text-grey6 text-sm block">
+            Supported formats: PNG, JPG, JPEG, WEBP, GIF for images and MP4,
+            WEBP, MOV for videos (videos available to subscribed users).
+          </span>
+          <NewImagePreview
+            existingImages={existingImages}
+            format="multiple"
+            name="files"
+            files={props.mode === "edit" ? newFiles : files}
+            setFiles={props.mode === "edit" ? setNewFiles : setFiles}
+            selectedPhoto={selectedPhoto as SelectedImagePreview}
+            setSelectedPhoto={setSelectedPhoto}
+            fileType="both"
+            isVideoUploadAllowed={isVideoUploadAllowed}
+            maxFileNumber={10}
+            captions={captions}
+            onCaptionChange={(key, value) =>
+              setCaptions((prev) => ({ ...prev, [key]: value }))
+            }
+            captionPlaceholder="e.g. Front view, Packaging, Close-up"
+            captionSuggestions={PRODUCT_CAPTION_SUGGESTIONS}
+            onRemoveNewFile={(removedName) => {
+              setCaptions((prev) => {
+                const next = { ...prev };
+                delete next[removedName];
+                return next;
+              });
+            }}
+            onRemoveExistingImage={(imageId) => {
+              setRemovedExistingImages((prev) => [...prev, imageId]);
+              setExistingImages((prev) =>
+                prev ? prev.filter((img) => img.id !== imageId) : null
+              );
+              setCaptions((prev) => {
+                const next = { ...prev };
+                delete next[`image-${imageId}`];
+                return next;
+              });
+            }}
+          />
+        </article>
+
+        <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end gap-3">
           <CustomButton
             variant="tertiary"
             type="button"
@@ -562,10 +847,18 @@ const ProductForm = (props: Props) => {
           >
             Cancel
           </CustomButton>
-          <CustomButton type="submit" loading={isSubmitting}>
-            {props.mode === "edit" ? "Update Product" : "Publish Product"}
+          <CustomButton
+            className="mb-2 md:mb-0"
+            type="submit"
+            loading={
+              isSubmitting ||
+              createMutation.isPending ||
+              updateMutation.isPending
+            }
+          >
+            {props.mode === "edit" ? "Update Product" : "Post Product"}
           </CustomButton>
-        </section>
+        </article>
       </form>
     </div>
   );

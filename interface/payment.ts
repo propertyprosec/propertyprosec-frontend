@@ -6,6 +6,12 @@ export type Status = "ACTIVE" | "INACTIVE" | "PENDING" | "CANCELLED";
 export type IPaymentMethod = "paystack" | "transfer";
 
 export type PlanName =
+  | "FREE"
+  | "GOLD"
+  | "SILVER"
+  | "BRONZE"
+  | "PLATINUM"
+  | "UNLIMITED"
   | "Free"
   | "Premium"
   | "VIP"
@@ -39,8 +45,16 @@ export interface Plan {
   features: string[];
   price: number;
   currency: string;
-  name: PlanName;
+  name: PlanName | string;
+  description?: string | null;
   duration: number;
+  order?: number;
+  postLimit?: number | null;
+  rankPriority?: number;
+  frontPageEligible?: boolean;
+  allowVideo?: boolean;
+  isPopular?: boolean;
+  isActive?: boolean;
   meta: null | Record<string, any>;
   // subscriptionId: string;
   // status: Status;
@@ -157,6 +171,8 @@ export type TransactionType =
   | "wallet:debit"
   | "inspection"
   | "property_purchase"
+  | "product_purchase"
+  | "co_investment"
   | "loan_repayment";
 
 type PaymentChannels =

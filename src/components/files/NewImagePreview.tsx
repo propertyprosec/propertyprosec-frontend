@@ -5,6 +5,7 @@ import UploadWithImageDisplay, {
 } from "./UploadWithImageDisplay";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
+import CustomInput from "../inputs/CustomInput";
 
 export interface IExistingImage {
   id: string;
@@ -33,6 +34,11 @@ interface Props {
   existingImages: IExistingImage[] | null;
   isVideoUploadAllowed?: boolean;
   onRemoveExistingImage?: (imageId: string) => void;
+  onRemoveNewFile?: (fileName: string) => void;
+  captions?: Record<string, string>;
+  onCaptionChange?: (key: string, caption: string) => void;
+  captionPlaceholder?: string;
+  captionSuggestions?: string[];
 }
 
 const NewImagePreview = (props: Props) => {
@@ -41,13 +47,14 @@ const NewImagePreview = (props: Props) => {
   >();
 
   React.useEffect(() => {
-    if (!props.selectedPhoto) return;
-    setSelected(props.selectedPhoto);
+    setSelected(props.selectedPhoto ?? undefined);
   }, [props.selectedPhoto]);
 
   const fileType = selected?.image?.file?.type ?? "";
   const isImage = fileType.startsWith("image");
   const isVideo = fileType.startsWith("video");
+  const selectedKey = selected?.fileName || selected?.image?.name || "";
+  const currentCaption = selectedKey ? props.captions?.[selectedKey] ?? "" : "";
 
   const previewWrapperClasses = cn(
     "relative mx-auto w-full overflow-hidden rounded-lg bg-neutral-100 sm:mx-0",
@@ -72,19 +79,19 @@ const NewImagePreview = (props: Props) => {
       `)}
     >
       {selected && (
-        <div>
+        <div className="space-y-3 sm:basis-[50%]">
           {isImage ? (
-            <div className={cn("sm:basis-[50%]", previewWrapperClasses)}>
+            <div className={previewWrapperClasses}>
               <Image
                 src={selected.image.url}
-                alt={selected.fileName}
+                alt={currentCaption || selected.fileName}
                 fill
                 sizes="(min-width: 1280px) 480px, (min-width: 1024px) 420px, (min-width: 768px) 360px, (min-width: 640px) 320px, 240px"
                 className="object-contain"
               />
             </div>
           ) : isVideo ? (
-            <div className={cn("sm:basis-[50%]", previewWrapperClasses)}>
+            <div className={previewWrapperClasses}>
               <video
                 controls
                 src={selected.image.url}
@@ -94,6 +101,51 @@ const NewImagePreview = (props: Props) => {
               </video>
             </div>
           ) : null}
+
+          {props.onCaptionChange && selectedKey && (
+            <div className="max-w-[480px] space-y-2 rounded-xl border border-gray-200 bg-gray-50/80 p-3">
+              <CustomInput
+                label={`Image Caption${
+                  !selectedKey.startsWith("image-")
+                    ? ` (${selectedKey})`
+                    : ""
+                }`}
+                type="text"
+                maxLength={120}
+                value={currentCaption}
+                onChange={(e) =>
+                  props.onCaptionChange?.(selectedKey, e.target.value)
+                }
+                placeholder={
+                  props.captionPlaceholder ||
+                  "Add a caption for the selected photo (optional)"
+                }
+              />
+
+              {props.captionSuggestions &&
+                props.captionSuggestions.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {props.captionSuggestions.map((suggestion) => (
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() =>
+                          props.onCaptionChange?.(selectedKey, suggestion)
+                        }
+                        className={cn(
+                          "px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors",
+                          currentCaption === suggestion
+                            ? "bg-primary text-white border-primary"
+                            : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"
+                        )}
+                      >
+                        {suggestion}
+                      </button>
+                    ))}
+                  </div>
+                )}
+            </div>
+          )}
         </div>
       )}
       <div className="sm:basis-[50%] w-full">
@@ -109,6 +161,8 @@ const NewImagePreview = (props: Props) => {
           existingImages={props.existingImages}
           isVideoUploadAllowed={props.isVideoUploadAllowed}
           onRemoveExistingImage={props.onRemoveExistingImage}
+          onRemoveNewFile={props.onRemoveNewFile}
+          captions={props.captions}
         />
       </div>
     </div>

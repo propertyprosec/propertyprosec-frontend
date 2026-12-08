@@ -1,17 +1,44 @@
 import AdminProducts from "@/components/admin/Products";
 import ErrorDisplay from "@/components/misc/ErrorDisplay";
 import { adminGuard } from "@/lib/admin";
-import { fetchAllProducts } from "@/services/product.service";
+import { fetchAllProductsAdmin } from "@/services/admin.service";
 import React from "react";
 
-export default async function ProductsListWrapper() {
-    await adminGuard();
+interface IProps {
+  searchParams: {
+    status?: string;
+    page?: string;
+    limit?: string;
+    [key: string]: string | string[] | undefined;
+  };
+}
 
-    const products = await fetchAllProducts();
+export default async function ProductsListWrapper({ searchParams }: IProps) {
+  const { token } = await adminGuard();
 
-    if (!products?.success) {
-        return <ErrorDisplay message="Failed to fetch listings" />;
+  const status = searchParams?.status || "all";
+
+  const products = await fetchAllProductsAdmin(
+    token,
+    {
+      status,
+      page: searchParams?.page ? parseInt(searchParams.page) : 1,
+      limit: searchParams?.limit ? parseInt(searchParams.limit) : 20,
+    },
+    {
+      cache: "force-cache",
+      next: { revalidate: 300, tags: ["admin-products"] },
     }
+  );
 
-    return <AdminProducts products={products?.data?.data} />;
+  if (!products?.success) {
+    return <ErrorDisplay message="Failed to fetch product listings" />;
+  }
+
+  return (
+    <AdminProducts
+      products={products?.data?.data || []}
+      meta={products?.data?.meta}
+    />
+  );
 }

@@ -32,6 +32,12 @@ const LoanWrapper = (props: Props) => {
     );
   }, [props.loanData?.loans?.data, activeFilter]);
 
+  const activeLoan = useMemo(() => {
+    return props.loanData?.loans?.data?.find((loan) =>
+      ["pending", "approved", "disbursed", "overdue"].includes(loan.loanStatus)
+    );
+  }, [props.loanData?.loans?.data]);
+
   const handleFilterChange = (filter: string) => {
     setActiveFilter(filter);
   };
@@ -42,10 +48,14 @@ const LoanWrapper = (props: Props) => {
         <LoanHeader
           onFilterChange={handleFilterChange}
           activeFilter={activeFilter}
+          activeLoan={activeLoan}
         />
       </div>
       <div className="mb-6">
-        <LoanStats stats={props.loanData?.stats} />
+        <LoanStats
+          stats={props.loanData?.stats}
+          loans={props.loanData?.loans?.data || []}
+        />
       </div>
 
       <div>

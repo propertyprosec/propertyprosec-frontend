@@ -11,7 +11,7 @@ import { useRouter } from "next/navigation";
 import { useUser } from "@/hooks/useUser";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
-import { frontendUrl } from "@/constants/env";
+import { getPaymentCallbackUrl } from "@/constants/env";
 
 interface SubscriptionPlanData {
   plan: Plan;
@@ -22,12 +22,14 @@ interface Props {
   activeTab: string;
   token: string;
   plans: Plan[];
+  availableDurations?: number[];
 }
 
 const SubscriptionCard: React.FC<Props> = ({
   activeTab = "1",
   plans,
   token,
+  availableDurations,
 }) => {
   const router = useRouter();
   const { user } = useUser();
@@ -37,7 +39,7 @@ const SubscriptionCard: React.FC<Props> = ({
       return await initializeTransactionApi(token, {
         type: "subscription",
         amount: data.amount,
-        callbackUrl: `${frontendUrl}/verify`,
+        callbackUrl: getPaymentCallbackUrl("subscription"),
         metadata: {
           planId: data.plan.id,
         },
@@ -60,76 +62,126 @@ const SubscriptionCard: React.FC<Props> = ({
   });
 
   const handlePlanSelection = async (plan: Plan) => {
-    const amount = plan.price;
-    initializeMutation.mutate({ plan, amount });
+    const discountPct = Number(plan.discountPercentage || 0);
+    const effectivePrice =
+      discountPct > 0
+        ? Math.round(plan.price * (1 - discountPct / 100) * 100) / 100
+        : plan.price;
+    initializeMutation.mutate({ plan, amount: effectivePrice });
   };
 
   return (
-    <div className="max-w-screen-xl mx-auto px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16 bg-white rounded-[0.625rem]">
-      <div className="mb-8 sm:mb-14">
-        <SubscriptionsTabsList isActiveTab={activeTab} />
+    <div className="max-w-screen-xl mx-auto px-4 py-8 sm:px-6 sm:py-10 lg:px-8 bg-white rounded-2xl border border-gray-200 shadow-sm">
+      <div className="text-center max-w-xl mx-auto mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 tracking-tight">
+          Subscription Plans
+        </h1>
+        <p className="text-sm text-gray-500 mt-1.5">
+          Choose a billing cycle and plan that fits your property listing volume.
+        </p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-stretch md:grid-cols-3 md:gap-8">
-        {plans.map((plan, index) => (
-          <div
-            key={index}
-            className={`${
-              index === 1
-                ? "border-primary border-[3px]"
-                : "border-gray-200 border"
-            } rounded-2xl shadow-sm flex flex-col`}
-          >
-            <div className="p-4 sm:p-6">
-              <h2 className="text-lg font-medium text-gray-900 break-words">
-                {plan.name}
-                <span className="sr-only">Plan</span>
-              </h2>
+      <div className="mb-10">
+        <SubscriptionsTabsList
+          isActiveTab={activeTab}
+          durations={availableDurations}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:items-stretch lg:grid-cols-3">
+        {plans.map((plan, index) => {
+          const isPopular =
+            typeof plan.isPopular === "boolean" ? plan.isPopular : index === 1;
+          const discountPct = Number(plan.discountPercentage || 0);
+          const effectivePrice =
+            discountPct > 0
+              ? Math.round(plan.price * (1 - discountPct / 100) * 100) / 100
+              : plan.price;
+          const isCurrentPlan =
+            user?.subscription?.plan?.id === plan.id &&
+            user?.subscriptionStatus === "active";
 
-              <p className="mt-2 sm:mt-4 flex items-baseline">
-                <strong className="text-3xl font-bold text-gray-900 sm:text-4xl">
-                  {formatPrice(plan.price || 0, "NGN")}
-                </strong>
-                <span className="ml-1 text-sm font-medium text-gray-700">
-                  /month
-                </span>
-              </p>
+          return (
+            <div
+              key={index}
+              className={`relative rounded-2xl flex flex-col justify-between transition-all ${
+                isPopular
+                  ? "border-2 border-primary bg-white shadow-md"
+                  : "border border-gray-200 bg-white shadow-sm hover:border-gray-300"
+              }`}
+            >
+              {isPopular && (
+                <div className="absolute -top-3 left-6 bg-primary text-white text-[11px] font-semibold uppercase tracking-wider px-3 py-0.5 rounded-full">
+                  Recommended
+                </div>
+              )}
+
+              <div className="p-6 border-b border-gray-100">
+                <h2 className="text-lg font-bold text-gray-900 break-words">
+                  {plan.name}
+                  <span className="sr-only">Plan</span>
+                </h2>
+
+                <div className="mt-4 flex flex-wrap items-baseline gap-2">
+                  <strong className="text-3xl font-bold text-gray-900 tracking-tight">
+                    {formatPrice(effectivePrice || 0, plan.currency || "NGN")}
+                  </strong>
+                  {discountPct > 0 && (
+                    <span className="text-sm text-gray-400 line-through">
+                      {formatPrice(plan.price || 0, plan.currency || "NGN")}
+                    </span>
+                  )}
+                  <span className="text-xs font-medium text-gray-500">
+                    / {plan.duration === 1 ? "month" : `${plan.duration} months`}
+                  </span>
+                  {discountPct > 0 && (
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                      -{discountPct}% off
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-4">
+                    Included features
+                  </p>
+
+                  <ul className="space-y-3 mb-6">
+                    {plan.features.map((feature, featureIndex) => (
+                      <li key={featureIndex} className="flex items-start gap-2.5 text-sm">
+                        <Check
+                          className={`${
+                            feature
+                              ? "size-4 text-primary shrink-0 mt-0.5"
+                              : "invisible"
+                          }`}
+                        />
+                        <span className="text-gray-700 break-words">{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <CustomButton
+                  variant={isPopular ? "primary" : "outline"}
+                  className="w-full"
+                  onClick={() => handlePlanSelection(plan)}
+                  disabled={
+                    isCurrentPlan ||
+                    plan.name?.toLowerCase() === "free" ||
+                    initializeMutation.isPending
+                  }
+                >
+                  {initializeMutation.isPending
+                    ? "Processing..."
+                    : isCurrentPlan
+                    ? "Current Plan"
+                    : "Select Plan"}
+                </CustomButton>
+              </div>
             </div>
-
-            <div className="p-4 sm:p-6 flex-1 flex flex-col">
-              <p className="text-lg font-medium text-gray-900 sm:text-xl break-words">
-                {plan.name} covers ...
-              </p>
-
-              <ul className="mt-2 space-y-2 sm:mt-4 flex-1 overflow-y-auto max-h-[200px]">
-                {plan.features.map((feature, featureIndex) => (
-                  <li key={featureIndex} className="flex items-start gap-2">
-                    <Check
-                      className={`${
-                        feature ? "size-4 shrink-0 mt-1" : "invisible"
-                      }`}
-                    />
-                    <span className="text-gray-700 break-words">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-              <CustomButton
-                className="mt-4 w-full"
-                onClick={() => handlePlanSelection(plan)}
-                disabled={
-                  !!user?.subscription?.plan?.id ||
-                  plan.name?.toLowerCase() === "free" ||
-                  initializeMutation.isPending
-                }
-              >
-                {initializeMutation.isPending
-                  ? "Processing..."
-                  : user?.subscription?.plan?.id === plan.id
-                  ? "Subscribed"
-                  : "Select Plan"}
-              </CustomButton>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

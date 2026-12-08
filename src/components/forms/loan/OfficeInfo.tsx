@@ -1,3 +1,5 @@
+"use client";
+
 import CustomButton from "@/components/buttons/CustomButton";
 import CustomInput from "@/components/inputs/CustomInput";
 import TextArea from "@/components/inputs/TextArea";
@@ -7,10 +9,13 @@ import { useUser } from "@/hooks/useUser";
 import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useEffect } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
-import { NumericFormat } from "react-number-format";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { extractServerErrorMessage, showToaster } from "@/lib/general";
+import {
+  extractServerErrorMessage,
+  showToaster,
+  validateNigerianPhoneNumber,
+} from "@/lib/general";
 import { cn } from "@/lib/utils";
 import { takeLoanApi } from "@/services/loan.service";
 import { LOANSTEPS_ENUM } from "@/constants/general";
@@ -18,23 +23,39 @@ import { useLoanRequestStore, IOfficeInfo } from "@/store/state/loanStore";
 import { revalidateCacheTags } from "@/actions/cache";
 
 const OfficeInfoSchema = z.object({
-  officeName: z.string().min(1, { message: "Office name is required" }),
-  employerName: z.string().min(1, { message: "Employer name is required" }),
+  officeName: z.string().trim().min(2, { message: "Office name is required" }),
+  employerName: z
+    .string()
+    .trim()
+    .min(2, { message: "Employer name is required" }),
   positionInOffice: z
     .string()
-    .min(1, { message: "Position in office is required" }),
-  officeContact: z.string().min(1, { message: "Office contact is required" }),
-  officeAddress: z.string().min(1, { message: "Office address is required" }),
+    .trim()
+    .min(2, { message: "Position in office is required" }),
+  officeContact: z
+    .string()
+    .min(1, { message: "Office contact is required" })
+    .refine(validateNigerianPhoneNumber, {
+      message: "Please enter a valid Nigerian phone number (e.g. 08012345678)",
+    }),
+  officeAddress: z
+    .string()
+    .trim()
+    .min(5, { message: "Office address must be at least 5 characters" }),
 });
 
 interface Props {
   token: string;
   disabled?: boolean;
+  onNextStep?: () => void;
+  onPrevStep?: () => void;
 }
 
-const OfficeInfoForm = (props: Props) => {
+const OfficeInfoForm = ({ token, disabled, onNextStep, onPrevStep }: Props) => {
   const { setQueryParam } = useQueryString();
-  const { user } = useUser();
+  const { user, token: sessionToken } = useUser();
+  const authToken = token || sessionToken;
+
   const {
     addCompletedStep,
     officeName,
@@ -53,17 +74,22 @@ const OfficeInfoForm = (props: Props) => {
     mutationFn: takeLoanApi,
     onSuccess: (data) => {
       const stepData = data?.data as IOfficeInfo;
-      setOfficeName(stepData?.officeName);
-      setEmployerName(stepData?.employerName);
-      setPositionInOffice(stepData?.positionInOffice);
-      setOfficeContact(stepData?.officeContact);
-      setOfficeAddress(stepData?.officeAddress);
+      if (stepData?.officeName) setOfficeName(stepData.officeName);
+      if (stepData?.employerName) setEmployerName(stepData.employerName);
+      if (stepData?.positionInOffice)
+        setPositionInOffice(stepData.positionInOffice);
+      if (stepData?.officeContact) setOfficeContact(stepData.officeContact);
+      if (stepData?.officeAddress) setOfficeAddress(stepData.officeAddress);
       addCompletedStep(3);
       revalidateCacheTags(["user-loans"]).catch((error) => {
         console.error("Failed to revalidate user loan tags:", error);
       });
-      setQueryParam("step", LOANSTEPS_ENUM.OTHER_STEP_4);
       showToaster("Office information saved successfully", "success");
+      if (onNextStep) {
+        onNextStep();
+      } else {
+        setQueryParam("step", LOANSTEPS_ENUM.OTHER_STEP_4);
+      }
     },
     onError: (error) => {
       showToaster(extractServerErrorMessage(error), "destructive");
@@ -73,38 +99,60 @@ const OfficeInfoForm = (props: Props) => {
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, dirtyFields },
     setValue,
-  } = useForm({
+  } = useForm<z.infer<typeof OfficeInfoSchema>>({
     resolver: zodResolver(OfficeInfoSchema),
     defaultValues: {
-      officeName: user?.businessName || officeName || "",
+      officeName: officeName || user?.businessName || "",
       employerName: employerName || "",
       positionInOffice: positionInOffice || "",
       officeContact: officeContact || "",
-      officeAddress: user?.businessAddress || officeAddress || "",
+      officeAddress: officeAddress || user?.businessAddress || "",
     },
   });
 
   useEffect(() => {
-    if (user) {
-      setValue("officeName", user.businessName || officeName || "");
-      setValue("officeAddress", user.businessAddress || officeAddress || "");
+    const resolvedOfficeName = officeName || user?.businessName || "";
+    const resolvedOfficeAddress = officeAddress || user?.businessAddress || "";
+    if (!dirtyFields.officeName && resolvedOfficeName) {
+      setValue("officeName", resolvedOfficeName);
     }
-  }, [user, setValue, officeName, officeAddress]);
+    if (!dirtyFields.officeAddress && resolvedOfficeAddress) {
+      setValue("officeAddress", resolvedOfficeAddress);
+    }
+    if (!dirtyFields.employerName && employerName) {
+      setValue("employerName", employerName);
+    }
+    if (!dirtyFields.positionInOffice && positionInOffice) {
+      setValue("positionInOffice", positionInOffice);
+    }
+    if (!dirtyFields.officeContact && officeContact) {
+      setValue("officeContact", officeContact);
+    }
+  }, [
+    user,
+    officeName,
+    officeAddress,
+    employerName,
+    positionInOffice,
+    officeContact,
+    dirtyFields,
+    setValue,
+  ]);
 
   const onSubmit: SubmitHandler<z.infer<typeof OfficeInfoSchema>> = async (
     payload
   ) => {
-    if (props.disabled) {
+    if (disabled) {
       showToaster("Please complete previous steps first", "destructive");
       return;
     }
 
     const formData = new FormData();
-    for (const field in payload) {
-      formData.append(field, payload[field]);
-    }
+    Object.entries(payload).forEach(([field, value]) => {
+      formData.append(field, String(value).trim());
+    });
 
     setOfficeName(payload.officeName);
     setEmployerName(payload.employerName);
@@ -112,15 +160,15 @@ const OfficeInfoForm = (props: Props) => {
     setOfficeContact(payload.officeContact);
     setOfficeAddress(payload.officeAddress);
 
-    mutation.mutate({ formData, token: props.token, step: "3" });
+    mutation.mutate({ formData, token: authToken, step: "3" });
   };
 
-  // const goToNextStep = () => {
-  //   setQueryParam("step", "4");
-  // };
-
   const goToPreviousStep = () => {
-    setQueryParam("step", "2");
+    if (onPrevStep) {
+      onPrevStep();
+    } else {
+      setQueryParam("step", "2");
+    }
   };
 
   return (
@@ -128,7 +176,7 @@ const OfficeInfoForm = (props: Props) => {
       onSubmit={handleSubmit(onSubmit)}
       className={cn(
         "bg-white rounded-[0.375rem] border-[0.6px] p-6",
-        props.disabled && "opacity-60 pointer-events-none"
+        disabled && "opacity-60 pointer-events-none"
       )}
     >
       <TitleWithHR title="Office Info" className="mb-6 text-left" />
@@ -185,15 +233,15 @@ const OfficeInfoForm = (props: Props) => {
           name="officeContact"
           control={control}
           render={({ field }) => (
-            <NumericFormat
+            <CustomInput
               {...field}
               label="Office Contact Number"
               name={field.name}
-              type="text"
-              placeholder="Enter your position in office"
+              type="tel"
+              inputMode="tel"
+              placeholder="e.g. 08012345678"
               wrapperClassName="mb-6 md:w-1/2"
-              errorMessage={errors.positionInOffice?.message}
-              customInput={CustomInput}
+              errorMessage={errors.officeContact?.message}
             />
           )}
         />
@@ -212,8 +260,12 @@ const OfficeInfoForm = (props: Props) => {
           />
         )}
       />
-      <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end">
-        <CustomButton variant="tertiary" onClick={goToPreviousStep}>
+      <article className="mb-6 flex flex-col-reverse md:flex-row md:justify-end gap-3">
+        <CustomButton
+          type="button"
+          variant="tertiary"
+          onClick={goToPreviousStep}
+        >
           Back
         </CustomButton>
         <CustomButton

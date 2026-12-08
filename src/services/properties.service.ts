@@ -49,6 +49,9 @@ export const fetchAllProperties = async (
     search?: string;
     page?: number;
     limit?: number;
+    aff?: string;
+    shop?: string;
+    frontPage?: string;
   },
   options?: IFetchOptions
 ) => {
@@ -87,6 +90,15 @@ export const fetchAllProperties = async (
     }
     if (filters?.page) {
       params.append("page", filters.page.toString());
+    }
+    if (filters?.aff) {
+      params.append("aff", filters.aff);
+    }
+    if (filters?.shop) {
+      params.append("shop", filters.shop);
+    }
+    if (filters?.frontPage) {
+      params.append("frontPage", filters.frontPage);
     }
     if (filters?.limit) {
       params.append("limit", filters.limit.toString());
@@ -150,6 +162,9 @@ export const fetchMyProperties = async (
     search?: string;
     page?: number;
     limit?: number;
+    aff?: string;
+    shop?: string;
+    frontPage?: string;
   },
   options?: IFetchOptions
 ) => {

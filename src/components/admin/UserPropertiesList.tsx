@@ -36,38 +36,45 @@ const UserPropertiesList = (props: Props) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold mb-2">Properties for {user.fullName}</h1>
-          <p className="text-gray-600">Role: {user.role}</p>
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+            Properties for {user.fullName}
+          </h1>
+          <p className="text-xs sm:text-sm text-gray-500 mt-1 capitalize">
+            Role: {user.role}
+          </p>
         </div>
-        <CustomButton onClick={handleCreateProperty}>
-          Create Property for User
+        <CustomButton
+          variant="primary"
+          className="w-auto px-4 self-start sm:self-auto"
+          onClick={handleCreateProperty}
+        >
+          + Create Property for User
         </CustomButton>
       </div>
 
-      <StatsWrapper className="bg-primary">
+      <StatsWrapper>
         <Stat
           title="Total Properties"
           value={String(meta?.total || initialProperties.length)}
-          className="basis-[45%]"
+          subtitle={`Listed by ${user.fullName}`}
         />
         <Stat
           title="Current Page"
           value={`${meta?.currentPage || 1} of ${meta?.lastPage || 1}`}
-          className="basis-[45%]"
+          subtitle="Pagination status"
         />
       </StatsWrapper>
 
       <TabbedListingView
         items={initialProperties}
-        title="User Properties"
-        titleStyle="solid"
+        title="User Listings"
         tabs={tabs}
-        tabDescription={`Properties listed by ${user.fullName}`}
+        tabDescription={`Filter properties listed by ${user.fullName}`}
         emptyStateMessage={`This user has no ${initialStatus && initialStatus !== "all" ? tabLabels[initialStatus as keyof typeof tabLabels].toLowerCase() + " " : ""}properties yet.`}
         renderItem={(property: IProperty, index: number) => (
-          <PropertyCard key={index} property={property} />
+          <PropertyCard key={property.id || index} property={property} />
         )}
       />
     </div>
