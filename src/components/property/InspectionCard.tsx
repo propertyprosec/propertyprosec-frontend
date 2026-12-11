@@ -14,6 +14,7 @@ import InspectionReceiptDownloader, {
   InspectionReceiptDownloaderRef,
 } from "../receipts/InspectionReceiptDownloader";
 import { formatPrice } from "@/lib/payment";
+import { resolvePreviewImageUrl } from "@/lib/files";
 import { formatDate } from "@/lib/date";
 
 interface Props {
@@ -40,17 +41,24 @@ const InspectionCard = ({ inspection }: Props) => {
     }
   };
 
+  const previewImageUrl = resolvePreviewImageUrl(
+    inspection.property?.defaultImageUrl,
+    inspection.property?.files
+  );
+
   return (
     <div className="flex flex-col rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md transition-all relative">
       <div className="relative h-48 w-full bg-gray-100 overflow-hidden">
         <Link href={`${PROPERTIES_ROUTE}/${inspection.property.id}`} prefetch>
-          <Image
-            alt={inspection.property.title || "Property image"}
-            width={400}
-            height={224}
-            src={inspection.property?.files?.[0]?.fileUrl || inspection.property?.defaultImageUrl || ""}
-            className="h-full w-full object-cover hover:scale-[1.03] transition-transform duration-300"
-          />
+          {previewImageUrl && (
+            <Image
+              alt={inspection.property.title || "Property image"}
+              width={400}
+              height={224}
+              src={previewImageUrl}
+              className="h-full w-full object-cover hover:scale-[1.03] transition-transform duration-300"
+            />
+          )}
         </Link>
         <div className="absolute top-3 right-3">
           <span

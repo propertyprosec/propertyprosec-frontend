@@ -1,4 +1,5 @@
 import {
+  ACCEPTED_IMAGE_TYPES,
   ACCEPTED_VIDEO_EXTENSIONS,
   ACCEPTED_VIDEO_TYPES,
 } from "@/constants/files";
@@ -118,25 +119,124 @@ export function generateInvoicePdfName({
   return `propertysec-ng-invoice-${cleanPlanName}-${cleanDuration}months-${cleanReference}`;
 }
 
-export const isVideoFile = (file: IPropertyFileRecord): boolean => {
-  if (file.fileType === "video") return true;
+const NORMALIZED_IMAGE_EXTENSIONS = new Set(
+  ACCEPTED_IMAGE_TYPES.map((ext) => ext.toLowerCase())
+);
+const NORMALIZED_VIDEO_EXTENSIONS = new Set(
+  ACCEPTED_VIDEO_EXTENSIONS.map((ext) => ext.toLowerCase())
+);
+const NORMALIZED_VIDEO_TYPES = new Set(
+  ACCEPTED_VIDEO_TYPES.map((t) => t.toLowerCase())
+);
 
-  const fileExtension = file.fileName.toLowerCase().split(".").pop();
-  if (fileExtension && ACCEPTED_VIDEO_EXTENSIONS.includes(`.${fileExtension}`))
+const extractExtension = (value?: string | null): string => {
+  if (!value) return "";
+  const clean = value.split(/[?#]/)[0];
+  const lastSegment = clean.split("/").pop() || "";
+  const dotIndex = lastSegment.lastIndexOf(".");
+  return dotIndex >= 0 ? lastSegment.slice(dotIndex).toLowerCase() : "";
+};
+
+/**
+ * Ensures remote media URLs include a valid protocol (e.g. when R2_PUBLIC_URL
+ * was configured without `https://`) while preserving local, data, and blob URLs.
+ */
+export const normalizeMediaUrl = (url?: string | null): string => {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+
+  if (
+    /^https?:\/\//i.test(trimmed) ||
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("data:") ||
+    trimmed.startsWith("blob:")
+  ) {
+    if (trimmed.startsWith("//")) {
+      return `https:${trimmed}`;
+    }
+    return trimmed;
+  }
+
+  return `https://${trimmed.replace(/^\/+/, "")}`;
+};
+
+export const isVideoUrl = (url?: string | null): boolean => {
+  const ext = extractExtension(url);
+  if (!ext) return false;
+  if (NORMALIZED_IMAGE_EXTENSIONS.has(ext)) return false;
+  return NORMALIZED_VIDEO_EXTENSIONS.has(ext);
+};
+
+export const isVideoFile = (
+  file?: Partial<
+    Pick<IPropertyFileRecord, "fileType" | "fileName" | "fileUrl" | "meta">
+  > | null
+): boolean => {
+  if (!file) return false;
+
+  const normalizedFileType = file.fileType?.toLowerCase().trim() || "";
+  if (normalizedFileType === "video" || normalizedFileType.startsWith("video/")) {
     return true;
+  }
 
+  const ext =
+    extractExtension(file.fileName) || extractExtension(file.fileUrl);
+  if (ext && NORMALIZED_IMAGE_EXTENSIONS.has(ext)) {
+    return false;
+  }
+  if (ext && NORMALIZED_VIDEO_EXTENSIONS.has(ext)) {
+    return true;
+  }
+
+  let metaType = "";
   if (typeof file.meta === "string") {
     try {
       const meta = JSON.parse(file.meta);
-      if (meta.type && ACCEPTED_VIDEO_TYPES.includes(meta.type)) return true;
-    } catch (e) {
-      console.error("Error parsing file meta:", e);
+      if (typeof meta?.type === "string") {
+        metaType = meta.type.toLowerCase().trim();
+      }
+    } catch {
+      // Ignore malformed meta JSON
     }
   } else if (file.meta && typeof file.meta === "object" && file.meta.type) {
-    if (ACCEPTED_VIDEO_TYPES.includes(file.meta.type)) return true;
+    metaType = String(file.meta.type).toLowerCase().trim();
+  }
+
+  if (metaType) {
+    if (metaType === "image" || metaType.startsWith("image/")) {
+      return false;
+    }
+    if (
+      metaType.startsWith("video/") ||
+      NORMALIZED_VIDEO_TYPES.has(metaType)
+    ) {
+      return true;
+    }
   }
 
   return false;
+};
+
+export const resolvePreviewImageUrl = (
+  defaultImageUrl?: string | null,
+  files?: Array<
+    Partial<Pick<IPropertyFileRecord, "fileType" | "fileName" | "fileUrl" | "meta">>
+  > | null
+): string => {
+  const normalizedDefault = normalizeMediaUrl(defaultImageUrl);
+  if (normalizedDefault && !isVideoUrl(normalizedDefault)) {
+    return normalizedDefault;
+  }
+
+  const firstImageFile = files?.find(
+    (file) => Boolean(file?.fileUrl) && !isVideoFile(file)
+  );
+  if (firstImageFile?.fileUrl) {
+    return normalizeMediaUrl(firstImageFile.fileUrl);
+  }
+
+  return "";
 };
 
 export const appendFiles = (

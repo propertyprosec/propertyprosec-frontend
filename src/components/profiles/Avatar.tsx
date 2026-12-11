@@ -2,6 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import UserIcon from "../icons/User";
 import { getInitials, stringToColor } from "@/lib/user";
+import { normalizeMediaUrl } from "@/lib/files";
 import Image from "next/image";
 
 export interface IAvatarProps {
@@ -42,9 +43,11 @@ const Avatar: React.FC<IAvatarProps> = ({
     ? stringToColor(name)
     : "bg-gray-200"; // Fallback
 
+  const normalizedSrc = normalizeMediaUrl(imageSrc);
+
   const avatarClasses = cn(
     "rounded-full flex items-center justify-center text-gray-600 font-medium overflow-hidden select-none",
-    !imageSrc && typeof bgColor === 'string' && !bgColor.startsWith('bg-') 
+    !normalizedSrc && typeof bgColor === 'string' && !bgColor.startsWith('bg-') 
       ? `bg-[${bgColor}]` 
       : bgColor,
     sizeClasses[size],
@@ -56,16 +59,16 @@ const Avatar: React.FC<IAvatarProps> = ({
     <div 
       className={avatarClasses} 
       onClick={onClick}
-      style={!imageSrc && bgColor.startsWith('hsl') ? { backgroundColor: bgColor } : {}}
+      style={!normalizedSrc && bgColor.startsWith('hsl') ? { backgroundColor: bgColor } : {}}
     >
-      {imageSrc ? (
+      {normalizedSrc ? (
         <Image
-          src={imageSrc}
+          src={normalizedSrc}
           alt={name ? `${name}'s avatar` : "Avatar"}
           width={sizePixels}
           height={sizePixels}
           className="w-full h-full object-cover"
-          unoptimized={imageSrc.startsWith('http')}
+          unoptimized={normalizedSrc.startsWith('http')}
           priority={false}
         />
       ) : name ? (

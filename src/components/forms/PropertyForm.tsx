@@ -44,7 +44,12 @@ import {
   extractServerErrorMessage,
   showToaster,
 } from "@/lib/general";
-import { appendCaptionsToFormData, getFileCaption } from "@/lib/files";
+import {
+  appendCaptionsToFormData,
+  getFileCaption,
+  isVideoFile,
+  normalizeMediaUrl,
+} from "@/lib/files";
 import NewImagePreview, { IExistingImage } from "../files/NewImagePreview";
 import { NumericFormat } from "react-number-format";
 import { ICategory } from "@/interface/category";
@@ -558,8 +563,9 @@ const PropertyForm = (props: Props) => {
       if (props.property.files) {
         const imageUrls = props.property.files.map((img) => ({
           id: img.id,
-          url: img.fileUrl,
+          url: normalizeMediaUrl(img.fileUrl),
           itemId: img.propertyId,
+          mimeType: isVideoFile(img) ? "video/mp4" : "image/jpeg",
         }));
         setExistingImages(imageUrls);
         setFiles([]);
@@ -571,20 +577,22 @@ const PropertyForm = (props: Props) => {
         });
         setCaptions(initialCaptions);
 
-        if (props.property.defaultImageUrl) {
-          const defaultImage = props.property.files.find(
-            (file) => file.fileUrl === props.property?.defaultImageUrl
-          );
+        if (props.property.defaultImageUrl || props.property.files[0]) {
+          const targetUrl = normalizeMediaUrl(props.property.defaultImageUrl);
+          const defaultImage =
+            props.property.files.find(
+              (file) => normalizeMediaUrl(file.fileUrl) === targetUrl
+            ) || props.property.files[0];
 
           if (defaultImage) {
             const key = `image-${defaultImage.id}`;
             const dummyFile = new File([], key, {
-              type: defaultImage.fileType || "image/jpeg",
+              type: isVideoFile(defaultImage) ? "video/mp4" : "image/jpeg",
             });
 
             setSelectedPhoto({
               image: {
-                url: defaultImage.fileUrl,
+                url: normalizeMediaUrl(defaultImage.fileUrl),
                 name: key,
                 file: dummyFile,
               },

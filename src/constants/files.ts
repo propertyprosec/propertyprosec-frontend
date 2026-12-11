@@ -27,9 +27,21 @@ export const IMAGE_BLUR_URL =
 export const ACCEPTED_VIDEO_EXTENSIONS = [
   ".mp4",
   ".MP4",
-  ".webp",
-  ".WEBP",
+  ".webm",
+  ".WEBM",
   ".mov",
+  ".MOV",
+  ".ogg",
+  ".OGG",
+  ".m4v",
+  ".M4V",
 ];
 
-export const ACCEPTED_VIDEO_TYPES = ["video/mp4", "video/webP", "video/mov"];
+export const ACCEPTED_VIDEO_TYPES = [
+  "video",
+  "video/mp4",
+  "video/webm",
+  "video/mov",
+  "video/quicktime",
+  "video/ogg",
+];

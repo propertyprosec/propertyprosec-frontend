@@ -4,7 +4,12 @@ import { IProduct } from "@/interface/product";
 import Image from "next/image";
 import React, { useState } from "react";
 import { PlayCircle, ChevronLeft, ChevronRight, Package } from "lucide-react";
-import { getFileCaption, isVideoFile } from "@/lib/files";
+import {
+  getFileCaption,
+  isVideoFile,
+  isVideoUrl,
+  normalizeMediaUrl,
+} from "@/lib/files";
 
 interface Props {
   product: IProduct;
@@ -16,7 +21,8 @@ const ProductImageGallery = ({ product }: Props) => {
   const files = product?.files || [];
   const activeFile = files[currentIndex];
   const activeCaption = getFileCaption(activeFile);
-  const activeIsVideo = activeFile ? isVideoFile(activeFile as any) : false;
+  const activeIsVideo = activeFile ? isVideoFile(activeFile) : false;
+  const normalizedDefaultImageUrl = normalizeMediaUrl(product.defaultImageUrl);
   const imageWidth = 800;
   const imageHeight = 500;
 
@@ -36,7 +42,7 @@ const ProductImageGallery = ({ product }: Props) => {
     }
   };
 
-  if (!files.length && !product.defaultImageUrl) {
+  if (!files.length && !normalizedDefaultImageUrl) {
     return (
       <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 flex items-center justify-center bg-gray-100 text-gray-400">
         <div className="flex flex-col items-center gap-2">
@@ -47,16 +53,29 @@ const ProductImageGallery = ({ product }: Props) => {
     );
   }
 
-  if (!files.length && product.defaultImageUrl) {
+  if (!files.length && normalizedDefaultImageUrl) {
     return (
       <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
-        <Image
-          src={product.defaultImageUrl}
-          alt={product.title || "Product image"}
-          width={imageWidth}
-          height={imageHeight}
-          className="object-cover w-full h-full"
-        />
+        {isVideoUrl(normalizedDefaultImageUrl) ? (
+          <video
+            src={normalizedDefaultImageUrl}
+            width={imageWidth}
+            height={imageHeight}
+            controls
+            className="object-cover w-full h-full"
+            preload="metadata"
+          >
+            Your browser does not support the video tag.
+          </video>
+        ) : (
+          <Image
+            src={normalizedDefaultImageUrl}
+            alt={product.title || "Product image"}
+            width={imageWidth}
+            height={imageHeight}
+            className="object-cover w-full h-full"
+          />
+        )}
       </div>
     );
   }
@@ -71,10 +90,11 @@ const ProductImageGallery = ({ product }: Props) => {
     >
       <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
         {files.map((file, index) => {
-          const isVideo = isVideoFile(file as any);
+          const isVideo = isVideoFile(file);
           const caption = getFileCaption(file);
+          const mediaUrl = normalizeMediaUrl(file.fileUrl);
 
-          if (!file.fileUrl) return null;
+          if (!mediaUrl) return null;
 
           return (
             <div
@@ -88,13 +108,12 @@ const ProductImageGallery = ({ product }: Props) => {
               {isVideo ? (
                 <div className="relative w-full h-full">
                   <video
-                    src={file.fileUrl}
+                    src={mediaUrl}
                     width={imageWidth}
                     height={imageHeight}
                     controls
                     className="object-cover w-full h-full"
                     preload="metadata"
-                    poster={file.fileUrl + "#t=1"}
                   >
                     Your browser does not support the video tag.
                   </video>
@@ -106,7 +125,7 @@ const ProductImageGallery = ({ product }: Props) => {
                 </div>
               ) : (
                 <Image
-                  src={file.fileUrl}
+                  src={mediaUrl}
                   alt={
                     caption
                       ? `${product.title || "Product Image"} - ${caption}`
@@ -170,9 +189,10 @@ const ProductImageGallery = ({ product }: Props) => {
       {files.length > 1 && (
         <div className="flex items-center gap-2.5 mt-3 overflow-x-auto pb-1">
           {files.map((file, index) => {
-            const isVideo = isVideoFile(file as any);
+            const isVideo = isVideoFile(file);
             const thumbCaption = getFileCaption(file);
-            if (!file.fileUrl) return null;
+            const mediaUrl = normalizeMediaUrl(file.fileUrl);
+            if (!mediaUrl) return null;
 
             return (
               <button
@@ -193,7 +213,7 @@ const ProductImageGallery = ({ product }: Props) => {
                   </div>
                 ) : (
                   <Image
-                    src={file.fileUrl}
+                    src={mediaUrl}
                     alt={thumbCaption || `Thumbnail ${index + 1}`}
                     width={80}
                     height={64}

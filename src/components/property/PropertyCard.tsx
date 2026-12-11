@@ -11,6 +11,7 @@ import { IProperty, parsePropertyMeta } from "@/interface/property";
 import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/useUser";
 import { formatPrice } from "@/lib/payment";
+import { resolvePreviewImageUrl } from "@/lib/files";
 import {
   formatPropertyPricePeriod,
   isCommercialPropertyType,
@@ -26,6 +27,10 @@ const PropertyCard = (props: Props) => {
   const { property } = props;
 
   const categoryName = property.category?.name || "";
+  const previewImageUrl = resolvePreviewImageUrl(
+    property.defaultImageUrl,
+    property.files
+  );
   const meta = parsePropertyMeta(property.meta);
   const isLand = isLandPropertyType(property.type);
   const isCommercial = isCommercialPropertyType(property.type);
@@ -51,12 +56,12 @@ const PropertyCard = (props: Props) => {
     >
       {/* Image Header */}
       <div className="relative h-52 w-full overflow-hidden bg-gray-100">
-        {property.defaultImageUrl ? (
+        {previewImageUrl ? (
           <Image
             alt={property.title || "Property image"}
             width={400}
             height={240}
-            src={property.defaultImageUrl}
+            src={previewImageUrl}
             className="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
           />
         ) : (

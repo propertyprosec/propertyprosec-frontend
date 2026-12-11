@@ -57,7 +57,32 @@ const nextConfig = {
       },
       {
         protocol: "https",
+        hostname: "**.r2.dev",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
         hostname: "dc27b5589db2bd071b61f02c1a6aad39.r2.cloudflarestorage.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "**.r2.cloudflarestorage.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "cdn.propertyprosec.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "**.propertyprosec.com",
+        pathname: "**",
+      },
+      {
+        protocol: "https",
+        hostname: "propertyprosec.com",
         pathname: "**",
       },
     ],

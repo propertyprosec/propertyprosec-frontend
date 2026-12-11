@@ -4,6 +4,7 @@ import UploadWithImageDisplay, {
   SelectedImagePreview,
 } from "./UploadWithImageDisplay";
 import { cn } from "@/lib/utils";
+import { normalizeMediaUrl } from "@/lib/files";
 import Image from "next/image";
 import CustomInput from "../inputs/CustomInput";
 
@@ -11,6 +12,7 @@ export interface IExistingImage {
   id: string;
   url: string;
   itemId: string;
+  mimeType?: string;
 }
 
 interface Props {
@@ -83,7 +85,7 @@ const NewImagePreview = (props: Props) => {
           {isImage ? (
             <div className={previewWrapperClasses}>
               <Image
-                src={selected.image.url}
+                src={normalizeMediaUrl(selected.image.url)}
                 alt={currentCaption || selected.fileName}
                 fill
                 sizes="(min-width: 1280px) 480px, (min-width: 1024px) 420px, (min-width: 768px) 360px, (min-width: 640px) 320px, 240px"
@@ -94,7 +96,7 @@ const NewImagePreview = (props: Props) => {
             <div className={previewWrapperClasses}>
               <video
                 controls
-                src={selected.image.url}
+                src={normalizeMediaUrl(selected.image.url)}
                 className="h-full w-full object-contain"
               >
                 Your browser does not support the video tag.

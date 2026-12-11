@@ -6,7 +6,11 @@ import { Image as ImageIcon } from "lucide-react";
 import React, { useCallback, useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import Small from "../misc/Small";
-import { isFileSizeGreaterThan } from "@/lib/files";
+import {
+  isFileSizeGreaterThan,
+  isVideoUrl,
+  normalizeMediaUrl,
+} from "@/lib/files";
 import { isNotAnEmptyArray, showToaster } from "@/lib/general";
 import UploadImg from "../images/UploadImg";
 import UploadImageArea from "../images/UploadImageArea";
@@ -209,11 +213,17 @@ const UploadWithImageDisplay = (props: Props) => {
     }
 
     const loadExistingImages = (images: IExistingImage[]) => {
-      const previews = images.map((img) => ({
-        url: img.url,
-        name: `image-${img.id}`,
-        file: new File([new Blob()], `image-${img.id}`, { type: "image/jpeg" }),
-      }));
+      const previews = images.map((img) => {
+        const normalizedUrl = normalizeMediaUrl(img.url);
+        const mimeType =
+          img.mimeType ||
+          (isVideoUrl(normalizedUrl) ? "video/mp4" : "image/jpeg");
+        return {
+          url: normalizedUrl,
+          name: `image-${img.id}`,
+          file: new File([new Blob()], `image-${img.id}`, { type: mimeType }),
+        };
+      });
 
       setImagePreviewUrls((prev) => {
         const nonExisting = prev.filter(

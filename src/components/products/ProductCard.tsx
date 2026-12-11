@@ -6,6 +6,7 @@ import Link from "next/link";
 import { PRODUCTS_ROUTE } from "@/constants/routes";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/payment";
+import { resolvePreviewImageUrl } from "@/lib/files";
 import {
   formatProductUnit,
   IProduct,
@@ -47,7 +48,7 @@ const getModerationBadgeClass = (status?: string) => {
 
 const ProductCard = ({ product, className, showModerationStatus }: Props) => {
   const imageUrl =
-    product.defaultImageUrl || product.files?.[0]?.fileUrl || null;
+    resolvePreviewImageUrl(product.defaultImageUrl, product.files) || null;
   const meta = parseProductMeta(product.meta);
   const isService = product.category?.name?.toLowerCase() === "services";
   const showCondition = !isService && product.condition !== "not_applicable";

@@ -22,7 +22,12 @@ import {
   extractServerErrorMessage,
   showToaster,
 } from "@/lib/general";
-import { appendCaptionsToFormData, getFileCaption } from "@/lib/files";
+import {
+  appendCaptionsToFormData,
+  getFileCaption,
+  isVideoFile,
+  normalizeMediaUrl,
+} from "@/lib/files";
 import { SelectedImagePreview } from "@/interface/image";
 import { ICategory } from "@/interface/category";
 import {
@@ -338,8 +343,9 @@ const ProductForm = (props: Props) => {
       if (props.product.files) {
         const imageUrls = props.product.files.map((img) => ({
           id: img.id,
-          url: img.fileUrl,
+          url: normalizeMediaUrl(img.fileUrl),
           itemId: img.productId,
+          mimeType: isVideoFile(img) ? "video/mp4" : "image/jpeg",
         }));
         setExistingImages(imageUrls);
         setFiles([]);
@@ -351,19 +357,21 @@ const ProductForm = (props: Props) => {
         });
         setCaptions(initialCaptions);
 
-        const defaultUrl =
-          props.product.defaultImageUrl || props.product.files[0]?.fileUrl;
-        const defaultFile = props.product.files.find(
-          (f) => f.fileUrl === defaultUrl
+        const defaultUrl = normalizeMediaUrl(
+          props.product.defaultImageUrl || props.product.files[0]?.fileUrl
         );
+        const defaultFile =
+          props.product.files.find(
+            (f) => normalizeMediaUrl(f.fileUrl) === defaultUrl
+          ) || props.product.files[0];
         if (defaultFile) {
           const key = `image-${defaultFile.id}`;
           const dummyFile = new File([], key, {
-            type: defaultFile.fileType || "image/jpeg",
+            type: isVideoFile(defaultFile) ? "video/mp4" : "image/jpeg",
           });
           setSelectedPhoto({
             image: {
-              url: defaultFile.fileUrl,
+              url: normalizeMediaUrl(defaultFile.fileUrl),
               name: key,
               file: dummyFile,
             },

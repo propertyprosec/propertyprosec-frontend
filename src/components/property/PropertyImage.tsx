@@ -6,7 +6,12 @@ import { IProperty, IPropertyFileRecord } from "@/interface/property";
 import Image from "next/image";
 import React, { useState } from "react";
 import { PlayCircle, ChevronLeft, ChevronRight } from "lucide-react";
-import { getFileCaption, isVideoFile } from "@/lib/files";
+import {
+  getFileCaption,
+  isVideoFile,
+  normalizeMediaUrl,
+  resolvePreviewImageUrl,
+} from "@/lib/files";
 
 interface Props {
   property: IProperty;
@@ -22,6 +27,13 @@ const PropertyImage = (props: Props) => {
   const activeIsVideo = activeFile ? isVideoFile(activeFile) : false;
   const guestFile = files[0];
   const guestCaption = getFileCaption(guestFile);
+  const guestImageUrl = resolvePreviewImageUrl(
+    props.property.defaultImageUrl,
+    files
+  );
+  const guestVideoUrl = !guestImageUrl
+    ? normalizeMediaUrl(guestFile?.fileUrl || props.property.defaultImageUrl)
+    : "";
 
   const handleDotClick = (index: number) => {
     setCurrentIndex(index);
@@ -61,20 +73,33 @@ const PropertyImage = (props: Props) => {
     >
       {!showAllImgs() ? (
         <div className="relative w-full h-[320px] sm:h-[420px] overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
-          <Image
-            src={props.property.defaultImageUrl || props.property?.files?.[0]?.fileUrl || ""}
-            alt={
-              guestCaption
-                ? `${props.property.title || "Property image"} - ${guestCaption}`
-                : props.property.title || "Property image"
-            }
-            width={imageWidth}
-            height={imageHeight}
-            className="object-cover w-full h-full"
-            style={{
-              objectPosition: "center",
-            }}
-          />
+          {guestImageUrl ? (
+            <Image
+              src={guestImageUrl}
+              alt={
+                guestCaption
+                  ? `${props.property.title || "Property image"} - ${guestCaption}`
+                  : props.property.title || "Property image"
+              }
+              width={imageWidth}
+              height={imageHeight}
+              className="object-cover w-full h-full"
+              style={{
+                objectPosition: "center",
+              }}
+            />
+          ) : guestVideoUrl ? (
+            <video
+              src={guestVideoUrl}
+              width={imageWidth}
+              height={imageHeight}
+              controls
+              className="object-cover w-full h-full"
+              preload="metadata"
+            >
+              Your browser does not support the video tag.
+            </video>
+          ) : null}
           {guestCaption && (
             <div className="absolute bottom-3 left-3 z-10 max-w-[75%] bg-black/65 backdrop-blur-sm text-white text-xs sm:text-sm font-medium px-3 py-1.5 rounded-md truncate">
               {guestCaption}
@@ -87,8 +112,9 @@ const PropertyImage = (props: Props) => {
             {props.property?.files.map((file, index) => {
               const isVideo = isVideoFile(file);
               const caption = getFileCaption(file);
+              const mediaUrl = normalizeMediaUrl(file.fileUrl);
 
-              if (!file.fileUrl) return null;
+              if (!mediaUrl) return null;
 
               return (
                 <div
@@ -100,7 +126,7 @@ const PropertyImage = (props: Props) => {
                   {isVideo ? (
                     <div className="relative w-full h-full">
                       <video
-                        src={file.fileUrl}
+                        src={mediaUrl}
                         width={imageWidth}
                         height={imageHeight}
                         controls
@@ -109,7 +135,6 @@ const PropertyImage = (props: Props) => {
                           objectPosition: "center",
                         }}
                         preload="metadata"
-                        poster={file.fileUrl + "#t=1"}
                       >
                         Your browser does not support the video tag.
                       </video>
@@ -121,7 +146,7 @@ const PropertyImage = (props: Props) => {
                     </div>
                   ) : (
                     <Image
-                      src={file.fileUrl}
+                      src={mediaUrl}
                       alt={
                         caption
                           ? `${props.property.title || "Property Image"} - ${caption}`
@@ -190,7 +215,8 @@ const PropertyImage = (props: Props) => {
               {props.property.files.map((file, index) => {
                 const isVideo = isVideoFile(file);
                 const thumbCaption = getFileCaption(file);
-                if (!file.fileUrl) return null;
+                const mediaUrl = normalizeMediaUrl(file.fileUrl);
+                if (!mediaUrl) return null;
 
                 return (
                   <button
@@ -211,7 +237,7 @@ const PropertyImage = (props: Props) => {
                       </div>
                     ) : (
                       <Image
-                        src={file.fileUrl}
+                        src={mediaUrl}
                         alt={thumbCaption || `Thumbnail ${index + 1}`}
                         width={80}
                         height={64}
