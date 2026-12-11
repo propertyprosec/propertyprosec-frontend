@@ -1,20 +1,58 @@
 import { AccessToken } from "../../interface/auth";
 import { signIn, signOut, useSession } from "next-auth/react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { googleLogout } from "@react-oauth/google";
 import { useLocalStore } from "@/store/state/localStore";
 import { $requestWithToken } from "@/api/general";
 import { setCookies } from "@/lib/auth";
-import { IUser } from "@/interface/user";
+import { IUser, IUserRole } from "@/interface/user";
 import { fetchUserInfo } from "@/services/auth.service";
+import {
+  ADMIN_OVERVIEW_ROUTE,
+  MY_LISTING_ROUTE,
+  PROPERTIES_ROUTE,
+} from "@/constants/routes";
+import { USER_ROLE } from "@/constants/user";
+
+const getRoleDashboardRoute = (role?: IUserRole | string) => {
+  switch (role) {
+    case USER_ROLE.LANDLORD:
+    case USER_ROLE.DEVELOPER:
+    case USER_ROLE.LAWYER:
+      return MY_LISTING_ROUTE;
+    case USER_ROLE.ADMIN:
+      return ADMIN_OVERVIEW_ROUTE;
+    case USER_ROLE.BUYER:
+    case USER_ROLE.AFFILIATE:
+    default:
+      return PROPERTIES_ROUTE;
+  }
+};
+
+const resolvePostLoginRoute = (role?: IUserRole | string) => {
+  if (typeof window !== "undefined") {
+    const callbackUrl = new URLSearchParams(window.location.search).get(
+      "callbackUrl"
+    );
+    if (
+      callbackUrl &&
+      callbackUrl.startsWith("/") &&
+      !callbackUrl.startsWith("//") &&
+      callbackUrl !== "/" &&
+      !callbackUrl.startsWith("/auth/")
+    ) {
+      return callbackUrl;
+    }
+  }
+  return getRoleDashboardRoute(role);
+};
 
 export const useAuth = () => {
   const { push, refresh } = useRouter();
-  const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const session = useSession();
-  const { setUser } = useLocalStore();
+  const { setUser, clear } = useLocalStore();
 
   const login = useCallback(
     async (data: AccessToken) => {
@@ -26,15 +64,35 @@ export const useAuth = () => {
           throw new Error("User not found");
         }
 
-        setUser(userData?.data as IUser);
+        const user = userData.data as IUser;
+        setUser(user);
         setCookies("token", data.token, {
           isoDate: data.expiresAt as string,
         });
 
-        const user = userData?.data;
+        const sessionUser = {
+          id: user.id,
+          fullName: user.fullName,
+          email: user.email,
+          phoneNumber: user.phoneNumber,
+          role: user.role,
+          slug: user.slug,
+          avatarUrl: user.avatarUrl,
+          emailVerified: user.emailVerified,
+          hasCompletedProfile: user.hasCompletedProfile,
+          hasCompletedRegistration: user.hasCompletedRegistration,
+          buyerApproved: user.buyerApproved,
+          subscriptionStatus: user.subscriptionStatus,
+          subscriptionId: user.subscriptionId,
+          adminRole: user.adminRole ?? null,
+          resolvedAdminRole: user.resolvedAdminRole ?? null,
+          resolvedAdminPermissions: Array.isArray(user.resolvedAdminPermissions)
+            ? user.resolvedAdminPermissions
+            : undefined,
+        };
 
         const action = await signIn("credentials", {
-          ...user,
+          user: JSON.stringify(sessionUser),
           token: data.token,
           tokenExpiresAt: data.expiresAt,
           redirect: false,
@@ -46,7 +104,13 @@ export const useAuth = () => {
         }
 
         if (action?.ok) {
-          push("/");
+          const targetRoute = resolvePostLoginRoute(user.role);
+          if (typeof window !== "undefined") {
+            window.location.replace(targetRoute);
+          } else {
+            refresh();
+            push(targetRoute);
+          }
         }
       } catch (error) {
         console.error("Login error:", error);
@@ -55,7 +119,7 @@ export const useAuth = () => {
         setLoading(false);
       }
     },
-    [push, setUser]
+    [push, refresh, setUser]
   );
 
   const logout = useCallback(async () => {
@@ -72,15 +136,21 @@ export const useAuth = () => {
         throw new Error("Logout failed");
       }
 
+      clear();
       await signOut({ redirect: false });
       googleLogout();
-      push("/");
+      if (typeof window !== "undefined") {
+        window.location.replace("/");
+      } else {
+        refresh();
+        push("/");
+      }
     } catch (error) {
       console.error("Logout error:", error);
     } finally {
       setLoading(false);
     }
-  }, [session, push]);
+  }, [session, clear, push, refresh]);
 
   return { login, logout, loading };
 };

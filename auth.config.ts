@@ -16,13 +16,44 @@ export const authConfig: NextAuthOptions = {
       async authorize(credentials): Promise<any> {
         try {
           if (!credentials || !credentials.token) return null;
-          const { token, tokenExpiresAt, ...user } = credentials;
+          const {
+            token,
+            tokenExpiresAt,
+            user: serializedUser,
+            ...rawUser
+          } = credentials as Record<string, any>;
 
+          let parsedUser: Record<string, any> = rawUser;
+          if (typeof serializedUser === "string" && serializedUser.trim()) {
+            try {
+              const decoded = JSON.parse(serializedUser);
+              if (decoded && typeof decoded === "object") {
+                parsedUser = { ...rawUser, ...decoded };
+              }
+            } catch {
+              // Fall back to flat credential fields if not JSON
+            }
+          }
+
+          if (typeof parsedUser.resolvedAdminPermissions === "string") {
+            try {
+              const parsed = JSON.parse(parsedUser.resolvedAdminPermissions);
+              if (Array.isArray(parsed)) {
+                parsedUser.resolvedAdminPermissions = parsed;
+              }
+            } catch {
+              parsedUser.resolvedAdminPermissions =
+                parsedUser.resolvedAdminPermissions
+                  .split(",")
+                  .map((p: string) => p.trim())
+                  .filter(Boolean);
+            }
+          }
 
           const userInfo = {
             token,
             expiresAt: tokenExpiresAt,
-            ...user,
+            ...parsedUser,
           };
 
           return userInfo;

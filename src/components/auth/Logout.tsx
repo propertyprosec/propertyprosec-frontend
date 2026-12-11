@@ -8,6 +8,7 @@ import { googleLogout } from "@react-oauth/google";
 import { LogOut, ArrowLeft } from "lucide-react";
 import CustomButton from "../buttons/CustomButton";
 import { logoutApi } from "@/services/auth.service";
+import { useLocalStore } from "@/store/state/localStore";
 
 const Logout = () => {
   const router = useRouter();
@@ -27,6 +28,9 @@ const Logout = () => {
       await logoutApi(data.accessToken);
 
       // Clear client-side sessions
+      useLocalStore.getState().clear();
+      document.cookie =
+        "token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
       await Promise.all([
         signOut({ redirect: false }),
         new Promise((resolve) => {
