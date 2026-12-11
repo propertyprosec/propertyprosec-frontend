@@ -63,7 +63,7 @@ const VerifyEmail = (props: Props) => {
         Verify Email
       </CustomButton>
 
-      <ResendOtp email={props.email} />
+      <ResendOtp email={props.email} otp={otp} setOtp={setOtp} />
     </form>
   );
 };

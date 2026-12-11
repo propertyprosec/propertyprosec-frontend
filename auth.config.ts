@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 import { cache } from "react";
 
 export const authConfig: NextAuthOptions = {
+  secret: process.env.NEXTAUTH_SECRET,
   providers: [
     Credentials({
       name: "Credentials",

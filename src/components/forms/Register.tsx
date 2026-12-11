@@ -4,9 +4,7 @@ import React from "react";
 import Divider from "@/components/misc/Divider";
 import CustomInput from "@/components/inputs/CustomInput";
 import Link from "next/link";
-// Temporarily disabled VERIFY_EMAIL_ROUTE until email is set up
-// import { SIGN_IN_ROUTE, VERIFY_EMAIL_ROUTE } from "@/constants/routes";
-import { SIGN_IN_ROUTE } from "@/constants/routes";
+import { SIGN_IN_ROUTE, VERIFY_EMAIL_ROUTE } from "@/constants/routes";
 import SelectInput from "@/components/inputs/SelectInput";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,18 +27,15 @@ const RegisterForm = () => {
 
   const mutation = useMutation({
     mutationFn: register,
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
       showToaster(
         data?.message ||
-          // Temporarily disabled email verification until email is set up
-          // "Your account has been registered successfully! Confirm your email to complete your registration",
-          "Your account has been registered successfully! Please sign in.",
+          "Your account has been registered successfully! Confirm your email to complete your registration",
         "success"
       );
 
-      // Temporarily disabled email verification step until email is set up
-      // push(`${VERIFY_EMAIL_ROUTE}?email=${data?.data?.email}`);
-      push(SIGN_IN_ROUTE);
+      const targetEmail = data?.data?.email || variables.email;
+      push(`${VERIFY_EMAIL_ROUTE}?email=${encodeURIComponent(targetEmail)}`);
     },
     onError: (error) => {
       console.log("error from component", error);

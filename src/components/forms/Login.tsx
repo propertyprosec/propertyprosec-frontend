@@ -4,7 +4,11 @@ import React from "react";
 import Link from "next/link";
 import Divider from "@/components/misc/Divider";
 import CustomInput from "@/components/inputs/CustomInput";
-import { FORGOT_PASSWORD_ROUTE, SIGN_UP_ROUTE } from "@/constants/routes";
+import {
+  FORGOT_PASSWORD_ROUTE,
+  SIGN_UP_ROUTE,
+  VERIFY_EMAIL_ROUTE,
+} from "@/constants/routes";
 import { formStyle } from "@/lib/authSharedStyles";
 import PasswordInput from "@/components/inputs/PasswordInput";
 import { useForm, Controller, SubmitHandler } from "react-hook-form";
@@ -18,21 +22,33 @@ import { AccessToken } from "../../../interface/auth";
 import { useAuth } from "@/hooks/useAuth";
 import { useMutation } from "@tanstack/react-query";
 import { loginApi } from "@/services/auth.service";
+import { useRouter } from "next/navigation";
 
 const LoginForm = () => {
   const { login } = useAuth();
+  const { push } = useRouter();
 
   const mutation = useMutation({
     mutationFn: loginApi,
     onSuccess: async (data) => {
       await login((data as any)?.token as AccessToken);
     },
-    onError: (error) => {
+    onError: (error, variables) => {
       console.log("error", error);
+      const errorMsg = extractServerErrorMessage(error);
       showToaster(
-        extractServerErrorMessage(error) || "An error occurred on login",
+        errorMsg || "An error occurred on login",
         "destructive"
       );
+
+      if (
+        variables?.email &&
+        errorMsg?.toLowerCase().includes("verify your email")
+      ) {
+        push(
+          `${VERIFY_EMAIL_ROUTE}?email=${encodeURIComponent(variables.email.trim())}`
+        );
+      }
     },
   });
 
