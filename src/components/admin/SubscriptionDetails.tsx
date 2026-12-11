@@ -64,7 +64,7 @@ const SubscriptionDetails = ({ subscription }: Props) => {
         </div>
         <CustomButton
           variant="outline"
-          className="w-auto px-4"
+          className="w-auto px-4 "
           onClick={() => router.push(ADMIN_SUBSCRIPTION_ROUTE)}
         >
           ← Back to Subscriptions
