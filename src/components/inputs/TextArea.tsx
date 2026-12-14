@@ -7,7 +7,7 @@ export interface TextareaProps
   extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   errorMessage?: string;
   hideLabel?: boolean;
-  label: string;
+  label: React.ReactNode;
   wrapperClassName?: string;
 }
 

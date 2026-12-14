@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import ErrorMessage from "../misc/ErrorMessage";
 
 interface Props extends React.InputHTMLAttributes<HTMLInputElement> {
-  label: string;
+  label: React.ReactNode;
   wrapperClassName?: string;
   hideLabel?: boolean;
   errorMessage?: string;

@@ -396,9 +396,19 @@ export const approveInvoiceAdminAction = async (invoiceId: string) => {
 export const updateCoInvestmentStatusAction = async (
   projectId: string,
   payload: {
-    status: "OPEN" | "PAUSED" | "FUNDED" | "ACTIVE" | "CLOSED" | "CANCELLED";
+    status:
+      | "PENDING_REVIEW"
+      | "OPEN"
+      | "PAUSED"
+      | "FUNDED"
+      | "ACTIVE"
+      | "CLOSED"
+      | "CANCELLED"
+      | "REJECTED";
     expectedRoiPercent?: number | null;
     holdingPeriodMonths?: number | null;
+    titleVerified?: boolean;
+    reviewNote?: string | null;
   }
 ) => {
   try {
@@ -410,6 +420,8 @@ export const updateCoInvestmentStatusAction = async (
     );
     revalidateTag("admin-co-investments");
     revalidatePath("/admin/co-investments");
+    revalidatePath("/co-invest");
+    revalidatePath(`/co-invest/${projectId}`);
     revalidateCommonAdmin();
     return cleanServerData(res);
   } catch (error) {

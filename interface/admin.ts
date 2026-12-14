@@ -192,6 +192,7 @@ export interface IAdminOverviewData {
       activeDisbursedLoans: number;
       overdueLoans: number;
       openCoInvestments: number;
+      pendingCoInvestments?: number;
       coInvestmentRaised: number;
     };
   };
@@ -206,6 +207,7 @@ export interface IAdminOverviewData {
     pendingWithdrawalAmount: number;
     pendingInvoices: number;
     totalUnverifiedInvoices: number;
+    pendingCoInvestments?: number;
     totalActionItems: number;
   };
   monthlyTrends: Array<{

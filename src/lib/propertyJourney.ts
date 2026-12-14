@@ -117,9 +117,9 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
           "Seller completes closing, hands over keys & title documents, and marks handover complete.",
       },
       {
-        title: "4. Buyer Confirmation & Seller Paid",
+        title: "4. Buyer Confirmation & Closing",
         description:
-          "Confirm key collection in your dashboard so Prosec releases 90% to the seller.",
+          "Confirm key collection in your dashboard to complete the transaction.",
       },
     ],
     escrowSteps: [
@@ -136,8 +136,8 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
         description: "Buyer confirms key and document collection.",
       },
       {
-        title: "Payout Released to Owner",
-        description: "Seller and affiliate wallets credited.",
+        title: "Transaction Completed",
+        description: "Handover confirmed and escrow settled.",
       },
     ],
   },
@@ -188,9 +188,9 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
           "Seller delivers Survey Plan, Allocation & Deed documents and marks handover complete.",
       },
       {
-        title: "4. Document Verification & Seller Paid",
+        title: "4. Document Verification & Closing",
         description:
-          "Verify and confirm land documents so Prosec releases 90% to the seller.",
+          "Verify and confirm land documents in your dashboard to complete closing.",
       },
     ],
     escrowSteps: [
@@ -207,8 +207,8 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
         description: "Buyer verifies and confirms document collection.",
       },
       {
-        title: "Payout Released to Owner",
-        description: "Seller and affiliate wallets credited.",
+        title: "Transaction Completed",
+        description: "Documents verified and escrow settled.",
       },
     ],
   },
@@ -259,9 +259,9 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
           "Landlord prepares tenancy agreement, hands over apartment keys, and marks handover.",
       },
       {
-        title: "4. Move-In Confirmed & Landlord Paid",
+        title: "4. Move-In Confirmed",
         description:
-          "Confirm move-in in your dashboard so Prosec releases 90% to the landlord.",
+          "Confirm move-in in your dashboard to complete tenancy handover.",
       },
     ],
     escrowSteps: [
@@ -278,8 +278,8 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
         description: "Tenant confirms keys collected and move-in.",
       },
       {
-        title: "Payout Released to Owner",
-        description: "Landlord and affiliate wallets credited.",
+        title: "Tenancy Settled",
+        description: "Move-in confirmed and escrow settled.",
       },
     ],
   },
@@ -343,8 +343,8 @@ const JOURNEY_CONFIGS: Record<PropertyJourneyChannel, PropertyJourneyConfig> = {
         description: "Buyer confirms receipt and satisfaction.",
       },
       {
-        title: "Payout Released to Owner",
-        description: "Vendor and affiliate wallets credited.",
+        title: "Order Completed",
+        description: "Delivery confirmed and escrow settled.",
       },
     ],
   },
