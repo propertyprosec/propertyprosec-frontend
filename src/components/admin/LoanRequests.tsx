@@ -37,7 +37,7 @@ const FILTER_TABS: { label: string; value: FilterKey }[] = [
   { label: "All Applications", value: "all" },
   { label: "Pending Review", value: "pending" },
   { label: "Approved", value: "approved" },
-  { label: "Disbursed / Active", value: "disbursed" },
+  { label: "Disbursed", value: "disbursed" },
   { label: "Completed", value: "completed" },
   { label: "Rejected", value: "rejected" },
 ];
@@ -92,7 +92,7 @@ const LoanRequests = (props: Props) => {
           subtitle="Principal + interest collected"
         />
         <Stat
-          title="Active / Disbursed"
+          title="Disbursed"
           value={String(props.statistics?.activeLoans || 0)}
           subtitle="Click to filter active"
           active={activeFilter === "disbursed"}

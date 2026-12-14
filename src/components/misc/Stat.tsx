@@ -26,16 +26,16 @@ export const Stat = (props: {
           : undefined
       }
       className={cn(
-        "bg-white rounded-xl border p-5 shadow-2xs flex flex-col justify-between min-w-[160px] flex-1 transition-all",
+        "bg-white p-4 sm:p-5 flex flex-col justify-between min-w-[140px] transition-colors",
         props.active
-          ? "border-primary ring-2 ring-primary/15 bg-primary/[0.02]"
-          : "border-gray-200",
-        isInteractive &&
-          "cursor-pointer hover:border-gray-300 hover:shadow-xs"
+          ? "bg-primary/[0.025] shadow-[inset_0_-2px_0_0_#0476B9]"
+          : "",
+        isInteractive && "cursor-pointer hover:bg-gray-50/80",
+        props.className
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs uppercase tracking-wider text-gray-500 font-semibold">
+        <p className="text-xs font-medium text-gray-500">
           {props.title}
         </p>
         {props.active && (
@@ -43,11 +43,11 @@ export const Stat = (props: {
         )}
       </div>
       <div className="mt-2">
-        <h2 className="text-2xl font-bold tracking-tight text-gray-900">
+        <h2 className="text-2xl font-semibold tracking-tight text-gray-900 tabular-nums">
           {props.value}
         </h2>
         {props.subtitle && (
-          <p className="text-[11px] text-gray-400 mt-0.5">{props.subtitle}</p>
+          <p className="text-xs text-gray-500 mt-1">{props.subtitle}</p>
         )}
       </div>
     </article>
@@ -61,7 +61,7 @@ export const StatsWrapper = (props: {
   return (
     <div
       className={cn(
-        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4",
+        "rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr divide-y sm:divide-y-0 sm:divide-x divide-gray-100",
         props.className?.replace(/\bbg-primary\b/g, "")
       )}
     >

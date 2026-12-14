@@ -389,7 +389,7 @@ export default function LoanDetail({ loanId, initialLoan = null }: LoanDetailPro
                   <p className="font-medium">{loan.bank.bankName}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Salary / Disbursement Account</p>
+                  <p className="text-gray-500">Disbursement Account</p>
                   <p className="font-medium font-mono">
                     {loan.bank.salaryAccountNumber}
                   </p>
@@ -429,11 +429,11 @@ export default function LoanDetail({ loanId, initialLoan = null }: LoanDetailPro
                   </div>
                 )}
                 <div>
-                  <p className="text-gray-500">Employer / Business Name</p>
+                  <p className="text-gray-500">Employer</p>
                   <p className="font-medium">{loan.employment.employerName}</p>
                 </div>
                 <div>
-                  <p className="text-gray-500">Role / Position</p>
+                  <p className="text-gray-500">Job Title</p>
                   <p className="font-medium">
                     {loan.employment.positionInOffice}
                   </p>

@@ -10,15 +10,7 @@ import {
 import { formatPrice } from "@/lib/payment";
 import { showToaster } from "@/lib/general";
 import CustomButton from "../buttons/CustomButton";
-import {
-  Check,
-  Edit3,
-  Plus,
-  Sparkles,
-  Trash2,
-  Video,
-  X,
-} from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
@@ -210,191 +202,188 @@ export default function PlansPricingManager({ plans, durations }: Props) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-gray-200 rounded-2xl p-5 shadow-2xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSelectedDuration("all")}
-            className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
-              selectedDuration === "all"
-                ? "bg-primary text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            )}
-          >
-            All Cycles ({plans.length})
-          </button>
-          {durations.map((d) => (
+      <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1">
             <button
-              key={d}
               type="button"
-              onClick={() => setSelectedDuration(String(d))}
+              onClick={() => setSelectedDuration("all")}
               className={cn(
-                "px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer",
-                selectedDuration === String(d)
-                  ? "bg-primary text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+                selectedDuration === "all"
+                  ? "bg-primary text-white shadow-2xs"
+                  : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
               )}
             >
-              {d === 1 ? "1 Month" : `${d} Months`}
+              All Cycles ({plans.length})
             </button>
-          ))}
+            {durations.map((d) => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => setSelectedDuration(String(d))}
+                className={cn(
+                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer",
+                  selectedDuration === String(d)
+                    ? "bg-primary text-white shadow-2xs"
+                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                )}
+              >
+                {d === 1 ? "1 Month" : `${d} Months`}
+              </button>
+            ))}
+          </div>
+
+          <CustomButton
+            type="button"
+            variant="primary"
+            className="w-auto px-4 py-1.5 h-9 text-xs sm:text-sm self-start sm:self-auto"
+            onClick={openCreateModal}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Plus className="w-4 h-4" />
+              New Plan
+            </span>
+          </CustomButton>
         </div>
 
-        <CustomButton
-          type="button"
-          variant="primary"
-          className="w-auto px-4 py-2 text-xs sm:text-sm"
-          onClick={openCreateModal}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Plus className="w-4 h-4" />
-            Create Plan / Billing Cycle
-          </span>
-        </CustomButton>
-      </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-gray-200 bg-gray-50/80 text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                <th className="py-3 px-4">Plan Tier</th>
+                <th className="py-3 px-4">Cycle</th>
+                <th className="py-3 px-4 text-right">Price</th>
+                <th className="py-3 px-4">Post Limit</th>
+                <th className="py-3 px-4">Perks</th>
+                <th className="py-3 px-4 text-right">Active Users</th>
+                <th className="py-3 px-4">Status</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-sm">
+              {filteredPlans.map((plan) => {
+                const discount = Number(plan.discountPercentage || 0);
+                const effectivePrice =
+                  discount > 0
+                    ? Math.round(plan.price * (1 - discount / 100) * 100) / 100
+                    : plan.price;
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        {filteredPlans.map((plan) => {
-          const discount = Number(plan.discountPercentage || 0);
-          const effectivePrice =
-            discount > 0
-              ? Math.round(plan.price * (1 - discount / 100) * 100) / 100
-              : plan.price;
+                const perks: string[] = [`Rank #${plan.rankPriority ?? 4}`];
+                if (plan.frontPageEligible) perks.push("Front-page");
+                if (plan.allowVideo) perks.push("Video");
 
-          return (
-            <div
-              key={plan.id}
-              className={cn(
-                "rounded-2xl border bg-white p-5 shadow-2xs flex flex-col justify-between transition-all",
-                plan.isActive === false
-                  ? "border-dashed border-gray-300 opacity-75"
-                  : plan.isPopular
-                    ? "border-2 border-primary"
-                    : "border-gray-200"
-              )}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-base font-bold text-gray-900">
-                        {plan.name}
-                      </h3>
-                      <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-                        {plan.duration === 1 ? "1 mo" : `${plan.duration} mos`}
-                      </span>
-                      {plan.isPopular && (
-                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                          Recommended
-                        </span>
-                      )}
-                      {plan.isActive === false && (
-                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-semibold text-red-700">
-                          Inactive
-                        </span>
-                      )}
-                    </div>
-                    {plan.description && (
-                      <p className="text-xs text-gray-500 mt-1">
-                        {plan.description}
-                      </p>
+                return (
+                  <tr
+                    key={plan.id}
+                    className={cn(
+                      "hover:bg-gray-50/60",
+                      plan.isActive === false && "opacity-65"
                     )}
-                  </div>
+                  >
+                    <td className="py-3.5 px-4 max-w-[220px]">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-900">
+                          {plan.name}
+                        </span>
+                        {plan.isPopular && (
+                          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                            Recommended
+                          </span>
+                        )}
+                      </div>
+                      {plan.description && (
+                        <p className="text-xs text-gray-500 truncate mt-0.5">
+                          {plan.description}
+                        </p>
+                      )}
+                    </td>
 
-                  <div className="text-right text-xs text-gray-500">
-                    <span className="font-semibold text-gray-800">
+                    <td className="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap tabular-nums">
+                      {plan.duration === 1
+                        ? "1 month"
+                        : `${plan.duration} months`}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap tabular-nums">
+                      <span className="font-semibold text-gray-900">
+                        {formatPrice(effectivePrice, plan.currency || "NGN")}
+                      </span>
+                      {discount > 0 && (
+                        <p className="text-[11px] text-gray-400">
+                          <span className="line-through">
+                            {formatPrice(plan.price, plan.currency || "NGN")}
+                          </span>{" "}
+                          <span className="text-emerald-700 font-medium">
+                            (-{discount}%)
+                          </span>
+                        </p>
+                      )}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-xs text-gray-700 whitespace-nowrap tabular-nums">
+                      {plan.postLimit === null || plan.postLimit === undefined
+                        ? "Unlimited"
+                        : `${plan.postLimit} per mo`}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">
+                      {perks.join(" · ")}
+                    </td>
+
+                    <td className="py-3.5 px-4 text-right text-xs font-medium text-gray-900 tabular-nums whitespace-nowrap">
                       {plan.activeSubscribers ?? 0}
-                    </span>{" "}
-                    active
-                  </div>
-                </div>
+                    </td>
 
-                <div className="mt-4 flex flex-wrap items-baseline gap-2 pb-4 border-b border-gray-100">
-                  <span className="text-2xl font-bold text-gray-900">
-                    {formatPrice(effectivePrice, plan.currency || "NGN")}
-                  </span>
-                  {discount > 0 && (
-                    <>
-                      <span className="text-xs text-gray-400 line-through">
-                        {formatPrice(plan.price, plan.currency || "NGN")}
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                        <span
+                          className={cn(
+                            "h-1.5 w-1.5 rounded-full",
+                            plan.isActive === false
+                              ? "bg-gray-400"
+                              : "bg-emerald-500"
+                          )}
+                        />
+                        {plan.isActive === false ? "Hidden" : "Active"}
                       </span>
-                      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        -{discount}%
-                      </span>
-                    </>
-                  )}
-                </div>
+                    </td>
 
-                {/* Entitlement Pills */}
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">
-                    Posts:{" "}
-                    {plan.postLimit === null || plan.postLimit === undefined
-                      ? "Unlimited"
-                      : `${plan.postLimit}/mo`}
-                  </span>
-                  <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-700">
-                    Rank Priority: #{plan.rankPriority ?? 4}
-                  </span>
-                  {plan.frontPageEligible && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-1 text-[11px] font-medium text-amber-800">
-                      <Sparkles className="w-3 h-3" /> Front Page
-                    </span>
-                  )}
-                  {plan.allowVideo && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200 px-2 py-1 text-[11px] font-medium text-blue-700">
-                      <Video className="w-3 h-3" /> Video
-                    </span>
-                  )}
-                </div>
-
-                <ul className="mt-4 space-y-1.5 text-xs text-gray-600">
-                  {(Array.isArray(plan.features) ? plan.features : []).map(
-                    (feat, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <Check className="w-3.5 h-3.5 text-primary shrink-0 mt-0.5" />
-                        <span>{feat}</span>
-                      </li>
-                    )
-                  )}
-                </ul>
-              </div>
-
-              <div className="mt-5 pt-4 border-t border-gray-100 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => openEditModal(plan)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  Edit Pricing & Perks
-                </button>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleToggleActive(plan)}
-                    className="rounded-lg border border-gray-200 hover:bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600 cursor-pointer"
-                  >
-                    {plan.isActive === false ? "Activate" : "Hide"}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleDelete(plan)}
-                    className="rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-50 p-1.5 text-red-600 cursor-pointer"
-                    title="Delete or archive plan"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => openEditModal(plan)}
+                          className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700 cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleToggleActive(plan)}
+                          className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-600 cursor-pointer"
+                        >
+                          {plan.isActive === false ? "Activate" : "Hide"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleDelete(plan)}
+                          className="rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-50 p-1.5 text-red-600 cursor-pointer"
+                          title="Delete or archive plan"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Create / Edit Modal */}

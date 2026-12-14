@@ -36,7 +36,9 @@ import {
   ExternalLink,
   FileText,
   Layers,
+  Minus,
   Percent,
+  Plus,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -288,23 +290,15 @@ export default function CoInvestmentDetailPage() {
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 text-xs">
               <div>
-                <LabelWithTooltip
-                  label="Target Raise"
-                  tooltip={COINVEST_TERMS.targetRaise}
-                  className="text-gray-500"
-                />
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                <span className="text-gray-500">Target Raise</span>
+                <p className="text-sm font-semibold text-gray-900 mt-0.5 tabular-nums">
                   {formatPrice(project.targetAmount, project.currency)}
                 </p>
               </div>
 
               <div>
-                <LabelWithTooltip
-                  label="Market Valuation"
-                  tooltip={COINVEST_TERMS.valuation}
-                  className="text-gray-500"
-                />
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                <span className="text-gray-500">Market Valuation</span>
+                <p className="text-sm font-semibold text-gray-900 mt-0.5 tabular-nums">
                   {project.propertyValuation
                     ? formatPrice(project.propertyValuation, project.currency)
                     : "On request"}
@@ -317,7 +311,7 @@ export default function CoInvestmentDetailPage() {
                   tooltip={COINVEST_TERMS.vendorEquity}
                   className="text-gray-500"
                 />
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                <p className="text-sm font-semibold text-gray-900 mt-0.5 tabular-nums">
                   {project.vendorEquityPercent !== null &&
                   project.vendorEquityPercent !== undefined
                     ? `${project.vendorEquityPercent}% retained`
@@ -326,38 +320,26 @@ export default function CoInvestmentDetailPage() {
               </div>
 
               <div>
-                <LabelWithTooltip
-                  label="Return Source"
-                  tooltip={COINVEST_TERMS.returnSource}
-                  className="text-gray-500"
-                />
+                <span className="text-gray-500">Return Source</span>
                 <p className="text-sm font-semibold text-gray-900 mt-0.5">
                   {formatEnumLabel(project.returnType, "Rental & Appreciation")}
                 </p>
               </div>
 
               <div>
-                <LabelWithTooltip
-                  label="Payout Schedule"
-                  tooltip={COINVEST_TERMS.payoutSchedule}
-                  className="text-gray-500"
-                />
+                <span className="text-gray-500">Payout Schedule</span>
                 <p className="text-sm font-semibold text-gray-900 mt-0.5">
                   {formatEnumLabel(project.payoutFrequency, "At Maturity")}
                 </p>
               </div>
 
               <div>
-                <LabelWithTooltip
-                  label="Equity per Slot"
-                  tooltip={COINVEST_TERMS.ownershipShare}
-                  className="text-gray-500"
-                />
-                <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                <span className="text-gray-500">Equity per Slot</span>
+                <p className="text-sm font-semibold text-gray-900 mt-0.5 tabular-nums">
                   {(
                     100 / Math.max(1, Number(project.totalSlots || 1))
                   ).toFixed(2)}
-                  % / slot
+                  %
                 </p>
               </div>
 
@@ -376,11 +358,7 @@ export default function CoInvestmentDetailPage() {
               </div>
 
               <div>
-                <LabelWithTooltip
-                  label="Title Type"
-                  tooltip={COINVEST_TERMS.titleDocument}
-                  className="text-gray-500"
-                />
+                <span className="text-gray-500">Title Type</span>
                 <p className="text-sm font-semibold text-gray-900 mt-0.5">
                   {project.titleDocumentType || "Disclosed to legal"}
                 </p>
@@ -497,10 +475,7 @@ export default function CoInvestmentDetailPage() {
           <div className="p-4 sm:p-5 rounded-xl bg-gray-50 border border-gray-200/80 space-y-4">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-                <LabelWithTooltip
-                  label="Exit Strategy"
-                  tooltip={COINVEST_TERMS.exitStrategy}
-                />
+                Exit Strategy
               </h3>
               <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-line">
                 {project.exitStrategy ||
@@ -512,10 +487,7 @@ export default function CoInvestmentDetailPage() {
 
             <div className="pt-3 border-t border-gray-200/80">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-                <LabelWithTooltip
-                  label="Risk Notes"
-                  tooltip={COINVEST_TERMS.riskDisclosure}
-                />
+                Risk Notes
               </h3>
               <p className="text-xs text-gray-600 leading-relaxed whitespace-pre-line">
                 {project.riskDisclosure ||
@@ -525,22 +497,21 @@ export default function CoInvestmentDetailPage() {
           </div>
         </div>
 
-        {/* RIGHT COLUMN (5 cols): Header, Price, Specs, Calculator, CTA, Sponsor */}
-        <div className="lg:col-span-5 lg:sticky lg:top-24">
-          <div className="space-y-4">
-            {/* Badges — matches ProductDetails & PropertyDetails */}
+        {/* RIGHT COLUMN (5 cols): Consolidated Investment Panel */}
+        <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-5">
+          {/* Header & Badges */}
+          <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-primary/10 text-primary">
                 {project.propertyType || "Real Estate"}
               </span>
               {project.developmentStage && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
-                  <span>{formatEnumLabel(project.developmentStage)}</span>
-                  <TermTooltip text={COINVEST_TERMS.developmentStage} />
+                <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+                  {formatEnumLabel(project.developmentStage)}
                 </span>
               )}
               <span
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold uppercase ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium capitalize ${
                   project.status === "OPEN"
                     ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                     : project.status === "PENDING_REVIEW"
@@ -548,7 +519,7 @@ export default function CoInvestmentDetailPage() {
                       : "bg-gray-100 text-gray-700 border border-gray-200"
                 }`}
               >
-                {project.status.replace(/_/g, " ")}
+                {project.status.replace(/_/g, " ").toLowerCase()}
               </span>
             </div>
 
@@ -560,37 +531,51 @@ export default function CoInvestmentDetailPage() {
                 <p className="text-sm text-gray-500 mt-1">{locationDisplay}</p>
               )}
             </div>
+          </div>
 
-            {/* Price & Funding Box — matches PropertyDetails Listing Price box */}
-            <div className="p-4 rounded-xl bg-gray-50 border border-gray-200/80 space-y-3">
+          {/* Moderation Notice for Owner/Admin */}
+          {project.status !== "OPEN" && isOwnerOrAdmin && (
+            <div className="p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-1">
+              <p>
+                Moderation Status:{" "}
+                <span className="font-semibold capitalize text-gray-900">
+                  {project.status.replace(/_/g, " ").toLowerCase()}
+                </span>
+              </p>
+              {project.reviewNote && (
+                <p className="text-gray-600">
+                  Note: <span className="font-medium">{project.reviewNote}</span>
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Unified Editorial Investment Card */}
+          <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden divide-y divide-gray-100">
+            {/* Price & Funding Progress */}
+            <div className="p-5 space-y-3 bg-gray-50/50">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wider text-gray-500 mb-0.5">
-                    <LabelWithTooltip
-                      label="Slot Price"
-                      tooltip={COINVEST_TERMS.pricePerSlot}
-                    />
+                  <p className="text-xs font-medium text-gray-500 mb-0.5">
+                    Slot Price
                   </p>
-                  <p className="text-2xl font-bold text-primary tracking-tight">
+                  <p className="text-2xl font-bold text-primary tracking-tight tabular-nums">
                     {formatPrice(project.pricePerSlot, project.currency)}
                     <span className="text-sm font-normal text-gray-500 ml-1">
-                      / slot
+                      per slot
                     </span>
                   </p>
                 </div>
 
                 {project.titleVerified && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Title Verified</span>
-                    <TermTooltip
-                      text={COINVEST_TERMS.titleVerified}
-                      className="text-emerald-600 hover:text-emerald-800"
-                    />
                   </span>
                 )}
               </div>
 
-              <div className="pt-2.5 border-t border-gray-200/80 space-y-1.5">
+              <div className="space-y-1.5 tabular-nums">
                 <div className="flex items-center justify-between text-xs text-gray-600">
                   <span>
                     Raised:{" "}
@@ -610,189 +595,165 @@ export default function CoInvestmentDetailPage() {
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Feature Row — matches ProductDetails lines 525-596 */}
-          <div className="my-5 grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-xl border border-gray-200 bg-white text-xs text-gray-600">
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-gray-400 shrink-0" />
-              <div>
-                <p className="text-[10px] uppercase text-gray-400">Slots</p>
-                <p className="font-semibold text-gray-800">
-                  {project.availableSlots} / {project.totalSlots} left
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Percent className="w-4 h-4 text-gray-400 shrink-0" />
-              <div>
-                <p className="text-[10px] uppercase text-gray-400">
-                  <LabelWithTooltip
-                    label="Est. Net ROI"
-                    tooltip={`${COINVEST_TERMS.expectedRoi} ${COINVEST_TERMS.roiBasis}`}
-                  />
-                </p>
-                <p className="font-semibold text-gray-800">
-                  {project.expectedRoiPercent !== null &&
-                  project.expectedRoiPercent !== undefined
-                    ? `${project.expectedRoiPercent}% ${
-                        project.roiBasis === "TOTAL_PERIOD" ? "total" : "p.a."
-                      }`
-                    : "Market"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-gray-400 shrink-0" />
-              <div>
-                <p className="text-[10px] uppercase text-gray-400">
-                  <LabelWithTooltip
-                    label="Holding"
-                    tooltip={COINVEST_TERMS.holdingPeriod}
-                  />
-                </p>
-                <p className="font-semibold text-gray-800">
-                  {project.holdingPeriodMonths
-                    ? `${project.holdingPeriodMonths} months`
-                    : "Flexible"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Users className="w-4 h-4 text-gray-400 shrink-0" />
-              <div>
-                <p className="text-[10px] uppercase text-gray-400">Co-Owners</p>
-                <p className="font-semibold text-gray-800">
-                  {coOwnerCount} active
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-gray-400 shrink-0" />
-              <div>
-                <p className="text-[10px] uppercase text-gray-400">
-                  <LabelWithTooltip
-                    label="Min / Max"
-                    tooltip={COINVEST_TERMS.minMaxSlots}
-                  />
-                </p>
-                <p className="font-semibold text-gray-800">
-                  {minSlots} – {project.maxSlotsPerInvestor || project.totalSlots} slots
-                </p>
-              </div>
-            </div>
-
-            {project.fundingDeadline && (
-              <div className="flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
+            {/* Key Deal Metrics */}
+            <div className="p-5 grid grid-cols-2 gap-4 text-xs">
+              <div className="flex items-center gap-2.5">
+                <Layers className="w-4 h-4 text-gray-400 shrink-0" />
                 <div>
-                  <p className="text-[10px] uppercase text-gray-400">
-                    <LabelWithTooltip
-                      label="Closes"
-                      tooltip={COINVEST_TERMS.fundingDeadline}
-                    />
-                  </p>
-                  <p className="font-semibold text-gray-800">
-                    {formatDate(project.fundingDeadline)}
+                  <p className="text-[11px] text-gray-500">Available Slots</p>
+                  <p className="font-semibold text-gray-900 tabular-nums">
+                    {project.availableSlots} of {project.totalSlots}
                   </p>
                 </div>
               </div>
-            )}
-          </div>
 
-          {/* Moderation Notice for Owner/Admin */}
-          {project.status !== "OPEN" && isOwnerOrAdmin && (
-            <div className="mb-5 p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-xs text-gray-700 space-y-1">
-              <p>
-                Moderation Status:{" "}
-                <span className="font-semibold uppercase text-gray-900">
-                  {project.status.replace(/_/g, " ")}
-                </span>
-              </p>
-              {project.reviewNote && (
-                <p className="text-gray-600">
-                  Note: <span className="font-medium">{project.reviewNote}</span>
-                </p>
+              <div className="flex items-center gap-2.5">
+                <Percent className="w-4 h-4 text-gray-400 shrink-0" />
+                <div>
+                  <p className="text-[11px] text-gray-500">
+                    <LabelWithTooltip
+                      label="Est. Net ROI"
+                      tooltip={`${COINVEST_TERMS.expectedRoi} ${COINVEST_TERMS.roiBasis}`}
+                    />
+                  </p>
+                  <p className="font-semibold text-gray-900 tabular-nums">
+                    {project.expectedRoiPercent !== null &&
+                    project.expectedRoiPercent !== undefined
+                      ? `${project.expectedRoiPercent}% ${
+                          project.roiBasis === "TOTAL_PERIOD" ? "total" : "p.a."
+                        }`
+                      : "Market"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-gray-400 shrink-0" />
+                <div>
+                  <p className="text-[11px] text-gray-500">Holding Period</p>
+                  <p className="font-semibold text-gray-900 tabular-nums">
+                    {project.holdingPeriodMonths
+                      ? `${project.holdingPeriodMonths} months`
+                      : "Flexible"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Users className="w-4 h-4 text-gray-400 shrink-0" />
+                <div>
+                  <p className="text-[11px] text-gray-500">Slot Limit</p>
+                  <p className="font-semibold text-gray-900 tabular-nums">
+                    {minSlots} – {project.maxSlotsPerInvestor || project.totalSlots} ({coOwnerCount} owners)
+                  </p>
+                </div>
+              </div>
+
+              {project.fundingDeadline && (
+                <div className="col-span-2 flex items-center gap-2.5 pt-1">
+                  <Calendar className="w-4 h-4 text-gray-400 shrink-0" />
+                  <p className="text-xs text-gray-600">
+                    Closes{" "}
+                    <span className="font-medium text-gray-900">
+                      {formatDate(project.fundingDeadline)}
+                    </span>
+                  </p>
+                </div>
               )}
             </div>
-          )}
 
-          {/* Slot Calculator */}
-          <div className="mb-5 p-4 rounded-xl border border-gray-200 bg-white space-y-3">
-            <CustomInput
-              label={
-                <LabelWithTooltip
-                  label={`Select Slots (${minSlots} – ${maxSlots})`}
-                  tooltip={COINVEST_TERMS.slot}
-                />
-              }
-              type="number"
-              min={minSlots}
-              max={maxSlots}
-              value={String(safeSlots)}
-              onChange={(e) => {
-                const v = Number(e.target.value) || minSlots;
-                setEstimatorSlots(Math.max(minSlots, Math.min(maxSlots, v)));
-              }}
-            />
+            {/* Interactive Slot Estimator & CTA */}
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-700 mb-1.5">
+                  Select Slots ({minSlots} – {maxSlots})
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEstimatorSlots((prev) => Math.max(minSlots, prev - 1))
+                    }
+                    disabled={safeSlots <= minSlots}
+                    aria-label="Decrease slots"
+                    className="h-10 w-10 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <CustomInput
+                    label="Select Slots"
+                    hideLabel
+                    wrapperClassName="flex-1"
+                    type="number"
+                    min={minSlots}
+                    max={maxSlots}
+                    value={String(safeSlots)}
+                    onChange={(e) => {
+                      const v = Number(e.target.value) || minSlots;
+                      setEstimatorSlots(Math.max(minSlots, Math.min(maxSlots, v)));
+                    }}
+                    className="text-center tabular-nums"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEstimatorSlots((prev) => Math.min(maxSlots, prev + 1))
+                    }
+                    disabled={safeSlots >= maxSlots}
+                    aria-label="Increase slots"
+                    className="h-10 w-10 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
 
-            <div className="space-y-1.5 text-xs pt-1 text-gray-600">
-              <div className="flex justify-between">
-                <LabelWithTooltip
-                  label="Ownership Share"
-                  tooltip={COINVEST_TERMS.ownershipShare}
-                />
-                <span className="font-semibold text-gray-900">
-                  {estimatedSharePct}%
-                </span>
+              <div className="space-y-1.5 text-xs text-gray-600 tabular-nums">
+                <div className="flex justify-between">
+                  <span>Ownership Share</span>
+                  <span className="font-semibold text-gray-900">
+                    {estimatedSharePct}%
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Total Amount</span>
+                  <span className="font-semibold text-gray-900">
+                    {formatPrice(estimatedCost, project.currency)}
+                  </span>
+                </div>
+                {projection.estimatedGain !== null &&
+                  projection.projectedTotal !== null && (
+                    <div className="flex justify-between pt-1.5 border-t border-gray-100 text-gray-900 font-semibold">
+                      <span>Est. Value at Exit</span>
+                      <span className="text-emerald-700">
+                        {formatPrice(projection.projectedTotal, project.currency)}
+                      </span>
+                    </div>
+                  )}
               </div>
-              <div className="flex justify-between">
-                <span>Total Amount</span>
-                <span className="font-semibold text-gray-900">
-                  {formatPrice(estimatedCost, project.currency)}
-                </span>
-              </div>
-              {projection.estimatedGain !== null &&
-                projection.projectedTotal !== null && (
-                  <div className="flex justify-between pt-1.5 border-t border-gray-100 text-gray-900 font-semibold">
-                    <LabelWithTooltip
-                      label="Est. Value at Exit"
-                      tooltip={COINVEST_TERMS.projectedExitValue}
-                    />
-                    <span className="text-emerald-700">
-                      {formatPrice(projection.projectedTotal, project.currency)}
-                    </span>
-                  </div>
-                )}
+
+              <CustomButton
+                type="button"
+                className="w-full"
+                disabled={!canInvest}
+                onClick={() => setShowCheckout(true)}
+              >
+                {canInvest
+                  ? `Acquire Slots — ${formatPrice(
+                      estimatedCost,
+                      project.currency
+                    )}`
+                  : isDeadlinePassed
+                    ? "Funding Window Closed"
+                    : project.status === "OPEN"
+                      ? "Fully Subscribed"
+                      : `Status: ${formatEnumLabel(project.status)}`}
+              </CustomButton>
             </div>
           </div>
 
-          {/* Primary Action */}
-          <div className="mb-6">
-            <CustomButton
-              type="button"
-              className="w-full"
-              disabled={!canInvest}
-              onClick={() => setShowCheckout(true)}
-            >
-              {canInvest
-                ? `Acquire Slots — ${formatPrice(
-                    estimatedCost,
-                    project.currency
-                  )}`
-                : isDeadlinePassed
-                  ? "Funding Window Closed"
-                  : project.status === "OPEN"
-                    ? "Fully Subscribed"
-                    : `Status: ${project.status.replace(/_/g, " ")}`}
-            </CustomButton>
-          </div>
-
-          {/* Sponsor Information — matches Sold By in ProductDetails */}
+          {/* Sponsor Information */}
           {project.creator && (
             <div className="p-4 bg-gray-50 border border-gray-200/80 rounded-xl">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">

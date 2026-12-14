@@ -19,16 +19,7 @@ import { showToaster } from "@/lib/general";
 import { formatPrice } from "@/lib/payment";
 import CustomButton from "../buttons/CustomButton";
 import TopHeading from "../misc/TopHeading";
-import {
-  Building2,
-  Edit3,
-  FolderPlus,
-  Layers,
-  Package,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Edit3, Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { SelectField } from "@/components/ui/select-field";
@@ -325,9 +316,9 @@ export default function CategoriesCatalogManager({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <TopHeading title="Categories, Subcategories & Catalog" />
+          <TopHeading title="Categories & Catalog" />
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
-            Create and organize property & marketplace categories, per-category fee overrides, property types, amenities, and title documents.
+            Organize property and marketplace categories, fee overrides, property types, amenities, and title documents.
           </p>
         </div>
 
@@ -335,468 +326,529 @@ export default function CategoriesCatalogManager({
           <CustomButton
             type="button"
             variant="primary"
-            className="w-auto px-4"
+            className="w-auto px-4 self-start sm:self-auto"
             onClick={() => openCreateCategory(activeTab)}
           >
             <span className="inline-flex items-center gap-1.5">
-              <FolderPlus className="w-4 h-4" />
+              <Plus className="w-4 h-4" />
               New {activeTab === "property" ? "Property" : "Product"} Category
             </span>
           </CustomButton>
         )}
       </div>
 
-      {/* Tabs */}
-      <div className="inline-flex flex-wrap rounded-xl border border-gray-200 bg-white p-1 gap-1">
-        <button
-          type="button"
-          onClick={() => setActiveTab("property")}
-          className={cn(
-            "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer transition-colors",
-            activeTab === "property"
-              ? "bg-primary text-white"
-              : "text-gray-600 hover:text-gray-900"
-          )}
-        >
-          <Building2 className="w-4 h-4" />
-          Property Categories (
-          {categories.filter((c) => c.type === "property").length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("product")}
-          className={cn(
-            "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer transition-colors",
-            activeTab === "product"
-              ? "bg-primary text-white"
-              : "text-gray-600 hover:text-gray-900"
-          )}
-        >
-          <Package className="w-4 h-4" />
-          Product Categories (
-          {categories.filter((c) => c.type === "product").length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("attributes")}
-          className={cn(
-            "inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer transition-colors",
-            activeTab === "attributes"
-              ? "bg-primary text-white"
-              : "text-gray-600 hover:text-gray-900"
-          )}
-        >
-          <Layers className="w-4 h-4" />
-          Property Types, Amenities & Docs
-        </button>
-      </div>
-
       {activeTab !== "attributes" ? (
-        <div className="space-y-4">
-          {filteredCategories.map((cat) => (
-            <div
-              key={cat.id}
-              className={cn(
-                "rounded-2xl border bg-white p-5 shadow-2xs space-y-4",
-                cat.status === "inactive"
-                  ? "border-dashed border-gray-300 opacity-75"
-                  : "border-gray-200"
-              )}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-bold text-gray-900">
-                      {cat.name}
-                    </h3>
-                    <span
+        <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setActiveTab("property")}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors bg-primary text-white shadow-2xs"
+              >
+                Property Categories (
+                {categories.filter((c) => c.type === "property").length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("product")}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              >
+                Product Categories (
+                {categories.filter((c) => c.type === "product").length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("attributes")}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+              >
+                Catalog Attributes
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-gray-200 bg-gray-50/80 text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Subcategories</th>
+                  <th className="py-3 px-4">Fee Overrides</th>
+                  <th className="py-3 px-4 text-right">Listings</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-sm">
+                {filteredCategories.map((cat) => {
+                  const overrides: string[] = [];
+                  if (
+                    cat.inspectionFee !== null &&
+                    cat.inspectionFee !== undefined
+                  ) {
+                    overrides.push(
+                      `Inspection ${formatPrice(cat.inspectionFee)}`
+                    );
+                  }
+                  if (
+                    cat.affiliateCommissionRate !== null &&
+                    cat.affiliateCommissionRate !== undefined
+                  ) {
+                    overrides.push(
+                      `Affiliate ${(cat.affiliateCommissionRate * 100).toFixed(1)}%`
+                    );
+                  }
+                  if (
+                    cat.escrowPlatformFeeRate !== null &&
+                    cat.escrowPlatformFeeRate !== undefined
+                  ) {
+                    overrides.push(
+                      `Platform ${(cat.escrowPlatformFeeRate * 100).toFixed(1)}%`
+                    );
+                  }
+
+                  return (
+                    <tr
+                      key={cat.id}
                       className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize",
-                        cat.status === "active"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-gray-100 text-gray-600"
+                        "hover:bg-gray-50/60 align-top",
+                        cat.status === "inactive" && "opacity-65"
                       )}
                     >
-                      {cat.status}
-                    </span>
-                    <span className="text-xs text-gray-400">
-                      Order: {cat.sortOrder ?? 0} • {cat.totalListings} listing(s)
-                    </span>
-                  </div>
+                      <td className="py-3.5 px-4 max-w-[220px]">
+                        <p className="font-medium text-gray-900">{cat.name}</p>
+                        {cat.description && (
+                          <p className="text-xs text-gray-500 line-clamp-2 mt-0.5">
+                            {cat.description}
+                          </p>
+                        )}
+                        <p className="text-[11px] text-gray-400 mt-0.5 tabular-nums">
+                          Order {cat.sortOrder ?? 0}
+                        </p>
+                      </td>
 
-                  {cat.description && (
-                    <p className="text-xs text-gray-500 mt-1">
-                      {cat.description}
-                    </p>
-                  )}
+                      <td className="py-3.5 px-4 max-w-[340px]">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(cat.subcategories || []).map((sub) => (
+                            <span
+                              key={sub.id}
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs",
+                                sub.status === "inactive"
+                                  ? "border-dashed border-gray-300 bg-gray-50 text-gray-400"
+                                  : "border-gray-200 bg-gray-50 text-gray-800"
+                              )}
+                            >
+                              <span>{sub.name}</span>
+                              {typeof sub.listingCount === "number" && (
+                                <span className="text-[10px] text-gray-400 tabular-nums">
+                                  ({sub.listingCount})
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => openEditSubcategory(cat, sub)}
+                                className="text-gray-400 hover:text-primary cursor-pointer"
+                                title="Edit subcategory"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSubcategory(sub)}
+                                className="text-gray-400 hover:text-red-600 cursor-pointer"
+                                title="Delete subcategory"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </span>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => openCreateSubcategory(cat)}
+                            className="inline-flex items-center gap-0.5 rounded-md border border-dashed border-gray-300 px-2 py-0.5 text-xs font-medium text-gray-600 hover:border-primary hover:text-primary cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" />
+                            Add
+                          </button>
+                        </div>
+                      </td>
 
-                  {/* Per-category fee overrides display */}
-                  <div className="flex flex-wrap gap-2 mt-2">
-                    {cat.inspectionFee !== null &&
-                      cat.inspectionFee !== undefined && (
-                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                          Inspection Override: {formatPrice(cat.inspectionFee)}
+                      <td className="py-3.5 px-4 text-xs text-gray-600">
+                        {overrides.length > 0 ? (
+                          <div className="space-y-0.5 tabular-nums">
+                            {overrides.map((ov) => (
+                              <p key={ov}>{ov}</p>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-gray-400">Default</span>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-medium text-gray-900 tabular-nums whitespace-nowrap">
+                        {cat.totalListings}
+                      </td>
+
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700 capitalize">
+                          <span
+                            className={cn(
+                              "h-1.5 w-1.5 rounded-full",
+                              cat.status === "active"
+                                ? "bg-emerald-500"
+                                : "bg-gray-400"
+                            )}
+                          />
+                          {cat.status}
                         </span>
-                      )}
-                    {cat.affiliateCommissionRate !== null &&
-                      cat.affiliateCommissionRate !== undefined && (
-                        <span className="rounded-md bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700">
-                          Affiliate Override:{" "}
-                          {(cat.affiliateCommissionRate * 100).toFixed(2)}%
-                        </span>
-                      )}
-                    {cat.escrowPlatformFeeRate !== null &&
-                      cat.escrowPlatformFeeRate !== undefined && (
-                        <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                          Platform Fee Override:{" "}
-                          {(cat.escrowPlatformFeeRate * 100).toFixed(2)}%
-                        </span>
-                      )}
-                  </div>
-                </div>
+                      </td>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openCreateSubcategory(cat)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 hover:bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> Add Subcategory
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openEditCategory(cat)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-gray-200 hover:bg-gray-50 px-3 py-1.5 text-xs font-semibold text-gray-700 cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleDeleteCategory(cat)}
-                    className="rounded-lg border border-red-200 bg-red-50/60 hover:bg-red-50 p-1.5 text-red-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditCategory(cat)}
+                            className="rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-700 cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleDeleteCategory(cat)}
+                            className="rounded-lg border border-red-200 bg-red-50/50 hover:bg-red-50 p-1.5 text-red-600 cursor-pointer"
+                            title="Delete category"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        /* Tab 3: Catalog Attributes Split-Section Sheet */
+        <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="px-4 py-3 border-b border-gray-100 bg-gray-50/50 flex flex-wrap items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setActiveTab("property")}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+            >
+              Property Categories (
+              {categories.filter((c) => c.type === "property").length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("product")}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+            >
+              Product Categories (
+              {categories.filter((c) => c.type === "product").length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("attributes")}
+              className="px-3.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors bg-primary text-white shadow-2xs"
+            >
+              Catalog Attributes
+            </button>
+          </div>
 
-              {/* Subcategories */}
-              <div className="pt-3 border-t border-gray-100">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400 mb-2">
-                  Subcategories ({cat.subcategories?.length || 0})
+          <div className="divide-y divide-gray-100">
+            {/* Section 1: Property Types */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6">
+              <div className="md:col-span-4 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Property Types ({catalogState.propertyTypes.length})
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  Classification controls which upload fields appear (for example, Land hides bedrooms and requests plot size).
                 </p>
-                {!cat.subcategories || cat.subcategories.length === 0 ? (
-                  <p className="text-xs text-gray-400">
-                    No subcategories yet. Click &ldquo;Add Subcategory&rdquo; to create one.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {cat.subcategories.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className={cn(
-                          "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs",
-                          sub.status === "inactive"
-                            ? "border-dashed border-gray-300 bg-gray-50 text-gray-400"
-                            : "border-gray-200 bg-gray-50/70 text-gray-800"
-                        )}
+              </div>
+              <div className="md:col-span-8 space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {catalogState.propertyTypes.map((type) => {
+                    const isLand =
+                      catalogState.landPropertyTypes.includes(type);
+                    const isComm =
+                      catalogState.commercialPropertyTypes.includes(type);
+                    return (
+                      <span
+                        key={type}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-800"
                       >
-                        <span className="font-medium">{sub.name}</span>
-                        {typeof sub.listingCount === "number" && (
-                          <span className="text-[10px] text-gray-400">
-                            ({sub.listingCount})
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => openEditSubcategory(cat, sub)}
-                          className="text-gray-400 hover:text-primary cursor-pointer"
-                          title="Edit subcategory"
+                        <span>{type}</span>
+                        <span
+                          className={cn(
+                            "rounded px-1.5 py-0.2 text-[10px]",
+                            isLand
+                              ? "bg-amber-100 text-amber-800"
+                              : isComm
+                                ? "bg-blue-100 text-blue-800"
+                                : "bg-emerald-100 text-emerald-800"
+                          )}
                         >
-                          <Edit3 className="w-3 h-3" />
-                        </button>
+                          {isLand
+                            ? "Land"
+                            : isComm
+                              ? "Commercial"
+                              : "Residential"}
+                        </span>
                         <button
                           type="button"
-                          onClick={() => handleDeleteSubcategory(sub)}
+                          onClick={() => removePropertyType(type)}
                           className="text-gray-400 hover:text-red-600 cursor-pointer"
-                          title="Delete subcategory"
                         >
                           <X className="w-3 h-3" />
                         </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        /* Tab 3: Property Types, Amenities & Title Documents */
-        <div className="space-y-6">
-          {/* Property Types */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
-            <div>
-              <h3 className="text-base font-bold text-gray-900">
-                Property Types ({catalogState.propertyTypes.length})
-              </h3>
-              <p className="text-xs text-gray-500">
-                Classification determines which upload fields appear (e.g. Land hides bedrooms/bathrooms and requires plot size).
-              </p>
-            </div>
+                      </span>
+                    );
+                  })}
+                </div>
 
-            <div className="flex flex-wrap gap-2">
-              {catalogState.propertyTypes.map((type) => {
-                const isLand = catalogState.landPropertyTypes.includes(type);
-                const isComm =
-                  catalogState.commercialPropertyTypes.includes(type);
-                return (
-                  <span
-                    key={type}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs font-medium text-gray-800"
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    type="text"
+                    placeholder="New property type (e.g. Duplex, Studio)"
+                    value={newPropType}
+                    onChange={(e) => setNewPropType(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-300 px-3 text-sm flex-1 min-w-[200px]"
+                  />
+                  <SelectField
+                    value={newPropTypeClass}
+                    onChange={(e) => setNewPropTypeClass(e.target.value as any)}
+                    className="h-9 rounded-lg border border-gray-300 px-3 text-sm bg-white w-auto"
                   >
-                    <span>{type}</span>
-                    <span
-                      className={cn(
-                        "rounded px-1.5 py-0.2 text-[10px]",
-                        isLand
-                          ? "bg-amber-100 text-amber-800"
-                          : isComm
-                            ? "bg-blue-100 text-blue-800"
-                            : "bg-emerald-100 text-emerald-800"
-                      )}
-                    >
-                      {isLand ? "Land" : isComm ? "Commercial" : "Residential"}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removePropertyType(type)}
-                      className="text-gray-400 hover:text-red-600 cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Input
-                type="text"
-                placeholder="New property type (e.g. Duplex, Studio)"
-                value={newPropType}
-                onChange={(e) => setNewPropType(e.target.value)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm flex-1 min-w-[200px]"
-              />
-              <SelectField
-                value={newPropTypeClass}
-                onChange={(e) => setNewPropTypeClass(e.target.value as any)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white w-auto"
-              >
-                <option value="residential">Residential</option>
-                <option value="commercial">Commercial</option>
-                <option value="land">Land / Plot</option>
-              </SelectField>
-              <CustomButton
-                type="button"
-                variant="outline"
-                className="w-auto px-4"
-                onClick={addPropertyType}
-              >
-                + Add Type
-              </CustomButton>
-            </div>
-          </div>
-
-          {/* Building & Land Amenities */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
-              <h3 className="text-base font-bold text-gray-900">
-                Building Amenities ({catalogState.propertyAmenities.length})
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {catalogState.propertyAmenities.map((am) => (
-                  <span
-                    key={am}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700"
-                  >
-                    {am}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCatalogState({
-                          ...catalogState,
-                          propertyAmenities:
-                            catalogState.propertyAmenities.filter(
-                              (x) => x !== am
-                            ),
-                        })
-                      }
-                      className="text-gray-400 hover:text-red-600 cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <Input
-                  type="text"
-                  placeholder="Add building amenity (e.g. Solar Inverter)"
-                  value={newPropAmenity}
-                  onChange={(e) => setNewPropAmenity(e.target.value)}
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm flex-1"
-                />
-                <CustomButton
-                  type="button"
-                  variant="outline"
-                  className="w-auto px-3"
-                  onClick={() => {
-                    if (!newPropAmenity.trim()) return;
-                    setCatalogState({
-                      ...catalogState,
-                      propertyAmenities: [
-                        ...catalogState.propertyAmenities,
-                        newPropAmenity.trim(),
-                      ],
-                    });
-                    setNewPropAmenity("");
-                  }}
-                >
-                  Add
-                </CustomButton>
-              </div>
-            </div>
-
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
-              <h3 className="text-base font-bold text-gray-900">
-                Land Amenities ({catalogState.landAmenities.length})
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {catalogState.landAmenities.map((am) => (
-                  <span
-                    key={am}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700"
-                  >
-                    {am}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCatalogState({
-                          ...catalogState,
-                          landAmenities: catalogState.landAmenities.filter(
-                            (x) => x !== am
-                          ),
-                        })
-                      }
-                      className="text-gray-400 hover:text-red-600 cursor-pointer"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <Input
-                  type="text"
-                  placeholder="Add land feature (e.g. Survey Beacons)"
-                  value={newLandAmenity}
-                  onChange={(e) => setNewLandAmenity(e.target.value)}
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm flex-1"
-                />
-                <CustomButton
-                  type="button"
-                  variant="outline"
-                  className="w-auto px-3"
-                  onClick={() => {
-                    if (!newLandAmenity.trim()) return;
-                    setCatalogState({
-                      ...catalogState,
-                      landAmenities: [
-                        ...catalogState.landAmenities,
-                        newLandAmenity.trim(),
-                      ],
-                    });
-                    setNewLandAmenity("");
-                  }}
-                >
-                  Add
-                </CustomButton>
-              </div>
-            </div>
-          </div>
-
-          {/* Title Documents */}
-          <div className="bg-white border border-gray-200 rounded-2xl p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900">
-              Accepted Property Title Documents (
-              {catalogState.titleDocuments.length})
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {catalogState.titleDocuments.map((doc) => (
-                <span
-                  key={doc.value}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs text-gray-800"
-                >
-                  <span className="font-medium">{doc.label}</span>
-                  <button
+                    <option value="residential">Residential</option>
+                    <option value="commercial">Commercial</option>
+                    <option value="land">Land</option>
+                  </SelectField>
+                  <CustomButton
                     type="button"
-                    onClick={() =>
+                    variant="outline"
+                    className="w-auto px-3.5 h-9 text-xs"
+                    onClick={addPropertyType}
+                  >
+                    + Add Type
+                  </CustomButton>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 2: Building Amenities */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6">
+              <div className="md:col-span-4 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Building Amenities ({catalogState.propertyAmenities.length})
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  Selectable features for residential and commercial property listings.
+                </p>
+              </div>
+              <div className="md:col-span-8 space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {catalogState.propertyAmenities.map((am) => (
+                    <span
+                      key={am}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700"
+                    >
+                      {am}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCatalogState({
+                            ...catalogState,
+                            propertyAmenities:
+                              catalogState.propertyAmenities.filter(
+                                (x) => x !== am
+                              ),
+                          })
+                        }
+                        className="text-gray-400 hover:text-red-600 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2 max-w-md">
+                  <Input
+                    type="text"
+                    placeholder="Add building amenity (e.g. Solar Inverter)"
+                    value={newPropAmenity}
+                    onChange={(e) => setNewPropAmenity(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-300 px-3 text-sm flex-1"
+                  />
+                  <CustomButton
+                    type="button"
+                    variant="outline"
+                    className="w-auto px-3.5 h-9 text-xs"
+                    onClick={() => {
+                      if (!newPropAmenity.trim()) return;
                       setCatalogState({
                         ...catalogState,
-                        titleDocuments: catalogState.titleDocuments.filter(
-                          (d) => d.value !== doc.value
-                        ),
-                      })
-                    }
-                    className="text-gray-400 hover:text-red-600 cursor-pointer"
+                        propertyAmenities: [
+                          ...catalogState.propertyAmenities,
+                          newPropAmenity.trim(),
+                        ],
+                      });
+                      setNewPropAmenity("");
+                    }}
                   >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))}
+                    Add
+                  </CustomButton>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Input
-                type="text"
-                placeholder="Display label (e.g. Allocation Letter)"
-                value={newDocLabel}
-                onChange={(e) => setNewDocLabel(e.target.value)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm flex-1 min-w-[200px]"
-              />
-              <Input
-                type="text"
-                placeholder="Short value (optional)"
-                value={newDocValue}
-                onChange={(e) => setNewDocValue(e.target.value)}
-                className="rounded-lg border border-gray-300 px-3 py-2 text-sm w-48"
-              />
-              <CustomButton
-                type="button"
-                variant="outline"
-                className="w-auto px-4"
-                onClick={() => {
-                  const lbl = newDocLabel.trim();
-                  if (!lbl) return;
-                  const val = newDocValue.trim() || lbl;
-                  setCatalogState({
-                    ...catalogState,
-                    titleDocuments: [
-                      ...catalogState.titleDocuments,
-                      { label: lbl, value: val },
-                    ],
-                  });
-                  setNewDocLabel("");
-                  setNewDocValue("");
-                }}
-              >
-                + Add Document
-              </CustomButton>
+
+            {/* Section 3: Land Amenities */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6">
+              <div className="md:col-span-4 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Land Features ({catalogState.landAmenities.length})
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  Attributes shown when listing land or serviced plots.
+                </p>
+              </div>
+              <div className="md:col-span-8 space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {catalogState.landAmenities.map((am) => (
+                    <span
+                      key={am}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 py-1 text-xs text-gray-700"
+                    >
+                      {am}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCatalogState({
+                            ...catalogState,
+                            landAmenities: catalogState.landAmenities.filter(
+                              (x) => x !== am
+                            ),
+                          })
+                        }
+                        className="text-gray-400 hover:text-red-600 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2 max-w-md">
+                  <Input
+                    type="text"
+                    placeholder="Add land feature (e.g. Survey Beacons)"
+                    value={newLandAmenity}
+                    onChange={(e) => setNewLandAmenity(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-300 px-3 text-sm flex-1"
+                  />
+                  <CustomButton
+                    type="button"
+                    variant="outline"
+                    className="w-auto px-3.5 h-9 text-xs"
+                    onClick={() => {
+                      if (!newLandAmenity.trim()) return;
+                      setCatalogState({
+                        ...catalogState,
+                        landAmenities: [
+                          ...catalogState.landAmenities,
+                          newLandAmenity.trim(),
+                        ],
+                      });
+                      setNewLandAmenity("");
+                    }}
+                  >
+                    Add
+                  </CustomButton>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4: Title Documents */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 p-6">
+              <div className="md:col-span-4 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-900">
+                  Title Documents ({catalogState.titleDocuments.length})
+                </h3>
+                <p className="text-xs text-gray-500 leading-relaxed">
+                  Accepted ownership document options for property listings.
+                </p>
+              </div>
+              <div className="md:col-span-8 space-y-4">
+                <div className="flex flex-wrap gap-2">
+                  {catalogState.titleDocuments.map((doc) => (
+                    <span
+                      key={doc.value}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-800"
+                    >
+                      <span className="font-medium">{doc.label}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCatalogState({
+                            ...catalogState,
+                            titleDocuments: catalogState.titleDocuments.filter(
+                              (d) => d.value !== doc.value
+                            ),
+                          })
+                        }
+                        className="text-gray-400 hover:text-red-600 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    type="text"
+                    placeholder="Display label (e.g. Allocation Letter)"
+                    value={newDocLabel}
+                    onChange={(e) => setNewDocLabel(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-300 px-3 text-sm flex-1 min-w-[180px]"
+                  />
+                  <Input
+                    type="text"
+                    placeholder="Short value (optional)"
+                    value={newDocValue}
+                    onChange={(e) => setNewDocValue(e.target.value)}
+                    className="h-9 rounded-lg border border-gray-300 px-3 text-sm w-44"
+                  />
+                  <CustomButton
+                    type="button"
+                    variant="outline"
+                    className="w-auto px-3.5 h-9 text-xs"
+                    onClick={() => {
+                      const lbl = newDocLabel.trim();
+                      if (!lbl) return;
+                      const val = newDocValue.trim() || lbl;
+                      setCatalogState({
+                        ...catalogState,
+                        titleDocuments: [
+                          ...catalogState.titleDocuments,
+                          { label: lbl, value: val },
+                        ],
+                      });
+                      setNewDocLabel("");
+                      setNewDocValue("");
+                    }}
+                  >
+                    + Add Document
+                  </CustomButton>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex justify-end">
+          <div className="bg-gray-50/70 border-t border-gray-200 px-6 py-4 flex justify-end">
             <CustomButton
               type="button"
               variant="primary"

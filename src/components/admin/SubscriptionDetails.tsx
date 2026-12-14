@@ -55,7 +55,7 @@ const SubscriptionDetails = ({ subscription }: Props) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-gray-200 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <TopHeading title="Subscription Details" />
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
@@ -64,7 +64,7 @@ const SubscriptionDetails = ({ subscription }: Props) => {
         </div>
         <CustomButton
           variant="outline"
-          className="w-auto px-4 "
+          className="w-auto px-4 bg-white"
           onClick={() => router.push(ADMIN_SUBSCRIPTION_ROUTE)}
         >
           ← Back to Subscriptions
@@ -73,7 +73,7 @@ const SubscriptionDetails = ({ subscription }: Props) => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* User Information Card */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-xs">
           <h2 className="text-base font-semibold mb-4 text-gray-900 pb-3 border-b border-gray-100">
             Subscriber Information
           </h2>
@@ -122,7 +122,7 @@ const SubscriptionDetails = ({ subscription }: Props) => {
         </div>
 
         {/* Subscription Information Card */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-xs">
           <h2 className="text-base font-semibold mb-4 text-gray-900 pb-3 border-b border-gray-100">
             Subscription Information
           </h2>
@@ -194,7 +194,7 @@ const SubscriptionDetails = ({ subscription }: Props) => {
         </div>
 
         {/* Plan Information Card */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 lg:col-span-2 shadow-xs">
+        <div className="bg-white border border-gray-200 rounded-xl p-6 lg:col-span-2 shadow-xs">
           <h2 className="text-base font-semibold mb-4 text-gray-900 pb-3 border-b border-gray-100">
             Plan Details
           </h2>

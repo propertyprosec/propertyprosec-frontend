@@ -13,7 +13,7 @@ import { ICoInvestmentProject } from "@/services/co-investment.service";
 import { formatPrice } from "@/lib/payment";
 import { formatDate } from "@/lib/date";
 import { extractServerErrorMessage } from "@/lib/general";
-import { ExternalLink, FileText } from "lucide-react";
+import { ExternalLink, FileText, Minus, Plus } from "lucide-react";
 import {
   COINVEST_TERMS,
   LabelWithTooltip,
@@ -161,8 +161,8 @@ export default function CoInvestCheckoutModal({
       contentClass="max-w-lg max-h-[90vh] overflow-y-auto"
     >
       <div className="space-y-4">
-        {/* Summary Receipt Card — matches ProductDetails checkout modal */}
-        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-2 text-xs">
+        {/* Summary Receipt Card */}
+        <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-2.5 text-xs tabular-nums">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-sm font-semibold text-gray-900">
@@ -170,49 +170,37 @@ export default function CoInvestCheckoutModal({
               </p>
               <p className="text-gray-500 mt-0.5">
                 Listed by {project.creator?.fullName || "Verified Sponsor"}
-                {project.titleVerified ? " • Title Verified" : ""}
+                {project.titleVerified ? " · Title Verified" : ""}
               </p>
             </div>
           </div>
 
           <div className="flex justify-between text-gray-600 pt-2 border-t border-gray-200">
-            <LabelWithTooltip
-              label={`Slots (${slotsToBuy} × ${formatPrice(
-                project.pricePerSlot,
-                project.currency
-              )})`}
-              tooltip={COINVEST_TERMS.pricePerSlot}
-            />
+            <span>
+              Slots ({slotsToBuy} ×{" "}
+              {formatPrice(project.pricePerSlot, project.currency)})
+            </span>
             <span>{formatPrice(totalCost, project.currency)}</span>
           </div>
 
           <div className="flex justify-between text-gray-600">
-            <LabelWithTooltip
-              label="Ownership Share"
-              tooltip={COINVEST_TERMS.ownershipShare}
-            />
+            <span>Ownership Share</span>
             <span className="font-medium text-gray-900">{ownershipPct}%</span>
           </div>
 
           <div className="flex justify-between text-gray-600">
-            <LabelWithTooltip
-              label="Holding & Payout"
-              tooltip={`${COINVEST_TERMS.holdingPeriod} ${COINVEST_TERMS.payoutSchedule}`}
-            />
+            <span>Holding & Payout</span>
             <span>
               {project.holdingPeriodMonths
                 ? `${project.holdingPeriodMonths} mo`
                 : "Flexible"}{" "}
-              • {formatEnumLabel(project.payoutFrequency, "At Maturity")}
+              · {formatEnumLabel(project.payoutFrequency, "At Maturity")}
             </span>
           </div>
 
           {project.fundingDeadline && (
             <div className="flex justify-between text-gray-600">
-              <LabelWithTooltip
-                label="Closing Date"
-                tooltip={COINVEST_TERMS.fundingDeadline}
-              />
+              <span>Closing Date</span>
               <span>{formatDate(project.fundingDeadline)}</span>
             </div>
           )}
@@ -220,10 +208,7 @@ export default function CoInvestCheckoutModal({
           {projection.estimatedGain !== null &&
             projection.projectedTotal !== null && (
               <div className="flex justify-between text-gray-600">
-                <LabelWithTooltip
-                  label={`Est. Exit Value (${projection.basisLabel})`}
-                  tooltip={COINVEST_TERMS.projectedExitValue}
-                />
+                <span>Est. Exit Value ({projection.basisLabel})</span>
                 <span className="font-medium text-emerald-700">
                   {formatPrice(projection.projectedTotal, project.currency)}
                 </span>
@@ -236,27 +221,52 @@ export default function CoInvestCheckoutModal({
           </div>
         </div>
 
-        {/* Slot Quantity Input */}
+        {/* Slot Quantity Stepper */}
         <div>
-          <CustomInput
-            label={
-              <LabelWithTooltip
-                label="Number of Slots"
-                tooltip={COINVEST_TERMS.minMaxSlots}
-              />
-            }
-            type="number"
-            min={bounds.min}
-            max={bounds.max}
-            value={String(slotsToBuy)}
-            onChange={(e) => {
-              const raw = Number(e.target.value) || bounds.min;
-              setSlotsToBuy(Math.max(bounds.min, Math.min(bounds.max, raw)));
-            }}
-          />
-          <p className="text-[11px] text-gray-500 mt-1">
-            Min slots: {bounds.min} • Available: {project.availableSlots} of{" "}
-            {project.totalSlots}
+          <label className="block text-xs font-medium text-gray-700 mb-1.5">
+            Number of Slots
+          </label>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setSlotsToBuy((prev) => Math.max(bounds.min, prev - 1))
+              }
+              disabled={slotsToBuy <= bounds.min}
+              aria-label="Decrease slots"
+              className="h-10 w-10 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+            >
+              <Minus className="w-4 h-4" />
+            </button>
+            <CustomInput
+              label="Number of Slots"
+              hideLabel
+              wrapperClassName="flex-1"
+              type="number"
+              min={bounds.min}
+              max={bounds.max}
+              value={String(slotsToBuy)}
+              onChange={(e) => {
+                const raw = Number(e.target.value) || bounds.min;
+                setSlotsToBuy(Math.max(bounds.min, Math.min(bounds.max, raw)));
+              }}
+              className="text-center tabular-nums"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                setSlotsToBuy((prev) => Math.min(bounds.max, prev + 1))
+              }
+              disabled={slotsToBuy >= bounds.max}
+              aria-label="Increase slots"
+              className="h-10 w-10 rounded-lg border border-gray-300 bg-white flex items-center justify-center text-gray-700 hover:bg-gray-50 disabled:opacity-40 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-[11px] text-gray-500 mt-1.5 tabular-nums">
+            Minimum {bounds.min} · {project.availableSlots} of{" "}
+            {project.totalSlots} available
           </p>
         </div>
 

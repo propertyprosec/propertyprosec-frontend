@@ -10,7 +10,7 @@ import CustomButton from "../buttons/CustomButton";
 import TitleWithHR from "../misc/TitleWithHR";
 import { IUser } from "@/interface/user";
 import { IProperty } from "@/interface/property";
-import { showToaster } from "@/lib/general";
+import { extractServerErrorMessage, showToaster } from "@/lib/general";
 import { useUser } from "@/hooks/useUser";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
@@ -87,8 +87,11 @@ const PropertyPaymentForm = ({
     },
     onError: (error) => {
       console.error("Payment initialization error:", error);
+      const message = extractServerErrorMessage(error);
       showToaster(
-        "Failed to initialize payment. Please try again.",
+        message && message !== "Something went wrong. Please try again."
+          ? message
+          : "Failed to initialize payment. Please try again.",
         "destructive"
       );
     },
@@ -107,6 +110,14 @@ const PropertyPaymentForm = ({
         return;
       }
 
+      if (user?.role === "buyer" && user.buyerApproved === false) {
+        showToaster(
+          "Your buyer account is pending approval. You can pay once it has been approved.",
+          "destructive"
+        );
+        return;
+      }
+
       initializeMutation.mutate(payload);
     } catch (error) {
       console.error("Payment initialization error:", error);
@@ -115,7 +126,6 @@ const PropertyPaymentForm = ({
         "destructive"
       );
     }
-    setShowModal(false);
   };
 
   return (

@@ -29,7 +29,7 @@ export const ourServices = [
     link: DASHBOARD_TAKE_LOAN_ROUTE,
   },
   {
-    title: "Co-Own / Co-Invest",
+    title: "Co-Investments",
     description:
       "Pool funds with verified investors to co-own high-value properties via transparent fractional slots, clear ownership percentages, and tracked returns.",
     linkText: "Explore Co-Invest",

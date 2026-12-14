@@ -3,9 +3,10 @@
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
+import { CREATE_CO_INVEST_ROUTE } from "@/constants/routes";
 import {
   fetchCoInvestments,
   fetchMyCoInvestments,
@@ -19,12 +20,6 @@ import { cn } from "@/lib/utils";
 import CustomButton from "@/components/buttons/CustomButton";
 import SearchInput from "@/components/inputs/SearchInput";
 import EmptyState from "@/components/misc/Empty";
-import CreateCoInvestmentModal from "@/components/co-invest/CreateCoInvestmentModal";
-import {
-  COINVEST_TERMS,
-  LabelWithTooltip,
-  TermTooltip,
-} from "@/components/co-invest/TermTooltip";
 import { Building2, Clock, Layers, MapPin, Plus, Users } from "lucide-react";
 
 function getModerationPill(status: string) {
@@ -114,11 +109,11 @@ const CoInvestmentCard: React.FC<{
           <div className="absolute top-3 right-3">
             <span
               className={cn(
-                "text-[11px] px-2.5 py-1 rounded-md font-semibold uppercase tracking-wide shadow-sm",
+                "text-[11px] px-2.5 py-1 rounded-md font-medium capitalize tracking-wide shadow-sm",
                 getModerationPill(project.status)
               )}
             >
-              {project.status.replace(/_/g, " ")}
+              {project.status.replace(/_/g, " ").toLowerCase()}
             </span>
           </div>
         )}
@@ -128,23 +123,18 @@ const CoInvestmentCard: React.FC<{
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
           <div className="flex items-baseline justify-between gap-2 mb-1.5">
-            <p className="text-lg font-bold text-primary tracking-tight">
+            <p className="text-lg font-bold text-primary tracking-tight tabular-nums">
               {formatPrice(project.pricePerSlot, project.currency)}
               <span className="text-xs font-normal text-gray-500 ml-1">
-                / slot
+                per slot
               </span>
             </p>
 
             {project.expectedRoiPercent !== null &&
               project.expectedRoiPercent !== undefined && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
-                  <span>
-                    {project.expectedRoiPercent}%{" "}
-                    {project.roiBasis === "TOTAL_PERIOD" ? "ROI" : "p.a."}
-                  </span>
-                  <TermTooltip
-                    text={`${COINVEST_TERMS.expectedRoi} ${COINVEST_TERMS.roiBasis}`}
-                  />
+                <span className="inline-flex items-center text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0 tabular-nums">
+                  {project.expectedRoiPercent}%{" "}
+                  {project.roiBasis === "TOTAL_PERIOD" ? "ROI" : "p.a."}
                 </span>
               )}
           </div>
@@ -160,10 +150,10 @@ const CoInvestmentCard: React.FC<{
 
           {/* Slim Funding Bar */}
           <div className="mt-3.5 space-y-1">
-            <div className="flex items-center justify-between text-[11px] text-gray-500">
+            <div className="flex items-center justify-between text-[11px] text-gray-500 tabular-nums">
               <span>{progress}% funded</span>
               <span className="font-medium text-gray-700">
-                {formatPrice(raised, project.currency)} /{" "}
+                {formatPrice(raised, project.currency)} of{" "}
                 {formatPrice(target, project.currency)}
               </span>
             </div>
@@ -184,16 +174,15 @@ const CoInvestmentCard: React.FC<{
         </div>
 
         {/* Footer Specs — matches PropertyCard / ProductCard */}
-        <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600">
+        <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600 tabular-nums">
           <div className="inline-flex items-center gap-1">
             <Layers className="w-3.5 h-3.5 text-gray-400 shrink-0" />
             <span>
               <strong className="font-semibold text-gray-800">
                 {project.availableSlots}
-              </strong>
-              /{project.totalSlots} slots
+              </strong>{" "}
+              of {project.totalSlots} slots
             </span>
-            <TermTooltip text={COINVEST_TERMS.slot} />
           </div>
 
           {project.holdingPeriodMonths ? (
@@ -205,7 +194,6 @@ const CoInvestmentCard: React.FC<{
                 </strong>{" "}
                 mo
               </span>
-              <TermTooltip text={COINVEST_TERMS.holdingPeriod} />
             </div>
           ) : null}
 
@@ -226,13 +214,11 @@ const CoInvestmentCard: React.FC<{
 
 export default function CoInvestPage() {
   const { user, token } = useUser();
-  const queryClient = useQueryClient();
 
   const [activeTab, setActiveTab] = useState<"explore" | "mine" | "created">(
     "explore"
   );
   const [searchQuery, setSearchQuery] = useState("");
-  const [showCreateModal, setShowCreateModal] = useState(false);
 
   const canCreateOffering = Boolean(
     user?.role &&
@@ -243,8 +229,6 @@ export default function CoInvestPage() {
         USER_ROLE.ADMIN,
       ].includes(user.role as any)
   );
-
-  const isAdmin = user?.role === USER_ROLE.ADMIN;
 
   const { data: projectsRes, isLoading: loadingProjects } = useQuery({
     queryKey: ["co-investments"],
@@ -275,11 +259,6 @@ export default function CoInvestPage() {
         p.propertyType?.toLowerCase().includes(q)
     );
   }, [projects, searchQuery]);
-
-  const refreshData = () => {
-    queryClient.invalidateQueries({ queryKey: ["co-investments"] });
-    queryClient.invalidateQueries({ queryKey: ["my-co-investments"] });
-  };
 
   return (
     <div className="space-y-6">
@@ -340,9 +319,9 @@ export default function CoInvestPage() {
 
             {canCreateOffering && (
               <CustomButton
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-                className="w-auto inline-flex items-center gap-1.5 px-4 py-2 text-sm"
+                as="link"
+                href={CREATE_CO_INVEST_ROUTE}
+                linkClassName="w-auto inline-flex items-center gap-1.5 px-4 py-2 text-sm"
               >
                 <Plus className="w-4 h-4" />
                 <span>New Offering</span>
@@ -435,24 +414,16 @@ export default function CoInvestPage() {
                     )}
                   </div>
 
-                  <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600">
+                  <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between gap-3 text-xs text-gray-600 tabular-nums">
                     <div>
-                      <LabelWithTooltip
-                        label="Slots:"
-                        tooltip={COINVEST_TERMS.slot}
-                        className="text-gray-500 mr-1"
-                      />
+                      <span className="text-gray-500 mr-1">Slots:</span>
                       <strong className="font-semibold text-gray-800">
                         {share.slots}
                       </strong>
                     </div>
 
                     <div>
-                      <LabelWithTooltip
-                        label="Equity:"
-                        tooltip={COINVEST_TERMS.ownershipShare}
-                        className="text-gray-500 mr-1"
-                      />
+                      <span className="text-gray-500 mr-1">Equity:</span>
                       <strong className="font-semibold text-gray-800">
                         {Number(share.ownershipPercent).toFixed(2)}%
                       </strong>
@@ -479,9 +450,9 @@ export default function CoInvestPage() {
               message="Upload a property co-ownership offering with title and valuation documents for review."
               actionButton={
                 <CustomButton
-                  type="button"
-                  onClick={() => setShowCreateModal(true)}
-                  className="w-auto inline-flex items-center gap-1.5 px-5 py-2.5 text-sm"
+                  as="link"
+                  href={CREATE_CO_INVEST_ROUTE}
+                  linkClassName="w-auto inline-flex items-center gap-1.5 px-5 py-2.5 text-sm"
                 >
                   <Plus className="w-4 h-4" />
                   <span>New Offering</span>
@@ -500,14 +471,6 @@ export default function CoInvestPage() {
             </div>
           ))}
       </div>
-
-      <CreateCoInvestmentModal
-        isOpen={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-        token={token || ""}
-        isAdmin={isAdmin}
-        onSuccess={refreshData}
-      />
     </div>
   );
 }

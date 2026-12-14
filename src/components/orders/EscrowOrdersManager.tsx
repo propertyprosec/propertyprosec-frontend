@@ -434,6 +434,360 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
         ? "Manage paid orders, view buyer delivery details, and mark handovers complete."
         : "Track your property and product orders, confirm receipt, or report an issue before funds are released.";
 
+  if (mode === "admin") {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
+              {title || defaultHeading}
+            </h1>
+            <p className="text-xs sm:text-sm text-gray-500 mt-1">
+              {subtitle || defaultSubtitle}
+            </p>
+          </div>
+
+          <div className="relative inline-flex items-center self-start sm:self-auto shrink-0">
+            <ListFilter className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
+            <select
+              aria-label="Filter orders by status"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as "ALL" | OrderStatus)
+              }
+              className="h-10 pl-9 pr-8 rounded-lg border border-gray-300 bg-white hover:border-gray-400 text-xs sm:text-sm font-medium text-gray-800 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            >
+              {STATUS_FILTERS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 pointer-events-none" />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          {isLoading ? (
+            <div className="py-12 text-center text-sm text-gray-500">
+              Loading orders...
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                title="No escrow orders found"
+                message="No escrow orders match the selected filter."
+              />
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50/80 text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-3 px-4">Order</th>
+                    <th className="py-3 px-4">Parties</th>
+                    <th className="py-3 px-4">Type</th>
+                    <th className="py-3 px-4">Delivery Due</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Total</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-sm">
+                  {orders.map((order) => {
+                    const currency = order.currency || "NGN";
+                    const pill = getStatusPill(order.status);
+                    const isExpanded = Boolean(expandedMap[order.id]);
+                    const canAdminDecide =
+                      order.status !== "RELEASED" &&
+                      order.status !== "REFUNDED";
+                    const itemHref = order.itemId
+                      ? order.itemType === "product"
+                        ? `/products/${order.itemId}`
+                        : `/properties/${order.itemId}`
+                      : null;
+
+                    return (
+                      <React.Fragment key={order.id}>
+                        <tr
+                          className={cn(
+                            "hover:bg-gray-50/60 transition-colors",
+                            order.status === "DISPUTED" &&
+                              "border-l-2 border-l-red-500"
+                          )}
+                        >
+                          <td className="py-3.5 px-4 max-w-[230px]">
+                            {itemHref ? (
+                              <Link
+                                href={itemHref}
+                                className="font-medium text-gray-900 hover:text-primary truncate block"
+                              >
+                                {order.itemTitle ||
+                                  `Order ${order.id.slice(0, 8)}`}
+                              </Link>
+                            ) : (
+                              <p className="font-medium text-gray-900 truncate">
+                                {order.itemTitle ||
+                                  `Order ${order.id.slice(0, 8)}`}
+                              </p>
+                            )}
+                            <p className="text-[11px] font-mono text-gray-400 truncate">
+                              {order.paymentReference}
+                            </p>
+                          </td>
+
+                          <td className="py-3.5 px-4 max-w-[210px] text-xs">
+                            <p className="font-medium text-gray-900 truncate">
+                              Buyer:{" "}
+                              {order.buyerName ||
+                                order.buyer?.fullName ||
+                                "—"}
+                            </p>
+                            <p className="text-gray-500 truncate">
+                              Vendor:{" "}
+                              {order.vendor?.fullName ||
+                                order.vendor?.email ||
+                                "—"}
+                            </p>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-xs text-gray-600 capitalize whitespace-nowrap">
+                            {order.itemType}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-xs text-gray-600 whitespace-nowrap">
+                            {formatDateShort(order.deliveryDeadline)}
+                          </td>
+
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  pill.dot
+                                )}
+                              />
+                              {(order.status || "UNKNOWN")
+                                .replace(/_/g, " ")
+                                .toLowerCase()
+                                .replace(/\b\w/g, (c) => c.toUpperCase())}
+                            </span>
+                          </td>
+
+                          <td className="py-3.5 px-4 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                            {formatPrice(order.total, currency)}
+                          </td>
+
+                          <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedMap((prev) => ({
+                                  ...prev,
+                                  [order.id]: !prev[order.id],
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 cursor-pointer"
+                            >
+                              <span>
+                                {isExpanded
+                                  ? "Close"
+                                  : canAdminDecide
+                                    ? "Resolve"
+                                    : "Details"}
+                              </span>
+                              {isExpanded ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </td>
+                        </tr>
+
+                        {isExpanded && (
+                          <tr className="bg-gray-50/70">
+                            <td
+                              colSpan={7}
+                              className="p-5 border-t border-gray-100 space-y-4 text-xs"
+                            >
+                              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                                <div>
+                                  <span className="text-gray-500 block">
+                                    Listed Price
+                                  </span>
+                                  <span className="font-semibold text-gray-900 tabular-nums">
+                                    {formatPrice(order.price, currency)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-gray-500 block">
+                                    VAT (7.5%)
+                                  </span>
+                                  <span className="font-semibold text-gray-900 tabular-nums">
+                                    {formatPrice(order.vat, currency)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-gray-500 block">
+                                    Platform Fee
+                                  </span>
+                                  <span className="font-semibold text-gray-900 tabular-nums">
+                                    {formatPrice(order.platformFee, currency)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-gray-500 block">
+                                    Vendor Payout
+                                  </span>
+                                  <span className="font-semibold text-gray-900 tabular-nums">
+                                    {formatPrice(order.vendorAmount, currency)}
+                                  </span>
+                                </div>
+                                <div>
+                                  <span className="text-gray-500 block">
+                                    Affiliate Share
+                                  </span>
+                                  <span className="font-semibold text-gray-900 tabular-nums">
+                                    {formatPrice(
+                                      order.affiliateAmount,
+                                      currency
+                                    )}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="pt-3 border-t border-gray-200 flex flex-wrap gap-x-6 gap-y-1 text-gray-700">
+                                <span>
+                                  <span className="text-gray-500">
+                                    Buyer Email:{" "}
+                                  </span>
+                                  {order.buyerEmail ||
+                                    order.buyer?.email ||
+                                    "—"}
+                                </span>
+                                <span>
+                                  <span className="text-gray-500">Phone: </span>
+                                  {order.buyerPhone || "—"}
+                                </span>
+                                {order.deliveryAddress && (
+                                  <span>
+                                    <span className="text-gray-500">
+                                      Delivery Address:{" "}
+                                    </span>
+                                    {order.deliveryAddress}
+                                  </span>
+                                )}
+                                {order.autoReleaseAt && (
+                                  <span>
+                                    <span className="text-gray-500">
+                                      Auto-release:{" "}
+                                    </span>
+                                    {formatDateShort(order.autoReleaseAt)}
+                                  </span>
+                                )}
+                              </div>
+
+                              {order.complaint && (
+                                <div className="rounded-lg bg-red-50/80 border border-red-200 px-3.5 py-2.5 text-red-800">
+                                  <span className="font-semibold">
+                                    Reported issue:{" "}
+                                  </span>
+                                  {order.complaint}
+                                </div>
+                              )}
+
+                              {order.resolution && (
+                                <div className="rounded-lg bg-white border border-gray-200 px-3.5 py-2.5 text-gray-700">
+                                  <span className="font-semibold text-gray-900">
+                                    Resolution:{" "}
+                                  </span>
+                                  {order.resolution.replace(/_/g, " ")}
+                                  {order.resolutionNote
+                                    ? ` — ${order.resolutionNote}`
+                                    : ""}{" "}
+                                  ({formatDateShort(order.resolvedAt)})
+                                </div>
+                              )}
+
+                              {canAdminDecide && (
+                                <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                                  <Input
+                                    type="text"
+                                    value={adminNotes[order.id] || ""}
+                                    onChange={(e) =>
+                                      setAdminNotes((prev) => ({
+                                        ...prev,
+                                        [order.id]: e.target.value,
+                                      }))
+                                    }
+                                    placeholder="Optional resolution note..."
+                                    className="flex-1 h-9 text-xs bg-white"
+                                  />
+                                  <div className="flex flex-wrap gap-2 shrink-0 justify-end">
+                                    <CustomButton
+                                      type="button"
+                                      variant="primary"
+                                      loading={adminActionMutation.isPending}
+                                      onClick={() =>
+                                        adminActionMutation.mutate({
+                                          action: "pay",
+                                          orderId: order.id,
+                                          note: adminNotes[order.id],
+                                        })
+                                      }
+                                      className="w-auto px-3.5 py-1.5 text-xs"
+                                    >
+                                      Release Payout
+                                    </CustomButton>
+                                    <CustomButton
+                                      type="button"
+                                      variant="secondary"
+                                      loading={adminActionMutation.isPending}
+                                      onClick={() =>
+                                        adminActionMutation.mutate({
+                                          action: "withhold",
+                                          orderId: order.id,
+                                          note: adminNotes[order.id],
+                                        })
+                                      }
+                                      className="w-auto px-3.5 py-1.5 text-xs"
+                                    >
+                                      Withhold
+                                    </CustomButton>
+                                    <CustomButton
+                                      type="button"
+                                      variant="destructive"
+                                      loading={adminActionMutation.isPending}
+                                      onClick={() =>
+                                        adminActionMutation.mutate({
+                                          action: "refund",
+                                          orderId: order.id,
+                                          note: adminNotes[order.id],
+                                        })
+                                      }
+                                      className="w-auto px-3.5 py-1.5 text-xs"
+                                    >
+                                      Refund Buyer
+                                    </CustomButton>
+                                  </div>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Bar — matches TabbedListingView */}
@@ -501,10 +855,6 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                 (order.status === "IN_ESCROW" || order.status === "DELIVERED");
               const canVendorDeliver =
                 mode === "vendor" && order.status === "IN_ESCROW";
-              const canAdminDecide =
-                mode === "admin" &&
-                order.status !== "RELEASED" &&
-                order.status !== "REFUNDED";
 
               const itemHref = order.itemId
                 ? order.itemType === "product"
@@ -624,50 +974,7 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                   {/* Collapsible Role-Scoped Payment & Contact Breakdown */}
                   {isExpanded && (
                     <div className="rounded-xl bg-gray-50 border border-gray-200/80 p-4 space-y-3 text-xs">
-                      {mode === "admin" ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                          <div>
-                            <span className="text-gray-500 block">
-                              Listed Price
-                            </span>
-                            <span className="font-semibold text-gray-900">
-                              {formatPrice(order.price, currency)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 block">
-                              VAT (7.5%)
-                            </span>
-                            <span className="font-semibold text-gray-900">
-                              {formatPrice(order.vat, currency)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 block">
-                              Platform & Settlement
-                            </span>
-                            <span className="font-semibold text-gray-900">
-                              {formatPrice(order.platformFee, currency)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 block">
-                              Vendor Payout
-                            </span>
-                            <span className="font-semibold text-gray-900">
-                              {formatPrice(order.vendorAmount, currency)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-gray-500 block">
-                              Affiliate Share
-                            </span>
-                            <span className="font-semibold text-gray-900">
-                              {formatPrice(order.affiliateAmount, currency)}
-                            </span>
-                          </div>
-                        </div>
-                      ) : mode === "vendor" ? (
+                      {mode === "vendor" ? (
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
                             <span className="text-gray-500 block">
@@ -731,7 +1038,7 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                         </div>
                       )}
 
-                      {(mode === "vendor" || mode === "admin") && (
+                      {mode === "vendor" && (
                         <div className="pt-3 border-t border-gray-200 flex flex-wrap gap-x-6 gap-y-1 text-gray-700">
                           <span>
                             <span className="text-gray-500">Buyer: </span>
@@ -747,14 +1054,6 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                             <span className="text-gray-500">Phone: </span>
                             {order.buyerPhone || "—"}
                           </span>
-                          {mode === "admin" && order.vendor && (
-                            <span>
-                              <span className="text-gray-500">Vendor: </span>
-                              <strong className="text-gray-900">
-                                {order.vendor.fullName || order.vendor.email}
-                              </strong>
-                            </span>
-                          )}
                         </div>
                       )}
 
@@ -815,71 +1114,6 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
                       token={token}
                       onUpdated={invalidateOrders}
                     />
-                  )}
-
-                  {/* Admin Resolution Bar */}
-                  {canAdminDecide && (
-                    <div className="border-t border-gray-100 pt-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                      <Input
-                        type="text"
-                        value={adminNotes[order.id] || ""}
-                        onChange={(e) =>
-                          setAdminNotes((prev) => ({
-                            ...prev,
-                            [order.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="Optional resolution note..."
-                        className="flex-1 h-9 text-xs"
-                      />
-                      <div className="flex flex-wrap gap-2 shrink-0 justify-end">
-                        <CustomButton
-                          type="button"
-                          variant="primary"
-                          loading={adminActionMutation.isPending}
-                          onClick={() =>
-                            adminActionMutation.mutate({
-                              action: "pay",
-                              orderId: order.id,
-                              note: adminNotes[order.id],
-                            })
-                          }
-                          className="w-auto px-3.5 py-1.5 text-xs"
-                        >
-                          Release Payout
-                        </CustomButton>
-                        <CustomButton
-                          type="button"
-                          variant="secondary"
-                          loading={adminActionMutation.isPending}
-                          onClick={() =>
-                            adminActionMutation.mutate({
-                              action: "withhold",
-                              orderId: order.id,
-                              note: adminNotes[order.id],
-                            })
-                          }
-                          className="w-auto px-3.5 py-1.5 text-xs"
-                        >
-                          Withhold
-                        </CustomButton>
-                        <CustomButton
-                          type="button"
-                          variant="destructive"
-                          loading={adminActionMutation.isPending}
-                          onClick={() =>
-                            adminActionMutation.mutate({
-                              action: "refund",
-                              orderId: order.id,
-                              note: adminNotes[order.id],
-                            })
-                          }
-                          className="w-auto px-3.5 py-1.5 text-xs"
-                        >
-                          Refund Buyer
-                        </CustomButton>
-                      </div>
-                    </div>
                   )}
                 </div>
               );

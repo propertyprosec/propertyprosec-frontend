@@ -52,7 +52,7 @@ const TabbedListingView = <T,>({
   return (
     <div className="space-y-6">
       {(title || subtitle || headerActions || showFilterControl) && (
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-gray-200 shadow-2xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             {title && (
               <h1 className="font-bold text-xl sm:text-2xl text-gray-900 tracking-tight">
@@ -119,7 +119,7 @@ const TabbedListingView = <T,>({
         </div>
       )}
 
-      <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-2xs">
+      <div className="bg-white border border-gray-200 rounded-xl p-5 sm:p-6 shadow-xs">
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {isNotAnEmptyArray(items) ? (
             items?.map((item, index) => renderItem(item, index))

@@ -89,40 +89,42 @@ export default function PayoutsAndInvoicesManager({
     });
   };
 
+  const unverifiedInvoicesCount = invoices.filter((i) => !i.isVerified).length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <TopHeading title="Affiliate Payouts & Bank Transfer Invoices" />
+          <TopHeading title="Affiliate Payouts & Invoices" />
           <p className="text-xs sm:text-sm text-gray-500 mt-1">
             Disburse or refund pending affiliate wallet withdrawals and verify manual bank transfer invoices.
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1">
+        <div className="inline-flex rounded-xl border border-gray-200 bg-white p-1 shadow-2xs self-start sm:self-auto">
           <button
             type="button"
             onClick={() => setActiveTab("withdrawals")}
             className={cn(
-              "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer transition-colors",
+              "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors",
               activeTab === "withdrawals"
                 ? "bg-primary text-white"
                 : "text-gray-600 hover:text-gray-900"
             )}
           >
-            Affiliate Withdrawals ({withdrawalStats.pendingCount} Pending)
+            Withdrawals ({withdrawalStats.pendingCount})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("invoices")}
             className={cn(
-              "px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer transition-colors",
+              "px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium cursor-pointer transition-colors",
               activeTab === "invoices"
                 ? "bg-primary text-white"
                 : "text-gray-600 hover:text-gray-900"
             )}
           >
-            Transfer Invoices ({invoices.filter((i) => !i.isVerified).length} Unverified)
+            Invoices ({unverifiedInvoicesCount})
           </button>
         </div>
       </div>
@@ -131,23 +133,23 @@ export default function PayoutsAndInvoicesManager({
         <Stat
           title="Pending Payouts"
           value={formatPrice(withdrawalStats.pendingAmount)}
-          subtitle={`${withdrawalStats.pendingCount} request(s) awaiting transfer`}
+          subtitle={`${withdrawalStats.pendingCount} awaiting transfer`}
           active={activeTab === "withdrawals"}
           onClick={() => setActiveTab("withdrawals")}
         />
         <Stat
           title="Completed Payouts"
           value={formatPrice(withdrawalStats.paidAmount)}
-          subtitle={`${withdrawalStats.paidCount} paid withdrawal(s)`}
+          subtitle={`${withdrawalStats.paidCount} paid withdrawals`}
         />
         <Stat
-          title="Rejected / Refunded"
+          title="Refunded"
           value={String(withdrawalStats.rejectedCount)}
           subtitle="Returned to affiliate wallets"
         />
         <Stat
           title="Unverified Invoices"
-          value={String(invoices.filter((i) => !i.isVerified).length)}
+          value={String(unverifiedInvoicesCount)}
           subtitle={`${invoices.filter((i) => !i.isVerified && i.parsedMeta?.proofUrl).length} with proof uploaded`}
           active={activeTab === "invoices"}
           onClick={() => setActiveTab("invoices")}
@@ -161,109 +163,139 @@ export default function PayoutsAndInvoicesManager({
             message="When affiliates request payouts from their commission wallets, they will appear here."
           />
         ) : (
-          <div className="space-y-3">
-            {withdrawals.map((item) => {
-              const bankName =
-                item.payoutDetails?.bankName || item.user?.bankName || "N/A";
-              const acctNo =
-                item.payoutDetails?.accountNumber ||
-                item.user?.bankAccountNumber ||
-                "N/A";
-              const acctName =
-                item.payoutDetails?.accountName ||
-                item.user?.bankAccountName ||
-                item.user?.fullName ||
-                "N/A";
+          <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-200 bg-gray-50/80 text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-3 px-4">Reference</th>
+                    <th className="py-3 px-4">Affiliate</th>
+                    <th className="py-3 px-4">Destination Account</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Amount</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-sm">
+                  {withdrawals.map((item) => {
+                    const bankName =
+                      item.payoutDetails?.bankName || item.user?.bankName || "N/A";
+                    const acctNo =
+                      item.payoutDetails?.accountNumber ||
+                      item.user?.bankAccountNumber ||
+                      "N/A";
+                    const acctName =
+                      item.payoutDetails?.accountName ||
+                      item.user?.bankAccountName ||
+                      item.user?.fullName ||
+                      "N/A";
 
-              return (
-                <div
-                  key={item.id}
-                  className="bg-white border border-gray-200 rounded-2xl p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-4"
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-base font-bold text-gray-900">
-                        {formatPrice(item.amount, item.currency || "NGN")}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase",
-                          item.status === "SUCCESS"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : item.status === "PENDING"
-                              ? "bg-amber-50 text-amber-700"
-                              : "bg-red-50 text-red-700"
-                        )}
-                      >
-                        {item.status}
-                      </span>
-                      <span className="text-xs font-mono text-gray-400">
-                        {item.reference}
-                      </span>
-                    </div>
+                    const isSuccess = item.status === "SUCCESS";
+                    const isPendingStatus = item.status === "PENDING";
 
-                    <p className="text-xs text-gray-700">
-                      Affiliate:{" "}
-                      <span className="font-semibold">
-                        {item.user?.fullName || item.user?.email}
-                      </span>{" "}
-                      ({item.user?.email})
-                    </p>
-                    <p className="text-xs text-gray-600">
-                      Destination Bank:{" "}
-                      <span className="font-semibold">{bankName}</span> •{" "}
-                      <span className="font-mono font-semibold">{acctNo}</span>{" "}
-                      ({acctName})
-                    </p>
-                    <p className="text-[11px] text-gray-400">
-                      Requested: {item.createdAt ? formatDate(item.createdAt) : "N/A"}
-                    </p>
-                  </div>
-
-                  {item.status === "PENDING" ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Input
-                        type="text"
-                        placeholder="Bank transfer ref (optional)"
-                        value={transferRefs[item.id] || ""}
-                        onChange={(e) =>
-                          setTransferRefs({
-                            ...transferRefs,
-                            [item.id]: e.target.value,
-                          })
-                        }
-                        className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs w-48"
-                      />
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleApproveWithdrawal(item)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Mark Paid
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleRejectWithdrawal(item)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-3 py-2 text-xs font-semibold text-red-700 cursor-pointer"
-                      >
-                        <XCircle className="w-3.5 h-3.5" /> Reject & Refund
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="text-xs text-gray-500">
-                      {item.payoutDetails?.transferReference && (
-                        <p>Ref: {item.payoutDetails.transferReference}</p>
-                      )}
-                      {item.payoutDetails?.note && (
-                        <p>Note: {item.payoutDetails.note}</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    return (
+                      <tr key={item.id} className="hover:bg-gray-50/60 align-top">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <p className="font-mono text-xs font-medium text-gray-900">
+                            {item.reference}
+                          </p>
+                          <p className="text-[11px] text-gray-400 mt-0.5">
+                            {item.createdAt ? formatDate(item.createdAt) : "N/A"}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 max-w-[200px]">
+                          <p className="font-medium text-gray-900 truncate">
+                            {item.user?.fullName || item.user?.email || "N/A"}
+                          </p>
+                          <p className="text-xs text-gray-500 truncate">
+                            {item.user?.email}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <p className="text-xs font-medium text-gray-900">
+                            {bankName} ·{" "}
+                            <span className="font-mono">{acctNo}</span>
+                          </p>
+                          <p className="text-[11px] text-gray-500">
+                            {acctName}
+                          </p>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                            <span
+                              className={cn(
+                                "h-1.5 w-1.5 rounded-full",
+                                isSuccess
+                                  ? "bg-emerald-500"
+                                  : isPendingStatus
+                                    ? "bg-amber-500"
+                                    : "bg-red-500"
+                              )}
+                            />
+                            {isSuccess
+                              ? "Paid"
+                              : isPendingStatus
+                                ? "Pending"
+                                : "Refunded"}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                          {formatPrice(item.amount, item.currency || "NGN")}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          {isPendingStatus ? (
+                            <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                              <Input
+                                type="text"
+                                placeholder="Transfer ref..."
+                                value={transferRefs[item.id] || ""}
+                                onChange={(e) =>
+                                  setTransferRefs({
+                                    ...transferRefs,
+                                    [item.id]: e.target.value,
+                                  })
+                                }
+                                className="h-8 rounded-lg border border-gray-300 px-2.5 text-xs w-36"
+                              />
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => handleApproveWithdrawal(item)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 h-8 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                Mark Paid
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isPending}
+                                onClick={() => handleRejectWithdrawal(item)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 hover:bg-red-100 px-2.5 h-8 text-xs font-medium text-red-700 cursor-pointer disabled:opacity-50"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                Refund
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-gray-500">
+                              {item.payoutDetails?.transferReference ? (
+                                <span className="font-mono">
+                                  Ref: {item.payoutDetails.transferReference}
+                                </span>
+                              ) : item.payoutDetails?.note ? (
+                                <span>{item.payoutDetails.note}</span>
+                              ) : (
+                                <span>—</span>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )
       ) : invoices.length === 0 ? (
@@ -272,72 +304,105 @@ export default function PayoutsAndInvoicesManager({
           message="Manual bank transfer invoices generated by subscribers will appear here."
         />
       ) : (
-        <div className="space-y-3">
-          {invoices.map((inv) => (
-            <div
-              key={inv.id}
-              className="bg-white border border-gray-200 rounded-2xl p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-base font-bold text-gray-900">
-                    {formatPrice(inv.amount)}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                      inv.isVerified
-                        ? "bg-emerald-50 text-emerald-700"
-                        : inv.parsedMeta?.proofUrl
-                          ? "bg-blue-50 text-blue-700"
-                          : "bg-amber-50 text-amber-700"
-                    )}
-                  >
-                    {inv.isVerified
-                      ? "Verified"
-                      : inv.parsedMeta?.proofUrl
-                        ? "Proof Uploaded"
-                        : "Awaiting Transfer"}
-                  </span>
-                  <span className="text-xs font-mono text-gray-400">
-                    #{inv.paymentId}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-700">
-                  Customer: {inv.user?.fullName || inv.user?.email || "N/A"} (
-                  {inv.user?.email})
-                </p>
-                <p className="text-[11px] text-gray-400">
-                  Created: {inv.createdAt ? formatDate(inv.createdAt) : "N/A"} • Due:{" "}
-                  {inv.dueDate ? formatDate(inv.dueDate) : "N/A"}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {inv.parsedMeta?.proofUrl &&
-                  inv.parsedMeta.proofUrl.startsWith("http") && (
-                    <a
-                      href={inv.parsedMeta.proofUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
-                    >
-                      View Proof <ExternalLink className="w-3 h-3" />
-                    </a>
-                  )}
-                {!inv.isVerified && (
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleApproveInvoice(inv)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary hover:bg-blue-700 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Verify Invoice
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
+        <div className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-gray-200 bg-gray-50/80 text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                  <th className="py-3 px-4">Invoice</th>
+                  <th className="py-3 px-4">Customer</th>
+                  <th className="py-3 px-4">Created</th>
+                  <th className="py-3 px-4">Due Date</th>
+                  <th className="py-3 px-4">Proof</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Amount</th>
+                  <th className="py-3 px-4 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100 text-sm">
+                {invoices.map((inv) => {
+                  const hasProof = Boolean(
+                    inv.parsedMeta?.proofUrl &&
+                      inv.parsedMeta.proofUrl.startsWith("http")
+                  );
+                  return (
+                    <tr key={inv.id} className="hover:bg-gray-50/60">
+                      <td className="py-3.5 px-4 font-mono text-xs font-medium text-gray-900 whitespace-nowrap">
+                        #{inv.paymentId}
+                      </td>
+                      <td className="py-3.5 px-4 max-w-[210px]">
+                        <p className="font-medium text-gray-900 truncate">
+                          {inv.user?.fullName || inv.user?.email || "N/A"}
+                        </p>
+                        {inv.user?.email && (
+                          <p className="text-xs text-gray-500 truncate">
+                            {inv.user.email}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-gray-500 whitespace-nowrap">
+                        {inv.createdAt ? formatDate(inv.createdAt) : "N/A"}
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-gray-500 whitespace-nowrap">
+                        {inv.dueDate ? formatDate(inv.dueDate) : "N/A"}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {hasProof ? (
+                          <a
+                            href={inv.parsedMeta!.proofUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                          >
+                            View proof <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : (
+                          <span className="text-xs text-gray-400">—</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                          <span
+                            className={cn(
+                              "h-1.5 w-1.5 rounded-full",
+                              inv.isVerified
+                                ? "bg-emerald-500"
+                                : inv.parsedMeta?.proofUrl
+                                  ? "bg-primary"
+                                  : "bg-amber-500"
+                            )}
+                          />
+                          {inv.isVerified
+                            ? "Verified"
+                            : inv.parsedMeta?.proofUrl
+                              ? "Proof Uploaded"
+                              : "Awaiting Transfer"}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                        {formatPrice(inv.amount)}
+                      </td>
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        {!inv.isVerified ? (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => handleApproveInvoice(inv)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-primary hover:bg-blue400 px-3 h-8 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            Verify
+                          </button>
+                        ) : (
+                          <span className="text-xs text-gray-400">Done</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

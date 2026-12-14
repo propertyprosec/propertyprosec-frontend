@@ -49,9 +49,9 @@ const PRODUCT_CONDITIONS = [
 
 const PRODUCT_CAPTION_SUGGESTIONS = [
   "Front View",
-  "Side / Back View",
-  "Close-up / Detail",
-  "Packaging / Label",
+  "Back View",
+  "Detail View",
+  "Packaging",
   "Specification Tag",
 ];
 
@@ -755,7 +755,7 @@ const ProductForm = (props: Props) => {
           render={({ field }) => (
             <CustomInput
               {...field}
-              label="Address / Area (Optional)"
+              label="Location (Optional)"
               name={field.name}
               type="text"
               placeholder="e.g. Plot 14, Lekki Phase 1"

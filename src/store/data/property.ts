@@ -83,7 +83,7 @@ export const PROPERTY_TITLE_DOCUMENTS = [
   { label: "Excision", value: "Excision" },
   { label: "Registered Survey Plan", value: "Registered Survey" },
   { label: "Receipt & Survey", value: "Receipt & Survey" },
-  { label: "Other / Unregistered", value: "Other" },
+  { label: "Unregistered", value: "Other" },
 ];
 
 export const PROPERTY_FURNISHING_OPTIONS = [
@@ -95,12 +95,12 @@ export const PROPERTY_FURNISHING_OPTIONS = [
 export const PROPERTY_CONDITION_OPTIONS = [
   { label: "Newly Built", value: "newly_built" },
   { label: "Renovated", value: "renovated" },
-  { label: "Used / Pre-owned", value: "used" },
-  { label: "Off-Plan / Under Construction", value: "off_plan" },
+  { label: "Pre-owned", value: "used" },
+  { label: "Under Construction", value: "off_plan" },
 ];
 
 export const PROPERTY_PRICE_PERIODS = [
-  { label: "Outright / Total Price", value: "outright" },
+  { label: "Outright Purchase", value: "outright" },
   { label: "Per Year (/year)", value: "/year" },
   { label: "Per Month (/month)", value: "/month" },
   { label: "Per Day (/day)", value: "/day" },

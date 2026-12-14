@@ -40,12 +40,23 @@ const BuyerButtons: React.FC<BuyerButtonsProps> = ({ user, property }) => {
       (item as { approvalStatus?: string }).approvalStatus === "approved"
   );
   const isSold = property.availability === "sold";
+  const pendingApproval = user?.role === "buyer" && user.buyerApproved === false;
 
   return (
     <div className="space-y-3">
+      {pendingApproval && (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
+          <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <span>
+            Your buyer account is pending approval. You can browse and book
+            inspections now, and pay into escrow once an admin approves it.
+          </span>
+        </div>
+      )}
+
       <CustomButton
         className="w-full"
-        disabled={isSold}
+        disabled={isSold || pendingApproval}
         onClick={() => setShowPropertyModal(true)}
       >
         {isSold ? "Reserved in Prosec Escrow" : journey.primaryCtaLabel}

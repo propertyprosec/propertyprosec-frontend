@@ -87,18 +87,18 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
 
   return (
     <div className="space-y-6 pb-20 md:pb-0">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-gray-200 shadow-xs">
-        <div className="flex items-center gap-4">
+      {/* Unboxed Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
           <CustomButton
             onClick={() => router.back()}
             variant="outline"
-            className="flex items-center text-xs sm:text-sm h-9 px-3.5 w-auto"
+            className="flex items-center text-xs sm:text-sm h-9 px-3.5 w-auto bg-white"
           >
             <ArrowLeft className="w-4 h-4 mr-1.5" /> Back
           </CustomButton>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-semibold text-gray-900 tracking-tight">
               Inspection Details
             </h1>
             <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
@@ -111,7 +111,7 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
       {/* Main Content */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Inspection Information */}
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
           <button
             onClick={() => toggleSection("inspection")}
             className="w-full p-5 sm:p-6 flex items-center justify-between bg-gray-50/70 md:bg-transparent border-b border-gray-100 md:cursor-default"
@@ -133,15 +133,15 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
           >
             <div className="p-5 sm:p-6 space-y-4">
               <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <label className="text-xs font-medium text-gray-500">
                   Amount
                 </label>
-                <p className="text-lg font-bold text-gray-900 mt-0.5">
+                <p className="text-lg font-semibold text-gray-900 mt-0.5 tabular-nums">
                   {formatPrice(inspection?.amount as number)}
                 </p>
               </div>
               <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <label className="text-xs font-medium text-gray-500">
                   Payment Date
                 </label>
                 <p className="text-sm font-medium text-gray-900 mt-0.5">
@@ -149,7 +149,7 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
                 </p>
               </div>
               <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs font-medium text-gray-500 uppercase tracking-wider block mb-1.5">
+                <label className="text-xs font-medium text-gray-500 block mb-1.5">
                   Status
                 </label>
                 <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:space-y-0 sm:space-x-3">
@@ -201,7 +201,7 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
         </div>
 
         {/* User Information */}
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
           <button
             onClick={() => toggleSection("user")}
             className="w-full p-5 sm:p-6 flex items-center justify-between bg-gray-50/70 md:bg-transparent border-b border-gray-100 md:cursor-default"
@@ -251,7 +251,7 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
         </div>
 
         {/* Property Information */}
-        <div className="bg-white rounded-2xl shadow-xs border border-gray-200 xl:col-span-2 overflow-hidden">
+        <div className="bg-white rounded-xl shadow-xs border border-gray-200 xl:col-span-2 overflow-hidden">
           <button
             onClick={() => toggleSection("property")}
             className="w-full p-5 sm:p-6 flex items-center justify-between bg-gray-50/70 md:bg-transparent border-b border-gray-100 md:cursor-default"
@@ -304,7 +304,7 @@ const InspectionDetails = ({ inspection, onUpdate, token }: Props) => {
       </div>
 
       {/* Timeline/History Section */}
-      <div className="bg-white rounded-2xl shadow-xs border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
         <button
           onClick={() => toggleSection("timeline")}
           className="w-full p-5 sm:p-6 flex items-center justify-between bg-gray-50/70 md:bg-transparent border-b border-gray-100 md:cursor-default"

@@ -84,7 +84,7 @@ const PROPERTY_CAPTION_SUGGESTIONS = [
   "Master Bedroom",
   "Kitchen",
   "Bathroom",
-  "Compound / Exterior",
+  "Exterior",
   "Floor Plan",
 ];
 
@@ -920,7 +920,7 @@ const PropertyForm = (props: Props) => {
               render={({ field }) => (
                 <CustomInput
                   {...field}
-                  label="Street / Estate"
+                  label="Street Address"
                   name={field.name}
                   type="text"
                   placeholder="eg. 12, Allen Avenue"
@@ -1022,7 +1022,7 @@ const PropertyForm = (props: Props) => {
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Toilets / Restrooms"
+                    label="Toilets"
                     name={field.name}
                     type="number"
                     min="0"
@@ -1074,8 +1074,8 @@ const PropertyForm = (props: Props) => {
                   {...field}
                   label={
                     isLand
-                      ? "Land / Plot Size"
-                      : "Floor / Property Size (Optional)"
+                      ? "Land Size"
+                      : "Floor Area (Optional)"
                   }
                   name={field.name}
                   type="number"
@@ -1274,7 +1274,7 @@ const PropertyForm = (props: Props) => {
                 <SelectInput
                   inputProps={{ ...field }}
                   name={field.name}
-                  formLabel="Price Period / Unit"
+                  formLabel="Billing Period"
                   placeholder="Select period"
                   value={field.value || ""}
                   options={PROPERTY_PRICE_PERIODS}

@@ -192,7 +192,7 @@ const SubscriptionsList = (props: Props) => {
       {activeView === "plans" ? (
         <PlansPricingManager plans={plans} durations={durations} />
       ) : (
-        <div className="bg-white border border-gray-200 rounded-2xl p-5 sm:p-6 shadow-2xs">
+        <div className="bg-white border border-gray-200 rounded-xl p-5 sm:p-6 shadow-xs">
           <TableSearch
             title=""
             placeholder="Search by user name or plan name..."

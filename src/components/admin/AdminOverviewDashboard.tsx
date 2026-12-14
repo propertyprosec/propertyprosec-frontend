@@ -1,544 +1,634 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { IAdminOverviewData } from "@/interface/admin";
 import { formatPrice } from "@/lib/payment";
 import { formatDate } from "@/lib/date";
-import { Stat, StatsWrapper } from "@/components/misc/Stat";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Building2,
-  CheckCircle2,
-  ClipboardCheck,
-  CreditCard,
-  FileCheck2,
-  FolderTree,
-  HandCoins,
-  History,
-  Newspaper,
-  Package,
-  Settings,
-  ShieldAlert,
-  TrendingUp,
-  UserCheck,
-  Users,
-  Wallet,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { startCase } from "lodash";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react";
 
 interface Props {
   data: IAdminOverviewData;
 }
 
+function formatCompactNaira(amount: number): string {
+  if (!amount || amount <= 0) return "₦0";
+  if (amount >= 1_000_000_000) {
+    return `₦${(amount / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B`;
+  }
+  if (amount >= 1_000_000) {
+    return `₦${(amount / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (amount >= 1_000) {
+    return `₦${Math.round(amount / 1_000)}K`;
+  }
+  return `₦${Math.round(amount)}`;
+}
+
+const ROLE_COLORS = [
+  "bg-primary",
+  "bg-sky-400",
+  "bg-emerald-500",
+  "bg-amber-500",
+  "bg-indigo-500",
+  "bg-slate-400",
+];
+
+function formatAuditAction(action: string): string {
+  if (!action) return "System activity";
+  const cleaned = action.replace(/[._]/g, " ").toLowerCase();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 export default function AdminOverviewDashboard({ data }: Props) {
-  const { kpis, needsAttention, monthlyTrends, recentTransactions, recentAuditLogs } =
-    data;
+  const {
+    kpis,
+    needsAttention,
+    monthlyTrends,
+    recentTransactions,
+    recentAuditLogs,
+  } = data;
+
+  const [showClearQueues, setShowClearQueues] = useState(false);
 
   const maxRevenue = Math.max(
     1,
     ...monthlyTrends.map((t) => Number(t.revenue || 0))
   );
 
-  const actionItems = [
-    {
-      label: "Pending Properties",
-      count: needsAttention.pendingProperties,
-      subtitle: "Awaiting listing moderation",
-      href: "/admin/properties?status=pending",
-      icon: Building2,
-      tone: "amber",
-    },
-    {
-      label: "Pending Products",
-      count: needsAttention.pendingProducts,
-      subtitle: "Marketplace uploads to review",
-      href: "/admin/products?status=pending",
-      icon: Package,
-      tone: "amber",
-    },
-    {
-      label: "Disputed Escrow Orders",
-      count: needsAttention.disputedOrders,
-      subtitle: "Buyer complaints needing resolution",
-      href: "/admin/orders?status=DISPUTED",
-      icon: ShieldAlert,
-      tone: "red",
-    },
-    {
-      label: "Affiliate Payout Requests",
-      count: needsAttention.pendingWithdrawals,
-      subtitle:
-        needsAttention.pendingWithdrawalAmount > 0
-          ? `${formatPrice(needsAttention.pendingWithdrawalAmount)} pending payout`
-          : "Wallet withdrawals awaiting transfer",
-      href: "/admin/payouts",
-      icon: Wallet,
-      tone: "purple",
-    },
-    {
-      label: "Loan Requests & Disbursements",
-      count: needsAttention.pendingLoans,
-      subtitle: "Pending approval or disbursement",
-      href: "/admin/loans",
-      icon: HandCoins,
-      tone: "blue",
-    },
-    {
-      label: "Pending Inspections",
-      count: needsAttention.pendingInspections,
-      subtitle: "Paid bookings awaiting approval/report",
-      href: "/admin/inspections",
-      icon: ClipboardCheck,
-      tone: "indigo",
-    },
-    {
-      label: "Buyer Account Approvals",
-      count: needsAttention.pendingBuyerApprovals,
-      subtitle: "Buyers awaiting purchase verification",
-      href: "/admin/users?role=buyer",
-      icon: UserCheck,
-      tone: "emerald",
-    },
-    {
-      label: "Invoice Transfer Proofs",
-      count: needsAttention.pendingInvoices,
-      subtitle: `${needsAttention.totalUnverifiedInvoices} total unverified invoices`,
-      href: "/admin/payouts?tab=invoices",
-      icon: FileCheck2,
-      tone: "orange",
-    },
-  ];
+  const periodTotals = useMemo(() => {
+    return monthlyTrends.reduce(
+      (acc, item) => ({
+        revenue: acc.revenue + Number(item.revenue || 0),
+        signups: acc.signups + Number(item.signups || 0),
+      }),
+      { revenue: 0, signups: 0 }
+    );
+  }, [monthlyTrends]);
 
-  const quickConfigLinks = [
+  const roleBreakdown = useMemo(() => {
+    const entries = Object.entries(kpis.users.byRole || {}).sort(
+      (a, b) => b[1] - a[1]
+    );
+    const total = Math.max(1, kpis.users.total || 0);
+    return entries.map(([role, count], idx) => ({
+      role,
+      count,
+      pct: kpis.users.total > 0 ? Math.round((count / total) * 100) : 0,
+      colorClass: ROLE_COLORS[idx % ROLE_COLORS.length],
+    }));
+  }, [kpis.users.byRole, kpis.users.total]);
+
+  const { activeQueues, clearQueues } = useMemo(() => {
+    const allQueues = [
+      {
+        label: "Disputed Escrow Orders",
+        count: needsAttention.disputedOrders,
+        subtitle: "Buyer complaints needing resolution",
+        href: "/admin/orders?status=DISPUTED",
+        urgent: true,
+        priority: 1,
+      },
+      {
+        label: "Pending Properties",
+        count: needsAttention.pendingProperties,
+        subtitle: "Awaiting listing moderation",
+        href: "/admin/properties?status=pending",
+        urgent: false,
+        priority: 2,
+      },
+      {
+        label: "Pending Products",
+        count: needsAttention.pendingProducts,
+        subtitle: "Marketplace uploads to review",
+        href: "/admin/products?status=pending",
+        urgent: false,
+        priority: 3,
+      },
+      {
+        label: "Pending Co-Investments",
+        count: needsAttention.pendingCoInvestments ?? kpis.loansAndInvestments.pendingCoInvestments ?? 0,
+        subtitle: "Offerings awaiting title verification",
+        href: "/admin/co-investments",
+        urgent: false,
+        priority: 4,
+      },
+      {
+        label: "Affiliate Payout Requests",
+        count: needsAttention.pendingWithdrawals,
+        subtitle:
+          needsAttention.pendingWithdrawalAmount > 0
+            ? `${formatPrice(needsAttention.pendingWithdrawalAmount)} awaiting transfer`
+            : "Wallet withdrawals awaiting transfer",
+        href: "/admin/payouts",
+        urgent: false,
+        priority: 5,
+      },
+      {
+        label: "Loan Applications",
+        count: needsAttention.pendingLoans,
+        subtitle: "Pending approval or disbursement",
+        href: "/admin/loans",
+        urgent: false,
+        priority: 6,
+      },
+      {
+        label: "Pending Inspections",
+        count: needsAttention.pendingInspections,
+        subtitle: "Paid bookings awaiting inspection",
+        href: "/admin/inspections",
+        urgent: false,
+        priority: 7,
+      },
+      {
+        label: "Buyer Verifications",
+        count: needsAttention.pendingBuyerApprovals,
+        subtitle: "Buyers awaiting account approval",
+        href: "/admin/users?role=buyer",
+        urgent: false,
+        priority: 8,
+      },
+      {
+        label: "Invoice Transfer Proofs",
+        count: needsAttention.pendingInvoices,
+        subtitle: `${needsAttention.totalUnverifiedInvoices} unverified invoices`,
+        href: "/admin/payouts?tab=invoices",
+        urgent: false,
+        priority: 9,
+      },
+    ];
+
+    const active = allQueues
+      .filter((q) => q.count > 0)
+      .sort((a, b) => a.priority - b.priority);
+    const clear = allQueues.filter((q) => q.count === 0);
+
+    return { activeQueues: active, clearQueues: clear };
+  }, [needsAttention, kpis.loansAndInvestments.pendingCoInvestments]);
+
+  const primaryMetrics = [
     {
-      title: "Plans & Subscription Pricing",
-      description: "Edit prices, discounts, post limits, or launch new billing cycles",
-      href: "/admin/subscriptions?view=plans",
-      icon: CreditCard,
+      label: "30-Day Verified Volume",
+      value: formatPrice(kpis.financials.volumeLast30Days),
+      meta: `All-time: ${formatPrice(kpis.financials.totalVerifiedVolume)}`,
     },
     {
-      title: "Categories & Property Catalog",
-      description: "Manage property/product categories, subcategories & amenities",
-      href: "/admin/categories",
-      icon: FolderTree,
+      label: "Escrow Funds Held",
+      value: formatPrice(kpis.financials.escrowHeldAmount),
+      meta: `${kpis.financials.activeEscrowOrders} active orders · Net ${formatPrice(kpis.financials.escrowNetPlatformRevenue)}`,
     },
     {
-      title: "Fees, Escrow & Loan Rules",
-      description: "Tune inspection fees, VAT/escrow splits, affiliate % & loan tiers",
-      href: "/admin/settings",
-      icon: Settings,
+      label: "Registered Users",
+      value: kpis.users.total.toLocaleString(),
+      meta: `+${kpis.users.newLast30Days} in 30d · ${kpis.users.activeSubscribers} active plans`,
     },
     {
-      title: "Front-Page Merchandising",
-      description: "Pin or exclude featured properties and marketplace products",
-      href: "/admin/front-page",
-      icon: Newspaper,
+      label: "Published Catalog",
+      value: (
+        kpis.listings.publishedProperties + kpis.listings.publishedProducts
+      ).toLocaleString(),
+      meta: `${kpis.listings.publishedProperties} properties · ${kpis.listings.publishedProducts} products`,
     },
   ];
 
   return (
-    <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
+    <div className="space-y-6">
+      {/* Quiet Unboxed Header */}
+      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-              Platform Command Center
-            </h1>
-            {data.currentAdmin?.adminRole && (
-              <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                {startCase(data.currentAdmin.adminRole)}
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-gray-500 mt-1">
-            Real-time snapshot of revenue, escrow holdings, listings, and operational queues across PropertySec.
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+            Overview
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {data.currentAdmin?.adminRole
+              ? `${startCase(data.currentAdmin.adminRole)} · `
+              : ""}
+            Platform activity, escrow balances, and operational review queues
+            {data.generatedAt ? ` · Updated ${formatDate(data.generatedAt)}` : ""}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/admin/settings"
-            className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 px-4 py-2.5 text-xs sm:text-sm font-medium text-gray-700 transition-colors"
+            className="inline-flex items-center rounded-lg border border-gray-200 bg-white hover:bg-gray-50 px-3.5 py-2 text-xs sm:text-sm font-medium text-gray-700 shadow-2xs transition-colors"
           >
-            <Settings className="w-4 h-4 text-gray-500" />
-            Configure Rules & Fees
+            Platform Settings
           </Link>
           <Link
             href="/admin/subscriptions?view=plans"
-            className="inline-flex items-center gap-2 rounded-xl bg-primary hover:bg-blue-700 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-colors"
+            className="inline-flex items-center rounded-lg bg-primary hover:bg-blue400 px-3.5 py-2 text-xs sm:text-sm font-medium text-white shadow-2xs transition-colors"
           >
-            <CreditCard className="w-4 h-4" />
-            Manage Plans & Pricing
+            Subscription Plans
           </Link>
         </div>
-      </div>
+      </header>
 
-      {/* Executive KPI Cards */}
-      <StatsWrapper className="lg:grid-cols-4">
-        <Stat
-          title="30-Day Verified Volume"
-          value={formatPrice(kpis.financials.volumeLast30Days)}
-          subtitle={`All-time: ${formatPrice(kpis.financials.totalVerifiedVolume)}`}
-        />
-        <Stat
-          title="Escrow Funds Held"
-          value={formatPrice(kpis.financials.escrowHeldAmount)}
-          subtitle={`${kpis.financials.activeEscrowOrders} active escrow order(s) • Net earned: ${formatPrice(kpis.financials.escrowNetPlatformRevenue)}`}
-        />
-        <Stat
-          title="Registered Users"
-          value={String(kpis.users.total)}
-          subtitle={`${kpis.users.activeSubscribers} active subscribers • +${kpis.users.newLast30Days} in 30d`}
-        />
-        <Stat
-          title="Live Marketplace Catalog"
-          value={String(
-            kpis.listings.publishedProperties + kpis.listings.publishedProducts
-          )}
-          subtitle={`${kpis.listings.publishedProperties} properties • ${kpis.listings.publishedProducts} products`}
-        />
-      </StatsWrapper>
+      {/* Band 1: Unified KPI Ledger Strip */}
+      <section className="rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-gray-100">
+          {primaryMetrics.map((metric) => (
+            <div key={metric.label} className="p-5">
+              <p className="text-xs font-medium text-gray-500">
+                {metric.label}
+              </p>
+              <p className="mt-1.5 text-2xl font-semibold tracking-tight text-gray-900 tabular-nums">
+                {metric.value}
+              </p>
+              <p className="mt-1 text-xs text-gray-500">{metric.meta}</p>
+            </div>
+          ))}
+        </div>
 
-      {/* Secondary Revenue & Credit Breakdown */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-gray-500">Subscription Revenue</p>
-          <p className="text-lg font-bold text-gray-900 mt-1">
-            {formatPrice(kpis.financials.subscriptionRevenue)}
-          </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">
-            {kpis.users.activeSubscribers} active plan holders
-          </p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 border-t border-gray-100 bg-gray-50/70 px-5 py-3.5 text-xs">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-gray-500">Subscriptions</span>
+            <span className="font-semibold text-gray-900 tabular-nums">
+              {formatPrice(kpis.financials.subscriptionRevenue)}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-gray-500">Inspections</span>
+            <span className="font-semibold text-gray-900 tabular-nums">
+              {formatPrice(kpis.financials.inspectionRevenue)}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-gray-500">Active Loans</span>
+            <span className="font-semibold text-gray-900 tabular-nums">
+              {kpis.loansAndInvestments.activeDisbursedLoans}
+              {kpis.loansAndInvestments.overdueLoans > 0 && (
+                <span className="ml-1.5 font-medium text-red-600">
+                  ({kpis.loansAndInvestments.overdueLoans} overdue)
+                </span>
+              )}
+            </span>
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-gray-500">Co-Invest Capital</span>
+            <span className="font-semibold text-gray-900 tabular-nums">
+              {formatPrice(kpis.loansAndInvestments.coInvestmentRaised)}
+            </span>
+          </div>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-gray-500">Inspection Revenue</p>
-          <p className="text-lg font-bold text-gray-900 mt-1">
-            {formatPrice(kpis.financials.inspectionRevenue)}
-          </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">
-            Verified property inspection bookings
-          </p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-gray-500">Active Loan Book</p>
-          <p className="text-lg font-bold text-gray-900 mt-1">
-            {kpis.loansAndInvestments.activeDisbursedLoans} Active Loans
-          </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">
-            {kpis.loansAndInvestments.overdueLoans} overdue • {kpis.loansAndInvestments.totalLoans} total applications
-          </p>
-        </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-4">
-          <p className="text-xs font-medium text-gray-500">Co-Investment Capital</p>
-          <p className="text-lg font-bold text-gray-900 mt-1">
-            {formatPrice(kpis.loansAndInvestments.coInvestmentRaised)}
-          </p>
-          <p className="text-[11px] text-gray-400 mt-0.5">
-            {kpis.loansAndInvestments.openCoInvestments} open offering(s)
-          </p>
-        </div>
-      </div>
+      </section>
 
-      {/* Needs Attention Queue */}
-      <section className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            {needsAttention.totalActionItems > 0 ? (
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
-                <AlertTriangle className="w-4 h-4" />
-              </span>
-            ) : (
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200">
-                <CheckCircle2 className="w-4 h-4" />
-              </span>
-            )}
+      {/* Band 2: Revenue & Account Mix | Priority Review Inbox */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left: 6-Month Volume + Account Distribution */}
+        <section className="lg:col-span-7 rounded-xl border border-gray-200 bg-white p-6 shadow-xs space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-gray-900">
-                Needs Attention ({needsAttention.totalActionItems})
+              <h2 className="text-base font-semibold text-gray-900">
+                Transaction Volume & Signups
               </h2>
-              <p className="text-xs text-gray-500">
-                Click any queue below to review and resolve pending items immediately.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {actionItems.map((item) => {
-            const hasPending = item.count > 0;
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={cn(
-                  "group rounded-xl border p-4 transition-all flex flex-col justify-between",
-                  hasPending
-                    ? "border-amber-200/90 bg-amber-50/30 hover:bg-amber-50/70 hover:border-amber-300"
-                    : "border-gray-200 bg-gray-50/40 hover:bg-gray-50"
-                )}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="p-2 rounded-lg bg-white border border-gray-200 text-gray-700">
-                    <item.icon className="w-4 h-4" />
-                  </div>
-                  <span
-                    className={cn(
-                      "inline-flex items-center justify-center min-w-[28px] h-6 px-2 rounded-full text-xs font-bold",
-                      hasPending
-                        ? item.tone === "red"
-                          ? "bg-red-600 text-white"
-                          : "bg-amber-500 text-white"
-                        : "bg-gray-200 text-gray-600"
-                    )}
-                  >
-                    {item.count}
-                  </span>
-                </div>
-
-                <div className="mt-3">
-                  <p className="text-sm font-semibold text-gray-900 group-hover:text-primary transition-colors flex items-center justify-between">
-                    <span>{item.label}</span>
-                    <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform" />
-                  </p>
-                  <p className="text-xs text-gray-500 mt-0.5 line-clamp-1">
-                    {item.subtitle}
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Quick Admin Flexibility Controls */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {quickConfigLinks.map((card) => (
-          <Link
-            key={card.href}
-            href={card.href}
-            className="group bg-white border border-gray-200 hover:border-primary/40 rounded-2xl p-5 shadow-2xs transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3">
-                <card.icon className="w-4 h-4" />
-              </div>
-              <h3 className="text-sm font-bold text-gray-900 group-hover:text-primary transition-colors">
-                {card.title}
-              </h3>
-              <p className="text-xs text-gray-500 mt-1 leading-relaxed">
-                {card.description}
-              </p>
-            </div>
-            <div className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-              <span>Open Controls</span>
-              <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </div>
-          </Link>
-        ))}
-      </section>
-
-      {/* Trends + Role Distribution */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-primary" />
-                6-Month Verified Transaction Volume & Signups
-              </h3>
               <p className="text-xs text-gray-500 mt-0.5">
-                Monthly payment volume alongside new account registrations
+                Last 6 months of verified payment volume
               </p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-6 gap-3 items-end h-48 pt-6 border-b border-gray-100 pb-3">
-            {monthlyTrends.map((item) => {
-              const heightPct = Math.max(
-                6,
-                Math.round((Number(item.revenue || 0) / maxRevenue) * 100)
-              );
-              return (
-                <div
-                  key={item.month}
-                  className="flex flex-col items-center justify-end h-full gap-2"
-                >
-                  <span className="text-[10px] font-semibold text-gray-600 truncate max-w-full">
-                    {item.revenue > 0 ? formatPrice(item.revenue) : "₦0"}
-                  </span>
-                  <div className="w-full max-w-[44px] bg-gray-100 rounded-t-lg h-28 flex items-end overflow-hidden">
-                    <div
-                      className="w-full bg-primary rounded-t-lg transition-all"
-                      style={{ height: `${heightPct}%` }}
-                      title={`${item.label}: ${formatPrice(item.revenue)} (${item.signups} signups)`}
-                    />
-                  </div>
-                  <div className="text-center">
-                    <p className="text-[11px] font-medium text-gray-700">
-                      {item.label.split(" ")[0]}
-                    </p>
-                    <p className="text-[10px] text-gray-400">
-                      +{item.signups} users
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
-          <div>
-            <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <Users className="w-4 h-4 text-primary" />
-              Users by Role
-            </h3>
-            <p className="text-xs text-gray-500 mt-0.5 mb-4">
-              Account distribution across ecosystem roles
-            </p>
-
-            <div className="space-y-3">
-              {Object.entries(kpis.users.byRole)
-                .sort((a, b) => b[1] - a[1])
-                .map(([role, count]) => {
-                  const pct =
-                    kpis.users.total > 0
-                      ? Math.round((count / kpis.users.total) * 100)
-                      : 0;
-                  return (
-                    <div key={role} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <Link
-                          href={`/admin/users?role=${role}`}
-                          className="font-medium text-gray-700 hover:text-primary capitalize"
-                        >
-                          {startCase(role)}
-                        </Link>
-                        <span className="text-gray-500 font-semibold">
-                          {count} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full bg-gray-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full"
-                          style={{ width: `${Math.max(3, pct)}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
+            <div className="flex items-center gap-5 text-right">
+              <div>
+                <p className="text-[11px] text-gray-500">6-mo Volume</p>
+                <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                  {formatPrice(periodTotals.revenue)}
+                </p>
+              </div>
+              <div>
+                <p className="text-[11px] text-gray-500">New Accounts</p>
+                <p className="text-sm font-semibold text-gray-900 tabular-nums">
+                  +{periodTotals.signups.toLocaleString()}
+                </p>
+              </div>
             </div>
           </div>
 
-          <Link
-            href="/admin/users"
-            className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-          >
-            <span>Manage all users & admin roles</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+          <div className="relative pt-4">
+            {/* Subtle horizontal guide lines */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-4 bottom-10 flex flex-col justify-between"
+            >
+              <div className="border-b border-dashed border-gray-100" />
+              <div className="border-b border-dashed border-gray-100" />
+              <div className="border-b border-gray-100" />
+            </div>
+
+            <div className="relative grid grid-cols-6 gap-3 items-end h-44">
+              {monthlyTrends.map((item) => {
+                const rev = Number(item.revenue || 0);
+                const heightPct =
+                  rev > 0 ? Math.max(6, Math.round((rev / maxRevenue) * 100)) : 3;
+                return (
+                  <div
+                    key={item.month}
+                    className="group flex flex-col items-center justify-end h-full gap-2"
+                    title={`${item.label}: ${formatPrice(rev)} (${item.signups} signups)`}
+                  >
+                    <span className="text-[11px] font-medium text-gray-500 tabular-nums">
+                      {formatCompactNaira(rev)}
+                    </span>
+                    <div className="w-full max-w-[42px] h-28 flex items-end">
+                      <div
+                        className={cn(
+                          "w-full rounded-t-md transition-colors",
+                          rev > 0
+                            ? "bg-primary/85 group-hover:bg-primary"
+                            : "bg-gray-200"
+                        )}
+                        style={{ height: `${heightPct}%` }}
+                      />
+                    </div>
+                    <div className="text-center leading-tight">
+                      <p className="text-xs font-medium text-gray-700">
+                        {item.label.split(" ")[0]}
+                      </p>
+                      <p className="text-[11px] text-gray-400 tabular-nums">
+                        +{item.signups}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Account Mix Bar */}
+          {roleBreakdown.length > 0 && (
+            <div className="pt-5 border-t border-gray-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-medium text-gray-500">
+                  Account Distribution
+                </h3>
+                <Link
+                  href="/admin/users"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Manage users
+                </Link>
+              </div>
+
+              <div className="flex h-2 w-full overflow-hidden rounded-full bg-gray-100">
+                {roleBreakdown.map((item) => (
+                  <div
+                    key={item.role}
+                    className={cn("h-full transition-all", item.colorClass)}
+                    style={{ width: `${Math.max(2, item.pct)}%` }}
+                    title={`${startCase(item.role)}: ${item.count} (${item.pct}%)`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
+                {roleBreakdown.map((item) => (
+                  <Link
+                    key={item.role}
+                    href={`/admin/users?role=${item.role}`}
+                    className="inline-flex items-center gap-1.5 text-gray-600 hover:text-gray-900"
+                  >
+                    <span
+                      className={cn("h-2 w-2 rounded-full shrink-0", item.colorClass)}
+                    />
+                    <span>{startCase(item.role)}</span>
+                    <span className="font-medium text-gray-900 tabular-nums">
+                      {item.count}
+                    </span>
+                    <span className="text-gray-400 tabular-nums">
+                      ({item.pct}%)
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Right: Priority Review Inbox */}
+        <section className="lg:col-span-5 rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <div>
+              <h2 className="text-base font-semibold text-gray-900">
+                Review Queue
+              </h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Items awaiting moderation or approval
+              </p>
+            </div>
+            <span
+              className={cn(
+                "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium tabular-nums",
+                needsAttention.totalActionItems > 0
+                  ? "bg-amber-50 text-amber-800 border border-amber-200"
+                  : "bg-emerald-50 text-emerald-700 border border-emerald-200"
+              )}
+            >
+              {needsAttention.totalActionItems > 0
+                ? `${needsAttention.totalActionItems} open`
+                : "All clear"}
+            </span>
+          </div>
+
+          {activeQueues.length === 0 ? (
+            <div className="px-5 py-8 text-center">
+              <p className="text-sm font-medium text-gray-900">
+                No pending items
+              </p>
+              <p className="text-xs text-gray-500 mt-1">
+                All moderation, payout, and verification queues are up to date.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {activeQueues.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="group flex items-center justify-between gap-3 px-5 py-3.5 hover:bg-gray-50/80 transition-colors"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <span
+                      className={cn(
+                        "mt-1.5 h-2 w-2 rounded-full shrink-0",
+                        item.urgent ? "bg-red-500" : "bg-amber-500"
+                      )}
+                    />
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-gray-900 group-hover:text-primary transition-colors truncate">
+                        {item.label}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={cn(
+                        "inline-flex items-center justify-center min-w-[26px] h-6 px-2 rounded-full text-xs font-semibold tabular-nums",
+                        item.urgent
+                          ? "bg-red-50 text-red-700"
+                          : "bg-gray-100 text-gray-800"
+                      )}
+                    >
+                      {item.count}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600 transition-colors" />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {clearQueues.length > 0 && (
+            <div className="border-t border-gray-100 bg-gray-50/60">
+              <button
+                type="button"
+                onClick={() => setShowClearQueues((prev) => !prev)}
+                className="w-full flex items-center justify-between px-5 py-2.5 text-xs font-medium text-gray-500 hover:text-gray-800 transition-colors cursor-pointer"
+              >
+                <span>
+                  {clearQueues.length}{" "}
+                  {clearQueues.length === 1 ? "queue" : "queues"} clear
+                </span>
+                {showClearQueues ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
+
+              {showClearQueues && (
+                <div className="divide-y divide-gray-100 border-t border-gray-100 bg-white">
+                  {clearQueues.map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      className="flex items-center justify-between px-5 py-2.5 text-xs text-gray-500 hover:bg-gray-50 hover:text-gray-800 transition-colors"
+                    >
+                      <span>{item.label}</span>
+                      <span className="tabular-nums text-gray-400">0</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
       </div>
 
-      {/* Recent Transactions & Audit Trail */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-bold text-gray-900">
-              Recent Platform Transactions
-            </h3>
+      {/* Band 3: Recent Transactions Table | Recent Admin Activity */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section className="lg:col-span-7 rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-gray-900">
+              Recent Transactions
+            </h2>
           </div>
 
           {recentTransactions.length === 0 ? (
-            <p className="text-sm text-gray-500 py-8 text-center">
+            <p className="text-sm text-gray-500 py-10 text-center">
               No transactions recorded yet.
             </p>
           ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-gray-100 bg-gray-50/70 text-[11px] font-medium uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 px-5">Transaction</th>
+                    <th className="py-2.5 px-3 hidden sm:table-cell">Customer</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-sm">
+                  {recentTransactions.map((tx) => {
+                    const isSuccess = tx.status === "SUCCESS";
+                    const isPending = tx.status === "PENDING";
+                    return (
+                      <tr key={tx.id} className="hover:bg-gray-50/60">
+                        <td className="py-3 px-5 max-w-[220px]">
+                          <p className="font-medium text-gray-900 truncate">
+                            {tx.narration ||
+                              startCase(tx.transactionType || tx.type)}
+                          </p>
+                          <p className="text-xs text-gray-400 truncate sm:hidden">
+                            {tx.user?.fullName || tx.user?.email || tx.reference}
+                          </p>
+                          <p className="text-[11px] text-gray-400">
+                            {tx.createdAt ? formatDate(tx.createdAt) : ""}
+                          </p>
+                        </td>
+                        <td className="py-3 px-3 text-xs text-gray-600 hidden sm:table-cell max-w-[160px] truncate">
+                          {tx.user?.fullName || tx.user?.email || tx.reference}
+                        </td>
+                        <td className="py-3 px-3">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-700">
+                            <span
+                              className={cn(
+                                "h-1.5 w-1.5 rounded-full",
+                                isSuccess
+                                  ? "bg-emerald-500"
+                                  : isPending
+                                    ? "bg-amber-500"
+                                    : "bg-gray-400"
+                              )}
+                            />
+                            {startCase(String(tx.status || "").toLowerCase())}
+                          </span>
+                        </td>
+                        <td className="py-3 px-5 text-right font-semibold text-gray-900 tabular-nums whitespace-nowrap">
+                          {formatPrice(tx.actualAmount || tx.amount || 0)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="lg:col-span-5 rounded-xl border border-gray-200 bg-white shadow-xs overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-gray-900">
+              Admin Activity
+            </h2>
+            <Link
+              href="/admin/audit-logs"
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              View audit log
+            </Link>
+          </div>
+
+          {recentAuditLogs.length === 0 ? (
+            <p className="text-sm text-gray-500 py-10 text-center">
+              Configuration and moderation actions will appear here.
+            </p>
+          ) : (
             <div className="divide-y divide-gray-100">
-              {recentTransactions.map((tx) => (
-                <div
-                  key={tx.id}
-                  className="py-3 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">
-                      {tx.narration || startCase(tx.transactionType || tx.type)}
-                    </p>
-                    <p className="text-xs text-gray-500 truncate">
-                      {tx.user?.fullName || tx.user?.email || tx.reference} •{" "}
-                      {tx.createdAt ? formatDate(tx.createdAt) : ""}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-bold text-gray-900">
-                      {formatPrice(tx.actualAmount || tx.amount || 0)}
-                    </p>
-                    <span
-                      className={cn(
-                        "inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase",
-                        tx.status === "SUCCESS"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : tx.status === "PENDING"
-                            ? "bg-amber-50 text-amber-700"
-                            : "bg-gray-100 text-gray-600"
-                      )}
-                    >
-                      {tx.status}
+              {recentAuditLogs.map((log) => (
+                <div key={log.id} className="px-5 py-3.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-gray-900">
+                      {formatAuditAction(log.action)}
+                    </span>
+                    <span className="text-[11px] text-gray-400 tabular-nums shrink-0">
+                      {log.createdAt ? formatDate(log.createdAt) : ""}
                     </span>
                   </div>
+                  <p className="text-xs text-gray-600 line-clamp-2">
+                    {log.summary || `${log.entityType || "Record"} ${log.entityId || ""}`}
+                  </p>
+                  <p className="text-[11px] text-gray-400">
+                    {log.admin?.fullName || log.adminEmail || "Admin"}
+                  </p>
                 </div>
               ))}
             </div>
           )}
-        </div>
-
-        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <History className="w-4 h-4 text-primary" />
-                Recent Admin Activity
-              </h3>
-              <Link
-                href="/admin/audit-logs"
-                className="text-xs font-semibold text-primary hover:underline"
-              >
-                View full log
-              </Link>
-            </div>
-
-            {recentAuditLogs.length === 0 ? (
-              <p className="text-sm text-gray-500 py-8 text-center">
-                Admin configuration and moderation actions will appear here.
-              </p>
-            ) : (
-              <div className="divide-y divide-gray-100">
-                {recentAuditLogs.map((log) => (
-                  <div key={log.id} className="py-3 space-y-0.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center rounded-md bg-gray-100 px-2 py-0.5 text-[11px] font-mono font-medium text-gray-700">
-                        {log.action}
-                      </span>
-                      <span className="text-[11px] text-gray-400">
-                        {log.createdAt ? formatDate(log.createdAt) : ""}
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-700 mt-1">
-                      {log.summary || `${log.entityType} ${log.entityId || ""}`}
-                    </p>
-                    <p className="text-[11px] text-gray-400">
-                      By {log.admin?.fullName || log.adminEmail || "Admin"}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+        </section>
       </div>
     </div>
   );

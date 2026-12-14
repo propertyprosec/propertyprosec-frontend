@@ -187,7 +187,7 @@ const GuarantorInfoForm = ({
       {/* Guarantor / Emergency Contact */}
       <div>
         <TitleWithHR
-          title="Guarantor / Emergency Contact"
+          title="Guarantor Details"
           className="mb-2 text-left"
         />
         <p className="text-xs sm:text-sm text-gray-500 mb-4">

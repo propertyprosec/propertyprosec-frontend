@@ -304,7 +304,7 @@ const LoanBankInfo = ({
             render={({ field }) => (
               <CustomInput
                 {...field}
-                label="Role / Occupation"
+                label="Occupation"
                 name={field.name}
                 type="text"
                 placeholder="e.g. Software Engineer"

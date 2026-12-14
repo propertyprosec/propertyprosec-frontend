@@ -911,14 +911,14 @@ const LoanDetail = ({ loan }: Props) => {
                       )}
                       <div>
                         <p className="text-sm text-gray-600">
-                          Employer / Business Name
+                          Employer
                         </p>
                         <p className="font-medium">
                           {loan.employment.employerName}
                         </p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-600">Position / Role</p>
+                        <p className="text-sm text-gray-600">Job Title</p>
                         <p className="font-medium">
                           {loan.employment.positionInOffice}
                         </p>
@@ -1557,7 +1557,7 @@ const LoanDetail = ({ loan }: Props) => {
                           </div>
                           <div>
                             <label className="block text-xs font-medium text-gray-700 mb-1">
-                              Transfer Reference / Notes (Optional)
+                              Transfer Reference (Optional)
                             </label>
                             <textarea
                               placeholder="e.g. NIP Session ID or bank transfer receipt reference..."

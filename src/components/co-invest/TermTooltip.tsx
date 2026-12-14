@@ -81,7 +81,7 @@ export function TermTooltip({
               setOpen((prev) => !prev);
             }}
             className={cn(
-              "inline-flex items-center justify-center rounded-full text-slate-400 hover:text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-help align-middle",
+              "inline-flex items-center justify-center rounded-full text-gray-400/80 hover:text-gray-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors cursor-help align-middle",
               className
             )}
           >
