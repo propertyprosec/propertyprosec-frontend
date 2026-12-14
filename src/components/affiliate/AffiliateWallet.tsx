@@ -24,6 +24,8 @@ import PriceInput from "@/components/inputs/PriceInput";
 
 interface AffiliateWalletProps {
   pendingCommission?: number;
+  pendingLabel?: string;
+  queryKeys?: string[];
   wallet: {
     id: string;
     balance: string | number;
@@ -39,7 +41,12 @@ interface AffiliateWalletProps {
   };
 }
 
-const AffiliateWallet = ({ wallet, pendingCommission = 0 }: AffiliateWalletProps) => {
+const AffiliateWallet = ({
+  wallet,
+  pendingCommission = 0,
+  pendingLabel = "Pending Commission",
+  queryKeys = ["affiliate-stats", "affiliate-transactions"],
+}: AffiliateWalletProps) => {
   const { user, token } = useUser();
   const queryClient = useQueryClient();
   const [showWithdrawForm, setShowWithdrawForm] = useState(false);
@@ -61,8 +68,9 @@ const AffiliateWallet = ({ wallet, pendingCommission = 0 }: AffiliateWalletProps
     onSuccess: (res: any) => {
       setShowWithdrawForm(false);
       setWithdrawAmount("");
-      queryClient.invalidateQueries({ queryKey: ["affiliate-stats"] });
-      queryClient.invalidateQueries({ queryKey: ["affiliate-transactions"] });
+      queryKeys.forEach((key) =>
+        queryClient.invalidateQueries({ queryKey: [key] })
+      );
       toast({
         title: "Payout Requested",
         description:
@@ -214,7 +222,7 @@ const AffiliateWallet = ({ wallet, pendingCommission = 0 }: AffiliateWalletProps
         <Card className="border-slate-200/80 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Pending Commission
+              {pendingLabel}
             </CardTitle>
             <CreditCard className="h-4 w-4 text-slate-400" />
           </CardHeader>

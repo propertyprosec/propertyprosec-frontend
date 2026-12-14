@@ -10,6 +10,7 @@ import {
   MY_PURCHASES_ROUTE,
   MY_INSPECTIONS_ROUTE,
   ORDERS_ROUTE,
+  WALLET_ROUTE,
   CO_INVEST_ROUTE,
   PRODUCTS_ROUTE,
   PROPERTIES_ROUTE,
@@ -25,7 +26,7 @@ import MarketPlaceIcon from "../icons/MarketPlace";
 import ListingIcon from "../icons/Listing";
 import SubscriptionIcon from "../icons/Subscription";
 import LoanIcon from "../icons/Loan";
-import { Building2, DollarSign, Package, ShieldCheck } from "lucide-react";
+import { Building2, DollarSign, Package, ShieldCheck, Wallet } from "lucide-react";
 import { IUserRole } from "@/interface/user";
 
 export interface MenuItemData {
@@ -124,6 +125,12 @@ export const DashboardHeaderData: MenuItemData[] = [
     name: "Escrow Orders",
     url: ORDERS_ROUTE,
     icon: ShieldCheck,
+  },
+  {
+    name: "Wallet",
+    url: WALLET_ROUTE,
+    icon: Wallet,
+    allowedRoles: [USER_ROLE.LANDLORD, USER_ROLE.DEVELOPER, USER_ROLE.LAWYER],
   },
   {
     name: "Co-Invest",

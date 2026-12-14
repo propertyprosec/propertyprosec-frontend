@@ -20,11 +20,13 @@ interface Transaction {
 interface AffiliateTransactionHistoryProps {
   transactions?: Transaction[];
   isLoading?: boolean;
+  title?: string;
 }
 
 const AffiliateTransactionHistory = ({
   transactions,
   isLoading,
+  title = "Commission & Payout History",
 }: AffiliateTransactionHistoryProps) => {
   const safeTransactions = Array.isArray(transactions) ? transactions : [];
 
@@ -34,7 +36,7 @@ const AffiliateTransactionHistory = ({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base font-semibold">
             <Activity className="h-4 w-4 text-slate-600" />
-            Commission & Payout History
+            {title}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -51,7 +53,7 @@ const AffiliateTransactionHistory = ({
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base font-semibold text-slate-900">
           <Activity className="h-4 w-4 text-slate-600" />
-          Commission & Payout History
+          {title}
         </CardTitle>
       </CardHeader>
       <CardContent>

@@ -53,6 +53,7 @@ export const ADMIN_CO_INVESTMENTS_ROUTE = "/admin/co-investments";
 export const ADMIN_SETTINGS_ROUTE = "/admin/settings";
 export const ADMIN_AUDIT_LOGS_ROUTE = "/admin/audit-logs";
 export const ORDERS_ROUTE = "/orders";
+export const WALLET_ROUTE = "/wallet";
 export const CO_INVEST_ROUTE = "/co-invest";
 export const CREATE_CO_INVEST_ROUTE = "/co-invest/new";
 export const MY_PURCHASES_ROUTE = "/my-purchases";
