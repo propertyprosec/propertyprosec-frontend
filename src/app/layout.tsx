@@ -9,6 +9,7 @@ import Script from "next/script";
 import { TanstackProviders } from "@/components/misc/TanstackProvider";
 import ErrorBoundary from "@/components/misc/ErrorBoundary";
 import { cn } from "@/lib/utils";
+import ImpersonationBanner from "@/components/misc/ImpersonationBanner";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default async function RootLayout({
       >
         <ErrorBoundary>
           <NextAuthProvider session={session as any}>
+            <ImpersonationBanner />
             <TanstackProviders>{children}</TanstackProviders>
           </NextAuthProvider>
         </ErrorBoundary>

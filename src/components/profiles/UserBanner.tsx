@@ -8,6 +8,8 @@ import Avatar from "./Avatar";
 import { approveBuyerAccount, unapproveBuyerAccount } from "@/actions/user";
 import { verifyServerResponse } from "@/lib/general";
 import { toast } from "../ui/use-toast";
+import { useImpersonation } from "@/hooks/useImpersonation";
+import { useSession } from "next-auth/react";
 
 interface UserBannerProps {
   user: IUser;
@@ -31,6 +33,11 @@ const UserBanner: React.FC<UserBannerProps> = ({
   setShowDeleteModal,
 }) => {
   const [loading, setLoading] = React.useState(false);
+  const { data: session } = useSession();
+  const { start: startImpersonation, loading: impersonationLoading } =
+    useImpersonation();
+  const canImpersonate =
+    isAdmin && user.role !== "admin" && session?.user?.id !== user.id;
 
   const handleAccountApproval = async () => {
     try {
@@ -138,6 +145,16 @@ const UserBanner: React.FC<UserBannerProps> = ({
             {isAdmin && onEditClick && (
               <Button variant="outline" onClick={onEditClick}>
                 Edit Profile
+              </Button>
+            )}
+
+            {canImpersonate && (
+              <Button
+                variant="outline"
+                onClick={() => startImpersonation(user.id)}
+                disabled={impersonationLoading}
+              >
+                {impersonationLoading ? "Signing in..." : "Login as User"}
               </Button>
             )}
 

@@ -69,7 +69,46 @@ export const authConfig: NextAuthOptions = {
     error: "/auth/login",
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger, session: updateData }) {
+      if (trigger === "update" && updateData) {
+        const current = token.user as any;
+
+        // Only a genuine admin session may start impersonation (nesting is not allowed)
+        if (
+          updateData.impersonate &&
+          current?.role === "admin" &&
+          !token.impersonator
+        ) {
+          const { user: target, token: targetToken, expiresAt } =
+            updateData.impersonate;
+          if (target?.id && targetToken) {
+            token.impersonator = {
+              user: current,
+              accessToken: token.accessToken,
+              expiresAt: token.expiresAt,
+              expiresAtString: token.expiresAtString as string | undefined,
+            };
+            const expiresAtMillis = new Date(expiresAt).getTime();
+            token.accessToken = targetToken;
+            token.expiresAt = Math.floor(
+              (Number.isFinite(expiresAtMillis)
+                ? expiresAtMillis
+                : Date.now() + 2 * 60 * 60 * 1000) / 1000
+            );
+            token.expiresAtString = expiresAt;
+            token.user = { ...target, token: targetToken, expiresAt };
+          }
+        } else if (updateData.stopImpersonation && token.impersonator) {
+          const admin = token.impersonator as any;
+          token.accessToken = admin.accessToken;
+          token.expiresAt = admin.expiresAt;
+          token.expiresAtString = admin.expiresAtString;
+          token.user = admin.user;
+          delete token.impersonator;
+        }
+        return token;
+      }
+
       if (user) {
         const expiresAtMillis = new Date(user.expiresAt).getTime();
         const currentMillis = Date.now();
@@ -92,6 +131,13 @@ export const authConfig: NextAuthOptions = {
         session.expires = token.expiresAtString as any;
         session.accessToken = token.accessToken;
         session.user = token.user as any;
+        const impersonator = token.impersonator as any;
+        (session as any).impersonating = impersonator
+          ? {
+              adminId: impersonator.user?.id,
+              adminName: impersonator.user?.fullName,
+            }
+          : undefined;
       }
 
       return session;

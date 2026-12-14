@@ -6,7 +6,9 @@ import { useUser } from "@/hooks/useUser";
 import Commission from "@/components/affiliate/Commission";
 import AffiliateWallet from "@/components/affiliate/AffiliateWallet";
 import AffiliateTransactionHistory from "@/components/affiliate/AffiliateTransactionHistory";
+import AffiliateSales from "@/components/affiliate/AffiliateSales";
 import {
+  fetchAffiliateSales,
   fetchAffiliateStats,
   fetchAffiliateTransactions,
 } from "@/services/affiliate.service";
@@ -62,6 +64,12 @@ const AffiliateDashboardPage = () => {
     enabled: !!token,
   });
 
+  const { data: sales } = useQuery({
+    queryKey: ["affiliate-sales"],
+    queryFn: () => fetchAffiliateSales(token, { cache: "no-cache" }),
+    enabled: !!token,
+  });
+
   if (statsLoading || transactionsLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
@@ -107,8 +115,13 @@ const AffiliateDashboardPage = () => {
 
       {/* Wallet Overview & Payout Request */}
       {(stats as any)?.affiliateWallet && (
-        <AffiliateWallet wallet={(stats as any).affiliateWallet} />
+        <AffiliateWallet
+          wallet={(stats as any).affiliateWallet}
+          pendingCommission={Number((stats as any)?.pendingCommission || 0)}
+        />
       )}
+
+      <AffiliateSales sales={sales} />
 
       {/* Recent Transactions */}
       <AffiliateTransactionHistory

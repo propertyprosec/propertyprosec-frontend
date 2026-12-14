@@ -14,7 +14,6 @@ const AdminSideMenu = () => {
         menuItems={AdminMenuData}
         user={user}
         variant="admin"
-        className="h-[calc(100vh-4rem)]"
       />
     </SidebarProvider>
   );

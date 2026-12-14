@@ -14,6 +14,7 @@ declare module "next-auth" {
   interface Session {
     accessToken: string;
     user: IUser & DefaultSession["user"];
+    impersonating?: { adminId?: string; adminName?: string };
   }
 
   interface User extends IUser {
@@ -28,5 +29,11 @@ declare module "next-auth/jwt" {
   interface JWT extends IUser, DefaultJWT {
     expiresAt: number;
     accessToken: string;
+    impersonator?: {
+      user: any;
+      accessToken: string;
+      expiresAt: number;
+      expiresAtString?: string;
+    };
   }
 }

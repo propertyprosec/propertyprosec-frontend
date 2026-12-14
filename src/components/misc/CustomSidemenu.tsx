@@ -55,7 +55,7 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "bg-white border-r border-gray-200 flex flex-col transition-all duration-200 ease-in-out",
+        "bg-white border-r border-gray-200 flex flex-col h-full min-h-0 overflow-hidden pointer-events-auto transition-all duration-200 ease-in-out",
         isMobile
           ? isOpen
             ? "w-64 translate-x-0 shadow-xl"
@@ -80,7 +80,12 @@ export function SidebarContent({
 }) {
   const { isOpen } = useSidebar();
   return (
-    <div className={cn("flex-1 overflow-y-auto px-3 py-3", className)}>
+    <div
+      className={cn(
+        "flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3",
+        className
+      )}
+    >
       <div
         className={
           isOpen ? "space-y-1" : "flex flex-col items-center space-y-1"
@@ -198,8 +203,9 @@ const CustomSideMenu = ({
   return (
     <div
       className={cn(
-        "flex items-start z-30 h-full transition-all duration-200 ease-in-out",
-        "fixed md:relative",
+        "flex items-stretch z-30 transition-all duration-200 ease-in-out",
+        "fixed top-16 bottom-0 left-0 md:static md:top-auto md:bottom-auto md:h-full",
+        isMobile && "pointer-events-none",
         className
       )}
     >
@@ -276,7 +282,7 @@ const CustomSideMenu = ({
       </Sidebar>
 
       {isMobile && !isOpen && (
-        <div className="mt-3 ml-3">
+        <div className="mt-3 ml-3 pointer-events-auto self-start">
           <SidebarTrigger>
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-gray-200 shadow-xs text-gray-700 hover:bg-gray-50">
               <PanelLeftOpen className="h-4 w-4" />

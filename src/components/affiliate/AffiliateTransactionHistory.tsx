@@ -139,8 +139,7 @@ const AffiliateTransactionHistory = ({
               to earn commissions on completed property transactions.
             </p>
             <div className="inline-flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-slate-600 bg-slate-50 px-4 py-2 rounded-lg border border-slate-200/70">
-              <span>• Sale properties: 2% commission</span>
-              <span>• Rent & Shortlet properties: 5% commission</span>
+              <span>• Properties and products: 2.5% commission</span>
             </div>
           </div>
         )}

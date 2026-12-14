@@ -22,6 +22,7 @@ import { PROFILE_ROUTE } from "@/constants/routes";
 import { Input } from "@/components/ui/input";
 
 interface AffiliateWalletProps {
+  pendingCommission?: number;
   wallet: {
     id: string;
     balance: string | number;
@@ -37,7 +38,7 @@ interface AffiliateWalletProps {
   };
 }
 
-const AffiliateWallet = ({ wallet }: AffiliateWalletProps) => {
+const AffiliateWallet = ({ wallet, pendingCommission = 0 }: AffiliateWalletProps) => {
   const { user, token } = useUser();
   const queryClient = useQueryClient();
   const [showWithdrawForm, setShowWithdrawForm] = useState(false);
@@ -216,15 +217,15 @@ const AffiliateWallet = ({ wallet }: AffiliateWalletProps) => {
         <Card className="border-slate-200/80 shadow-xs">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Ledger Balance
+              Pending Commission
             </CardTitle>
             <CreditCard className="h-4 w-4 text-slate-400" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-slate-900">
-              {formatPrice(wallet?.ledgerBalance || 0)}
+              {formatPrice(pendingCommission)}
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">Pending clearance</p>
+            <p className="text-xs text-slate-400 mt-0.5">In escrow, not yet released</p>
           </CardContent>
         </Card>
 

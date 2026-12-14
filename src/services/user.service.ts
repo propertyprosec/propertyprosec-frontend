@@ -1,4 +1,4 @@
-import { $requestWithoutToken, $requestWithToken } from "@/api/general";
+import { $requestWithToken } from "@/api/general";
 import { IFetchOptions } from "@/interface/general";
 import { buildNextTags } from "@/lib/cacheTags";
 import { IUser } from "@/interface/user";
@@ -45,10 +45,11 @@ export const deleteFile = async ({
   }
 };
 
-export const fetchUserById = async (id: string) => {
+export const fetchUserById = async (id: string, token: string) => {
   return safeServiceCall(async () => {
-    const response = await $requestWithoutToken.get<IUser>(
+    const response = await $requestWithToken.get<IUser>(
       "/users/" + id,
+      token,
       "no-cache",
       {
         tags: ["fetchUserById"],

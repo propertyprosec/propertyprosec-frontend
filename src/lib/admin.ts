@@ -7,9 +7,8 @@ export const adminGuard = async () => {
   const session = await getCachedServerSession();
   const user = session?.user;
   const isAdmin = user?.role === USER_ROLE.ADMIN;
-  const isImpersonating = !!(session as any)?.impersonating;
 
-  if (!session || (!isAdmin && !isImpersonating)) {
+  if (!session || !isAdmin) {
     redirect(SIGN_IN_ROUTE);
   }
 

@@ -119,6 +119,38 @@ export const fetchAffiliateTransactions = async (
   }
 };
 
+export interface IAffiliateSale {
+  id: string;
+  itemType: "property" | "product";
+  itemTitle: string | null;
+  price: number;
+  currency: string;
+  commission: number;
+  status: string;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export const fetchAffiliateSales = async (
+  token: string,
+  options?: IFetchOptions
+): Promise<IAffiliateSale[]> => {
+  try {
+    const nextConfig = buildNextTags(["affiliate-sales"], options);
+
+    const response = await $requestWithToken.get(
+      `/affiliates/sales?limit=20`,
+      token,
+      options?.cache ?? "no-cache",
+      nextConfig
+    );
+    return Array.isArray(response?.data) ? response.data : [];
+  } catch (error) {
+    console.error("Failed to fetch affiliate sales:", error);
+    return [];
+  }
+};
+
 export const requestAffiliateWithdrawal = async (
   token: string,
   amount: number
