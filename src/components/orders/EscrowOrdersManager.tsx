@@ -24,6 +24,7 @@ import { toast } from "../ui/use-toast";
 import CustomButton from "../buttons/CustomButton";
 import EmptyState from "../misc/Empty";
 import { Input } from "@/components/ui/input";
+import { SelectField } from "@/components/ui/select-field";
 import {
   Check,
   ChevronDown,
@@ -447,23 +448,24 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
             </p>
           </div>
 
-          <div className="relative inline-flex items-center self-start sm:self-auto shrink-0">
-            <ListFilter className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
-            <select
+          <div className="self-start sm:self-auto shrink-0">
+            <SelectField
               aria-label="Filter orders by status"
               value={statusFilter}
               onChange={(e) =>
                 setStatusFilter(e.target.value as "ALL" | OrderStatus)
               }
-              className="h-10 pl-9 pr-8 rounded-lg border border-gray-300 bg-white hover:border-gray-400 text-xs sm:text-sm font-medium text-gray-800 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+              leadingIcon={
+                <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
+              }
+              className="h-10 sm:h-10 w-auto min-w-[160px] text-xs sm:text-sm font-medium text-gray-800"
             >
               {STATUS_FILTERS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 pointer-events-none" />
+            </SelectField>
           </div>
         </div>
 
@@ -802,24 +804,23 @@ const EscrowOrdersManager: React.FC<Props> = ({ mode, title, subtitle }) => {
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
-          <div className="relative inline-flex items-center">
-            <ListFilter className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
-            <select
-              aria-label="Filter orders by status"
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as "ALL" | OrderStatus)
-              }
-              className="h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-gray-50/80 hover:bg-white text-xs sm:text-sm font-medium text-gray-800 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-            >
-              {STATUS_FILTERS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 pointer-events-none" />
-          </div>
+          <SelectField
+            aria-label="Filter orders by status"
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as "ALL" | OrderStatus)
+            }
+            leadingIcon={
+              <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
+            }
+            className="h-10 sm:h-10 w-auto min-w-[160px] rounded-xl border-gray-200 bg-gray-50/80 hover:bg-white text-xs sm:text-sm font-medium text-gray-800"
+          >
+            {STATUS_FILTERS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </SelectField>
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import React from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import CustomInput from "../inputs/CustomInput";
+import DatePickerInput from "../inputs/DatePickerInput";
 import CustomButton from "../buttons/CustomButton";
 import TitleWithHR from "../misc/TitleWithHR";
 import { IUser } from "@/interface/user";
@@ -150,11 +151,14 @@ const InspectionForm = ({
           name="inspectionDate"
           control={control}
           render={({ field }) => (
-            <CustomInput
-              {...field}
+            <DatePickerInput
               label="Preferred Inspection Date"
               name={field.name}
-              type="date"
+              value={field.value || ""}
+              onValueChange={field.onChange}
+              onBlur={field.onBlur}
+              minDate={new Date()}
+              placeholder="Select preferred inspection date"
               wrapperClassName="mb-6"
               errorMessage={errors.inspectionDate?.message}
             />

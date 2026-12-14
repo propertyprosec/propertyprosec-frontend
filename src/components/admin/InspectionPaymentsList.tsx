@@ -11,7 +11,8 @@ import { InspectionPaymentDetail } from "@/services/inspection.service";
 import { useLocalSearchParams } from "@/hooks/useLocalSearchParams";
 import { formatPrice } from "@/lib/payment";
 import { ADMIN_INSPECTIONS_ROUTE } from "@/constants/routes";
-import { ChevronDown, ListFilter } from "lucide-react";
+import { ListFilter } from "lucide-react";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   initialInspectionPayments?: InspectionPaymentDetail[];
@@ -134,22 +135,21 @@ const InspectionPaymentsList = (props: Props) => {
           placeholder="Search by user, property, or email..."
           onSearch={handleSearch}
           rightSlot={
-            <div className="relative inline-flex items-center">
-              <ListFilter className="w-4 h-4 text-gray-400 absolute left-3.5 pointer-events-none" />
-              <select
-                aria-label="Filter inspections by status"
-                value={activeTab}
-                onChange={(e) => handleTabChange(e.target.value)}
-                className="h-11 pl-9 pr-9 rounded-lg border border-gray-300 bg-white hover:border-gray-400 text-sm font-medium text-gray-800 appearance-none cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              >
-                {FILTER_OPTIONS.map((opt) => (
-                  <option key={opt.label} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 pointer-events-none" />
-            </div>
+            <SelectField
+              aria-label="Filter inspections by status"
+              value={activeTab}
+              onChange={(e) => handleTabChange(e.target.value)}
+              leadingIcon={
+                <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
+              }
+              className="w-auto min-w-[160px] font-medium text-gray-800 shadow-2xs"
+            >
+              {FILTER_OPTIONS.map((opt) => (
+                <option key={opt.label} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </SelectField>
           }
         />
 

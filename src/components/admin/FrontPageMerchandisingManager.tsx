@@ -15,6 +15,7 @@ import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/inputs/PriceInput";
 
 interface Props {
   properties: IProperty[];
@@ -215,19 +216,16 @@ export default function FrontPageMerchandisingManager({
 
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
-                            <Input
-                              type="number"
-                              min={0}
-                              step={500}
+                            <PriceInput
                               placeholder="Default"
                               value={feeVal}
-                              onChange={(e) =>
+                              onValueChange={(val) =>
                                 setFeeInputs({
                                   ...feeInputs,
-                                  [prop.id]: e.target.value,
+                                  [prop.id]: val,
                                 })
                               }
-                              className="w-24 h-8 rounded-lg border border-gray-300 px-2.5 text-xs tabular-nums"
+                              className="w-28 h-8 rounded-lg border border-gray-300 px-2.5 text-xs tabular-nums"
                             />
                             <button
                               type="button"

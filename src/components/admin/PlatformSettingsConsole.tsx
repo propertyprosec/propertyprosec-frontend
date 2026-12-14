@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { SelectField } from "@/components/ui/select-field";
 import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/inputs/PriceInput";
 
 interface Props {
   initialSettings: IAllPlatformSettings;
@@ -347,20 +348,22 @@ export default function PlatformSettingsConsole({
                 <label className="block text-xs font-medium text-gray-700 mb-1.5">
                   Fee Amount (NGN)
                 </label>
-                <Input
-                  type="number"
-                  min={100}
-                  step={500}
+                <PriceInput
                   value={inspectionState.defaultFeeNgn}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setInspectionState({
                       ...inspectionState,
-                      defaultFeeNgn: Math.max(
-                        100,
-                        Number(e.target.value) || 5000
-                      ),
+                      defaultFeeNgn: val ? Number(val) : 0,
                     })
                   }
+                  onBlur={() => {
+                    if (inspectionState.defaultFeeNgn < 100) {
+                      setInspectionState({
+                        ...inspectionState,
+                        defaultFeeNgn: 100,
+                      });
+                    }
+                  }}
                   className="h-10 rounded-lg border border-gray-300 px-3 text-sm font-medium tabular-nums"
                 />
               </div>
@@ -389,23 +392,17 @@ export default function PlatformSettingsConsole({
                           <span className="text-sm font-medium text-gray-800">
                             {cat.name}
                           </span>
-                          <Input
-                            type="number"
-                            min={0}
-                            step={500}
+                          <PriceInput
                             placeholder={`Default (${formatPrice(inspectionState.defaultFeeNgn)})`}
                             value={val}
-                            onChange={(e) => {
+                            onValueChange={(rawVal) => {
                               const nextOverrides = {
                                 ...(inspectionState.categoryOverrides || {}),
                               };
-                              if (
-                                !e.target.value ||
-                                Number(e.target.value) <= 0
-                              ) {
+                              if (!rawVal || Number(rawVal) <= 0) {
                                 delete nextOverrides[cat.id];
                               } else {
-                                nextOverrides[cat.id] = Number(e.target.value);
+                                nextOverrides[cat.id] = Number(rawVal);
                               }
                               setInspectionState({
                                 ...inspectionState,
@@ -590,17 +587,22 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Minimum Amount (₦)
                   </label>
-                  <Input
-                    type="number"
-                    min={500}
-                    step={1000}
+                  <PriceInput
                     value={loanState.minAmount}
-                    onChange={(e) =>
+                    onValueChange={(val) =>
                       setLoanState({
                         ...loanState,
-                        minAmount: Math.max(500, Number(e.target.value)),
+                        minAmount: val ? Number(val) : 0,
                       })
                     }
+                    onBlur={() => {
+                      if (loanState.minAmount < 500) {
+                        setLoanState({
+                          ...loanState,
+                          minAmount: 500,
+                        });
+                      }
+                    }}
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
                   />
                 </div>
@@ -608,17 +610,22 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Maximum Amount (₦)
                   </label>
-                  <Input
-                    type="number"
-                    min={1000}
-                    step={5000}
+                  <PriceInput
                     value={loanState.maxAmount}
-                    onChange={(e) =>
+                    onValueChange={(val) =>
                       setLoanState({
                         ...loanState,
-                        maxAmount: Math.max(1000, Number(e.target.value)),
+                        maxAmount: val ? Number(val) : 0,
                       })
                     }
+                    onBlur={() => {
+                      if (loanState.maxAmount < 1000) {
+                        setLoanState({
+                          ...loanState,
+                          maxAmount: 1000,
+                        });
+                      }
+                    }}
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
                   />
                 </div>
@@ -714,13 +721,10 @@ export default function PlatformSettingsConsole({
                     ))}
                   </div>
                   <div className="flex gap-2 max-w-sm">
-                    <Input
-                      type="number"
-                      min={500}
-                      step={1000}
-                      placeholder="Add tier (e.g. 300000)"
+                    <PriceInput
+                      placeholder="Add tier (e.g. ₦300,000)"
                       value={newLoanAmount}
-                      onChange={(e) => setNewLoanAmount(e.target.value)}
+                      onValueChange={setNewLoanAmount}
                       className="h-9 rounded-lg border border-gray-300 px-3 text-sm flex-1 tabular-nums"
                     />
                     <CustomButton

@@ -8,7 +8,8 @@ import { useRouter } from "next/navigation";
 import { Stat, StatsWrapper } from "../misc/Stat";
 import { formatPrice } from "@/lib/payment";
 import { ADMIN_LOAN_DETAIL_ROUTE } from "@/constants/routes";
-import { ChevronDown, ListFilter } from "lucide-react";
+import { ListFilter } from "lucide-react";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props {
   initialLoans?: ILoan[];
@@ -111,22 +112,21 @@ const LoanRequests = (props: Props) => {
         <TableSearch
           placeholder="Search by applicant name, email, or phone..."
           rightSlot={
-            <div className="relative inline-flex items-center">
-              <ListFilter className="w-4 h-4 text-gray-400 absolute left-3.5 pointer-events-none" />
-              <select
-                aria-label="Filter loans by status"
-                value={activeFilter}
-                onChange={(e) => setActiveFilter(e.target.value as FilterKey)}
-                className="h-11 pl-9 pr-9 rounded-lg border border-gray-300 bg-white hover:border-gray-400 text-sm font-medium text-gray-800 appearance-none cursor-pointer shadow-2xs focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-              >
-                {FILTER_TABS.map((tab) => (
-                  <option key={tab.value} value={tab.value}>
-                    {tab.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-3 pointer-events-none" />
-            </div>
+            <SelectField
+              aria-label="Filter loans by status"
+              value={activeFilter}
+              onChange={(e) => setActiveFilter(e.target.value as FilterKey)}
+              leadingIcon={
+                <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
+              }
+              className="w-auto min-w-[160px] font-medium text-gray-800 shadow-2xs"
+            >
+              {FILTER_TABS.map((tab) => (
+                <option key={tab.value} value={tab.value}>
+                  {tab.label}
+                </option>
+              ))}
+            </SelectField>
           }
         />
 

@@ -30,7 +30,7 @@ const LoanBankInfoSchema = z.object({
   averageSalary: z
     .string()
     .min(1, { message: "Monthly salary is required" })
-    .refine((val) => parseFloat(val.replace(/,/g, "")) > 0, {
+    .refine((val) => parseFloat(val.replace(/[^0-9.]/g, "")) > 0, {
       message: "Please enter a valid monthly income",
     }),
   employerName: z
@@ -237,7 +237,11 @@ const LoanBankInfo = ({
     setFileErrMessage("");
     const formData = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
-      formData.append(key, String(value).trim());
+      const normalized =
+        key === "averageSalary"
+          ? String(value).replace(/[^0-9.]/g, "")
+          : String(value).trim();
+      formData.append(key, normalized);
     });
 
     if (files && files.length > 0) {
@@ -247,7 +251,7 @@ const LoanBankInfo = ({
     }
 
     setBankName(payload.bankName);
-    setAverageSalary(payload.averageSalary);
+    setAverageSalary(payload.averageSalary.replace(/[^0-9.]/g, ""));
     setSalaryAccountNumber(payload.salaryAccountNumber);
     setBvn(payload.bvn);
     setEmployerName(payload.employerName);
@@ -318,7 +322,8 @@ const LoanBankInfo = ({
             render={({ field }) => (
               <NumericFormat
                 {...field}
-                label="Average Monthly Income (₦)"
+                label="Average Monthly Income"
+                prefix="₦"
                 name={field.name}
                 type="text"
                 placeholder="e.g. 250,000"

@@ -6,7 +6,8 @@ import CustomPagination from "./CustomPagination";
 import { useQueryString } from "@/hooks/useQueryString";
 import { IMeta } from "@/interface/general";
 import { startCase } from "lodash";
-import { ChevronDown, ListFilter } from "lucide-react";
+import { ListFilter } from "lucide-react";
+import { SelectField } from "@/components/ui/select-field";
 
 interface Props<T> {
   items: T[];
@@ -69,24 +70,23 @@ const TabbedListingView = <T,>({
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             {showFilterControl &&
               (useDropdownFilter ? (
-                <div className="relative inline-flex items-center">
-                  <ListFilter className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
-                  <select
-                    aria-label={`Filter by ${paramName}`}
-                    value={activeTab}
-                    onChange={(e) => setQueryParam(paramName, e.target.value)}
-                    className="h-10 pl-9 pr-8 rounded-xl border border-gray-200 bg-gray-50/80 hover:bg-white text-xs sm:text-sm font-medium text-gray-800 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
-                  >
-                    {tabs.map((tab) => (
-                      <option key={tab} value={tab}>
-                        {tab === "all"
-                          ? `All ${startCase(paramName)}s`
-                          : startCase(tab)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 pointer-events-none" />
-                </div>
+                <SelectField
+                  aria-label={`Filter by ${paramName}`}
+                  value={activeTab}
+                  onChange={(e) => setQueryParam(paramName, e.target.value)}
+                  leadingIcon={
+                    <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
+                  }
+                  className="h-10 sm:h-10 w-auto min-w-[160px] rounded-xl border-gray-200 bg-gray-50/80 hover:bg-white text-xs sm:text-sm font-medium text-gray-800"
+                >
+                  {tabs.map((tab) => (
+                    <option key={tab} value={tab}>
+                      {tab === "all"
+                        ? `All ${startCase(paramName)}s`
+                        : startCase(tab)}
+                    </option>
+                  ))}
+                </SelectField>
               ) : (
                 <div className="inline-flex items-center gap-1 bg-gray-100 p-1 rounded-xl overflow-x-auto max-w-full">
                   {tabs.map((tab) => {

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/inputs/PriceInput";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreditCard, Loader2, CheckCircle2 } from "lucide-react";
 import { formatPrice } from "@/lib/payment";
@@ -268,13 +269,10 @@ export default function LoanRepayment({
                       {formatPrice(totalOutstanding)})
                     </label>
                     <div className="flex flex-col sm:flex-row gap-2.5">
-                      <Input
-                        type="number"
-                        min={100}
-                        max={Math.ceil(totalOutstanding)}
-                        placeholder="Enter amount in NGN..."
+                      <PriceInput
+                        placeholder="e.g. ₦50,000"
                         value={customAmount}
-                        onChange={(e) => setCustomAmount(e.target.value)}
+                        onValueChange={setCustomAmount}
                         className="flex-1"
                       />
                       <Button

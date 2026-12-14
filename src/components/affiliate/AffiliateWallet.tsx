@@ -20,6 +20,7 @@ import { toast } from "../ui/use-toast";
 import Link from "next/link";
 import { PROFILE_ROUTE } from "@/constants/routes";
 import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/inputs/PriceInput";
 
 interface AffiliateWalletProps {
   pendingCommission?: number;
@@ -157,14 +158,10 @@ const AffiliateWallet = ({ wallet, pendingCommission = 0 }: AffiliateWalletProps
                     Withdrawal Amount ({wallet?.currency || "NGN"})
                   </label>
                   <div className="flex items-center gap-2">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={availableBalance}
-                      step="any"
+                    <PriceInput
                       value={withdrawAmount}
-                      onChange={(e) => setWithdrawAmount(e.target.value)}
-                      placeholder={`Max: ${availableBalance}`}
+                      onValueChange={setWithdrawAmount}
+                      placeholder={`Max: ${formatPrice(availableBalance)}`}
                       className="h-10 w-full max-w-xs rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-primary focus:outline-none sm:h-10"
                     />
                     <button

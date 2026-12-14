@@ -14,6 +14,7 @@ import { Plus, Trash2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/inputs/PriceInput";
 
 interface Props {
   plans: IAdminPlan[];
@@ -468,14 +469,12 @@ export default function PlansPricingManager({ plans, durations }: Props) {
                   <label className="block text-xs font-semibold text-gray-700 mb-1">
                     Base Price (NGN)
                   </label>
-                  <Input
-                    type="number"
-                    min={0}
-                    step="any"
+                  <PriceInput
                     required
+                    placeholder="e.g. ₦15,000"
                     value={editingPlan.price}
-                    onChange={(e) =>
-                      setEditingPlan({ ...editingPlan, price: e.target.value })
+                    onValueChange={(val) =>
+                      setEditingPlan({ ...editingPlan, price: val })
                     }
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
                   />

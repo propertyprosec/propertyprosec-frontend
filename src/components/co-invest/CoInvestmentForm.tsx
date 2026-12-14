@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDropzone } from "react-dropzone";
 import { NumericFormat } from "react-number-format";
 import CustomInput from "@/components/inputs/CustomInput";
+import DatePickerInput from "@/components/inputs/DatePickerInput";
 import TextArea from "@/components/inputs/TextArea";
 import CustomButton from "@/components/buttons/CustomButton";
 import TitleWithHR from "@/components/misc/TitleWithHR";
@@ -1029,11 +1030,12 @@ export default function CoInvestmentForm({
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <CustomInput
+                        <DatePickerInput
                           label="Closing Date"
-                          type="date"
                           value={fundingDeadline}
-                          onChange={(e) => setFundingDeadline(e.target.value)}
+                          onValueChange={setFundingDeadline}
+                          minDate={new Date()}
+                          placeholder="Select closing date"
                         />
                         <CustomInput
                           label="Management Fee (%)"

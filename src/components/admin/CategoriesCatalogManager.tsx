@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import { SelectField } from "@/components/ui/select-field";
 import { Input } from "@/components/ui/input";
+import PriceInput from "@/components/inputs/PriceInput";
 
 interface Props {
   categories: IAdminCategoryItem[];
@@ -1023,16 +1024,13 @@ export default function CategoriesCatalogManager({
                       <label className="block text-[11px] text-gray-600 mb-1">
                         Inspection Fee (₦)
                       </label>
-                      <Input
-                        type="number"
-                        min={0}
-                        step="100"
+                      <PriceInput
                         placeholder="Default"
                         value={categoryModal.inspectionFee}
-                        onChange={(e) =>
+                        onValueChange={(val) =>
                           setCategoryModal({
                             ...categoryModal,
-                            inspectionFee: e.target.value,
+                            inspectionFee: val,
                           })
                         }
                         className="w-full rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm"

@@ -3,7 +3,8 @@
 import { useQueryString } from "@/hooks/useQueryString";
 import { cn } from "@/lib/utils";
 import { startCase } from "lodash";
-import { ChevronDown, ListFilter } from "lucide-react";
+import { ListFilter } from "lucide-react";
+import { SelectField } from "@/components/ui/select-field";
 import React from "react";
 
 interface Props {
@@ -33,13 +34,15 @@ const ListingTabs = ({
       )}
 
       {useDropdown ? (
-        <div className="relative inline-flex items-center self-start sm:self-auto">
-          <ListFilter className="w-4 h-4 text-gray-400 absolute left-3 pointer-events-none" />
-          <select
+        <div className="self-start sm:self-auto">
+          <SelectField
             aria-label={`Filter by ${paramName}`}
             value={param}
             onChange={(e) => setQueryParam(paramName, e.target.value)}
-            className="h-9 pl-9 pr-8 rounded-xl border border-gray-200 bg-gray-50/80 hover:bg-white text-xs sm:text-sm font-medium text-gray-800 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
+            leadingIcon={
+              <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
+            }
+            className="h-9 sm:h-9 w-auto min-w-[150px] rounded-xl border-gray-200 bg-gray-50/80 hover:bg-white text-xs sm:text-sm font-medium text-gray-800"
           >
             {tabs.map((tab) => (
               <option key={tab} value={tab}>
@@ -48,8 +51,7 @@ const ListingTabs = ({
                   : startCase(tab)}
               </option>
             ))}
-          </select>
-          <ChevronDown className="w-3.5 h-3.5 text-gray-400 absolute right-2.5 pointer-events-none" />
+          </SelectField>
         </div>
       ) : (
         <div className="inline-flex items-center gap-1 bg-gray-100/90 p-1 rounded-xl overflow-x-auto self-start sm:self-auto max-w-full">

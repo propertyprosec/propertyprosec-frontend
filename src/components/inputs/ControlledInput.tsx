@@ -6,6 +6,8 @@ import CustomInput from "../inputs/CustomInput";
 import SelectInput, { ISelectOption } from "../inputs/SelectInput";
 import TextArea from "../inputs/TextArea";
 import { NumericFormat } from "react-number-format";
+import PriceInput from "./PriceInput";
+import DatePickerInput from "./DatePickerInput";
 
 interface ControlledInputProps {
   name: string;
@@ -60,6 +62,36 @@ const ControlledInput: React.FC<ControlledInputProps> = ({
             placeholder={placeholder}
             wrapperClassName={wrapperClassName}
             errorMessage={errorMessage}
+          />
+        );
+      case "price":
+        return (
+          <PriceInput
+            label={label}
+            prefix={prefix || "₦"}
+            name={field.name}
+            value={field.value || ""}
+            onValueChange={(val) => field.onChange(val)}
+            onBlur={field.onBlur}
+            placeholder={placeholder}
+            wrapperClassName={wrapperClassName}
+            errorMessage={errorMessage}
+            thousandSeparator={thousandSeparator ?? true}
+            disabled={disabled}
+          />
+        );
+      case "date":
+        return (
+          <DatePickerInput
+            label={label}
+            name={field.name}
+            value={field.value || ""}
+            onValueChange={(val) => field.onChange(val)}
+            onBlur={field.onBlur}
+            placeholder={placeholder}
+            wrapperClassName={wrapperClassName}
+            errorMessage={errorMessage}
+            disabled={disabled}
           />
         );
       case "numeric":
