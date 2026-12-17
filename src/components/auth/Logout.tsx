@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { showToaster } from "@/lib/general";
 import { signOut, useSession } from "next-auth/react";
 import { googleLogout } from "@react-oauth/google";
+import posthog from "posthog-js";
 import CustomButton from "../buttons/CustomButton";
 import { $requestWithToken } from "@/api/general";
 import CustomModal from "../modal/CustomModal";
@@ -34,6 +35,8 @@ const Logout = () => {
           resolve(true);
         }),
       ]);
+
+      posthog.reset();
 
       showToaster("You have been successfully logged out.", "success");
 

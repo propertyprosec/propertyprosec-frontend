@@ -29,6 +29,7 @@ import { createProperty, updateProperty } from "@/services/properties.service";
 import { revalidatePropertyData } from "@/actions/property";
 import { useRouter } from "next/navigation";
 import { IProperty } from "@/interface/property";
+import posthog from "posthog-js";
 
 interface Props {
   country: ICountry;
@@ -84,6 +85,11 @@ const PropertyForm = (props: Props) => {
       const propertyData = data?.data as IProperty | undefined;
       const propertyId = propertyData?.id;
 
+      posthog.capture("property_created", {
+        property_id: propertyId,
+        admin_mode: !!props.adminMode,
+      });
+
       revalidatePropertyData({ propertyId })
         .catch((error) => {
           console.error("Failed to revalidate property tags:", error);
@@ -119,6 +125,11 @@ const PropertyForm = (props: Props) => {
     onSuccess: (data) => {
       const propertyData = data?.data as IProperty | undefined;
       const propertyId = props.property?.id ?? propertyData?.id;
+
+      posthog.capture("property_updated", {
+        property_id: propertyId,
+        admin_mode: !!props.adminMode,
+      });
 
       revalidatePropertyData({ propertyId })
         .catch((error) => {

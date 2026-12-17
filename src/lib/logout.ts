@@ -1,4 +1,5 @@
 import { SIGN_IN_ROUTE } from "@/constants/routes";
+import posthog from "posthog-js";
 
 let loggingOut = false;
 
@@ -45,6 +46,12 @@ export const triggerClientLogout = async () => {
     }
 
     clearAuthCookies();
+
+    try {
+      posthog.reset();
+    } catch (posthogError) {
+      console.error("Failed to reset PostHog during logout", posthogError);
+    }
 
     try {
       if (typeof nextAuth.signOut === "function") {

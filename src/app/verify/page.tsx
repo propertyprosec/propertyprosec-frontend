@@ -7,6 +7,7 @@ import { useUser } from "@/hooks/useUser";
 import { useToast } from "@/components/ui/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { verifyTransactionApi } from "@/services/payment.service";
+import posthog from "posthog-js";
 import {
   DASHBOARD_LOAN_ROUTE,
   DASHBOARD_ROUTE,
@@ -29,6 +30,10 @@ export default function VerifyTransactionPage() {
 
       const transactionType =
         response?.data?.metadata?.type || searchParams.get("type");
+
+      posthog.capture("payment_verified", {
+        payment_type: transactionType ?? "unknown",
+      });
 
       toast({
         title: "Success",

@@ -3,6 +3,7 @@ import { signIn, signOut, useSession } from "next-auth/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { googleLogout } from "@react-oauth/google";
+import posthog from "posthog-js";
 import { useLocalStore } from "@/store/state/localStore";
 import { $requestWithToken } from "@/api/general";
 import { setCookies } from "@/lib/auth";
@@ -46,6 +47,13 @@ export const useAuth = () => {
         }
 
         if (action?.ok) {
+          if (user.id) {
+            posthog.identify(user.id, {
+              email: user.email,
+              name: user.fullName,
+              role: user.role,
+            });
+          }
           push("/");
         }
       } catch (error) {
@@ -73,6 +81,7 @@ export const useAuth = () => {
       }
 
       await signOut({ redirect: false });
+      posthog.reset();
       googleLogout();
       push("/");
     } catch (error) {
