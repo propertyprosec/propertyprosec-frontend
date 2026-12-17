@@ -12,6 +12,7 @@ import { getLoanById } from "@/services/loan.service";
 import { frontendUrl } from "@/constants/env";
 import { useRouter } from "next/navigation";
 import { initializeTransactionApi } from "@/services/payment.service";
+import posthog from "posthog-js";
 
 interface LoanRepaymentData {
   amount: number;
@@ -54,7 +55,12 @@ export default function LoanRepayment({
         },
       });
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
+      posthog.capture("payment_initiated", {
+        payment_type: "loan_repayment",
+        amount: variables.amount,
+        loan_id: variables.loanId,
+      });
       router.replace(data?.data?.authorization_url || "");
     },
     onError: (error) => {

@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
 import { frontendUrl } from "@/constants/env";
+import posthog from "posthog-js";
 
 type InspectionFormData = z.infer<typeof InspectionDetailsSchema>;
 
@@ -63,6 +64,12 @@ const InspectionForm = ({ setShowModal, user, propertyId }: Props) => {
       const data = response?.data;
 
       if (data && data?.authorization_url) {
+        posthog.capture("payment_initiated", {
+          payment_type: "inspection",
+          amount: 5000,
+          property_id: propertyId,
+          has_affiliate: !!affiliateId,
+        });
         router.replace(data?.authorization_url);
       } else {
         showToaster("Failed to initialize payment", "destructive");

@@ -1,6 +1,7 @@
 "use client";
 
 import React from 'react';
+import posthog from 'posthog-js';
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode; fallback?: React.ComponentType<{ error: Error }> },
@@ -17,6 +18,7 @@ class ErrorBoundary extends React.Component<
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('Error caught by boundary:', error, errorInfo);
+    posthog.captureException(error, { componentStack: errorInfo.componentStack });
   }
 
   render() {

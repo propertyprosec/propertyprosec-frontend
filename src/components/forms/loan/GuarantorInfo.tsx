@@ -17,6 +17,7 @@ import { extractServerErrorMessage, showToaster, validateNigerianPhoneNumber } f
 import { useRouter } from "next/navigation";
 import { DASHBOARD_LOAN_ROUTE } from "@/constants/routes";
 import { revalidateCacheTags } from "@/actions/cache";
+import posthog from "posthog-js";
 
 const GuarantorInfoSchema = z.object({
   guarantorName: z.string().min(1, { message: "Name is required" }),
@@ -69,6 +70,7 @@ const GuarantorInfoForm = ({ token, disabled }: Props) => {
       setGuarantorOfficeAddress(stepData?.guarantorOfficeAddress);
       setGuarantorPhoneNumber(stepData?.guarantorPhoneNumber);
       addCompletedStep(6);
+      posthog.capture("loan_application_submitted");
       revalidateCacheTags(["user-loans"]).catch((error) => {
         console.error("Failed to revalidate user loan tags:", error);
       });

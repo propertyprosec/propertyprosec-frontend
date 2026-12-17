@@ -10,6 +10,7 @@ import TextArea from "../inputs/TextArea";
 import { z } from "zod";
 import { $requestWithoutToken } from "@/api/general";
 import { useToast } from "@/components/ui/use-toast";
+import posthog from "posthog-js";
 
 const ContactForm = () => {
   const {
@@ -40,6 +41,7 @@ const ContactForm = () => {
       }>("/contact", payload);
 
       if (response?.success) {
+        posthog.capture("contact_form_submitted");
         toast({
           title: "Message sent",
           description:
