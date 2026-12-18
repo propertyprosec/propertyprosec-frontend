@@ -170,9 +170,12 @@ const UploadWithImageDisplay = (props: Props) => {
       }
 
       handleFileUpload(newFiles);
-      propsSetFiles((prevFiles) =>
-        prevFiles ? [...prevFiles, ...newFiles] : newFiles
-      );
+      propsSetFiles((prevFiles) => {
+        if (propsFormat === "single") {
+          return [newFiles[0]];
+        }
+        return prevFiles ? [...prevFiles, ...newFiles] : newFiles;
+      });
     },
     [
       propsSetFiles,
@@ -242,6 +245,17 @@ const UploadWithImageDisplay = (props: Props) => {
 
     loadExistingImages(propsExistingImages);
   }, [propsExistingImages, propsSetSelectedPhoto]);
+
+  useEffect(() => {
+    const currentFileNames = new Set((props.files || []).map((f) => f.name));
+    setImagePreviewUrls((prev) => {
+      const next = prev.filter(
+        (photo) =>
+          photo.name.startsWith("image-") || currentFileNames.has(photo.name)
+      );
+      return next.length === prev.length ? prev : next;
+    });
+  }, [props.files]);
 
   const createFilePreview = (file: File): Promise<ImagePreview> => {
     return new Promise((resolve, reject) => {
@@ -344,6 +358,19 @@ const UploadWithImageDisplay = (props: Props) => {
                       >
                     }
                     selected={props.selectedPhoto}
+                    isUploaded
+                    setSelectedPhotos={
+                      setImagePreviewUrls as React.Dispatch<
+                        React.SetStateAction<ImagePreview[] | null>
+                      >
+                    }
+                    selectedPhotos={imagePreviewUrls}
+                    onRemoveNewFile={(removedFileName) => {
+                      propsSetFiles((prev) =>
+                        prev ? prev.filter((f) => f.name !== removedFileName) : prev
+                      );
+                      props.onRemoveNewFile?.(removedFileName);
+                    }}
                   />
                 ) : (
                   <ImageIcon className="w-[16px] h-[16px] sm:w-[32px] sm:h-[32px]" />
@@ -365,7 +392,7 @@ const UploadWithImageDisplay = (props: Props) => {
             return (
               <UploadImg
                 preview={photo}
-                key={i}
+                key={`${photo.name}-${photo.file.size}`}
                 format={propsFormat}
                 setSelected={propsSetSelectedPhoto}
                 selected={props.selectedPhoto}

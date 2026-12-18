@@ -2,7 +2,7 @@ import React, { SetStateAction, useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "usehooks-ts";
 import CustomButton from "../buttons/CustomButton";
 import { cn } from "@/lib/utils";
-import { CircleX, FileVideo, Image as ImageIcon } from "lucide-react"; // Import FileVideo icon
+import { FileVideo, Image as ImageIcon, X } from "lucide-react"; // Import FileVideo icon
 import { FileData } from "@/interface/file";
 import { ImagePreview, SelectedImagePreview, UploadImageFormat } from "@/interface/image";
 import Image from "next/image";
@@ -68,18 +68,6 @@ export default function UploadImg({
     });
   };
 
-  const handleDeleteOverlayClick = (e: any) => {
-    const elm = e.target as HTMLElement;
-    if (
-      elm &&
-      buttonRef &&
-      (buttonRef.current?.contains(elm) || buttonRef.current === elm)
-    ) {
-      return;
-    }
-    handleSetSelected();
-  };
-
   const handleImgClick = () => {
     if (isDeleted) {
       setDeletedFiles?.((prev) => {
@@ -94,9 +82,22 @@ export default function UploadImg({
     handleSetSelected();
   };
 
-  const handleDeleteClick = () => {
+  const handleDeleteClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+
     if (selected && selected?.image?.url === preview.url) {
-      setSelected?.(null);
+      const remaining = selectedPhotos?.filter(
+        (photo) => photo.url !== preview.url
+      );
+      if (remaining && remaining.length > 0) {
+        setSelected?.({
+          image: remaining[0],
+          fileName: remaining[0].name,
+        });
+      } else {
+        setSelected?.(null);
+      }
     }
 
     if (isExisting && imageId && onRemoveExistingImage) {
@@ -123,10 +124,6 @@ export default function UploadImg({
       }
       return [...prev, fileId];
     });
-
-    if (selected && selected?.image?.url === preview.url) {
-      setSelected?.(null);
-    }
   };
 
   const isMultiple = format === "multiple";
@@ -151,6 +148,8 @@ export default function UploadImg({
     }
   );
 
+  const showDeleteButton = (isSaved && !isDeleted) || isUploaded;
+
   return (
     <div
       className={cn("group relative", {
@@ -158,58 +157,22 @@ export default function UploadImg({
         "h-full w-full": format === "single",
       })}
     >
-      <div
-        className={cn(
-          `
-            absolute
-            left-0
-            top-0
-            hidden
-            h-full
-            w-full
-            items-start
-            justify-end
-            px-[4px]
-            py-[5px]
-            before:absolute
-            before:left-0
-            before:top-0
-            before:h-full
-            before:w-full
-            before:rounded-[7px]
-            before:bg-black
-            before:opacity-40
-            before:transition-opacity
-            before:duration-300
-            before:ease-in
-        `,
-          {
-            "group-hover:flex": (isSaved && !isDeleted) || isUploaded,
-          }
-        )}
-        onClick={handleDeleteOverlayClick}
-      >
+      {showDeleteButton && (
         <CustomButton
-          aria-label={"Delete this image"}
+          aria-label={`Delete ${preview.name}`}
+          title="Delete"
           type="button"
           variant={"icon"}
-          className={`
-            after:hidden 
-            bg-white/20 
-            hover:bg-white/30 
-            backdrop-blur-sm 
-            rounded-full 
-            p-1.5
-            transition-colors
-            text-white
-            hover:text-red-400
-          `}
+          className={cn(
+            "absolute z-20 flex h-6 w-6 items-center justify-center rounded-full bg-black/70 p-0 text-white shadow-sm backdrop-blur-sm transition-colors after:hidden hover:bg-red-600 hover:text-white",
+            isMultiple ? "right-1 top-1" : "right-2 top-2 h-7 w-7"
+          )}
           onClick={handleDeleteClick}
           ref={buttonRef as any}
         >
-          <CircleX className="h-5 w-5" />
+          <X className={isMultiple ? "h-3.5 w-3.5" : "h-4 w-4"} />
         </CustomButton>
-      </div>
+      )}
 
       {preview.file.type.startsWith("image/") ? (
         <div

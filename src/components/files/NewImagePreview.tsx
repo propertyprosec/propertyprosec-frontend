@@ -6,6 +6,7 @@ import UploadWithImageDisplay, {
 import { cn } from "@/lib/utils";
 import { normalizeMediaUrl } from "@/lib/files";
 import Image from "next/image";
+import { Trash2 } from "lucide-react";
 import CustomInput from "../inputs/CustomInput";
 
 export interface IExistingImage {
@@ -58,6 +59,20 @@ const NewImagePreview = (props: Props) => {
   const selectedKey = selected?.fileName || selected?.image?.name || "";
   const currentCaption = selectedKey ? props.captions?.[selectedKey] ?? "" : "";
 
+  const handleDeleteSelected = () => {
+    if (!selectedKey) return;
+    if (selectedKey.startsWith("image-")) {
+      const imageId = selectedKey.replace("image-", "");
+      props.onRemoveExistingImage?.(imageId);
+    } else {
+      props.setFiles((prev) =>
+        prev ? prev.filter((f) => f.name !== selectedKey) : prev
+      );
+      props.onRemoveNewFile?.(selectedKey);
+    }
+    props.setSelectedPhoto(null);
+  };
+
   const previewWrapperClasses = cn(
     "relative mx-auto w-full overflow-hidden rounded-lg bg-neutral-100 sm:mx-0",
     "max-w-[240px] h-[200px]",
@@ -84,6 +99,15 @@ const NewImagePreview = (props: Props) => {
         <div className="space-y-3 sm:basis-[50%]">
           {isImage ? (
             <div className={previewWrapperClasses}>
+              <button
+                type="button"
+                onClick={handleDeleteSelected}
+                aria-label="Delete selected image"
+                title="Delete"
+                className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
               <Image
                 src={normalizeMediaUrl(selected.image.url)}
                 alt={currentCaption || selected.fileName}
@@ -94,6 +118,15 @@ const NewImagePreview = (props: Props) => {
             </div>
           ) : isVideo ? (
             <div className={previewWrapperClasses}>
+              <button
+                type="button"
+                onClick={handleDeleteSelected}
+                aria-label="Delete selected video"
+                title="Delete"
+                className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/70 text-white shadow-sm backdrop-blur-sm transition-colors hover:bg-red-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
               <video
                 controls
                 src={normalizeMediaUrl(selected.image.url)}

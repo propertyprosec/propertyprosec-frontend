@@ -73,9 +73,9 @@ interface Props {
 }
 
 const STEPS = [
-  { id: 1, title: "Basics & Location", shortTitle: "Basics" },
-  { id: 2, title: "Specs, Features & Pricing", shortTitle: "Specs & Price" },
-  { id: 3, title: "Description & Media", shortTitle: "Media" },
+  { id: 1, title: "Basics & Location" },
+  { id: 2, title: "Specs, Features & Pricing" },
+  { id: 3, title: "Description & Media" },
 ] as const;
 
 const PROPERTY_CAPTION_SUGGESTIONS = [
@@ -697,7 +697,7 @@ const PropertyForm = (props: Props) => {
 
         <nav
           aria-label="Property form steps"
-          className="grid grid-cols-3 gap-2 sm:gap-3"
+          className="flex overflow-x-auto pb-1 sm:pb-0 sm:grid sm:grid-cols-3 gap-2.5 sm:gap-3"
         >
           {STEPS.map((step) => {
             const isActive = currentStep === step.id;
@@ -716,7 +716,7 @@ const PropertyForm = (props: Props) => {
                 onClick={() => handleTabClick(step.id)}
                 disabled={!isClickable}
                 className={cn(
-                  "flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all",
+                  "flex items-center gap-2.5 p-3 rounded-xl border text-left transition-all shrink-0 sm:shrink sm:min-w-0",
                   isActive
                     ? "border-primary bg-primary/5 text-primary shadow-sm"
                     : isCompleted
@@ -740,9 +740,8 @@ const PropertyForm = (props: Props) => {
                     step.id
                   )}
                 </span>
-                <span className="text-xs sm:text-sm font-semibold truncate">
-                  <span className="hidden sm:inline">{step.title}</span>
-                  <span className="sm:hidden">{step.shortTitle}</span>
+                <span className="text-xs sm:text-sm font-semibold whitespace-nowrap sm:truncate">
+                  {step.title}
                 </span>
               </button>
             );
