@@ -4,6 +4,7 @@ import { $requestWithToken } from "@/api/general";
 import { getAuthUserToken } from "./affiliates";
 import { revalidateTag } from "next/cache";
 import { cleanServerData, formatServerError, handleServerError } from "@/lib/general";
+import { logToPostHog } from "@/lib/posthogLogger";
 
 export const approveBuyerAccount = async (id: string) => {
   try {
@@ -13,8 +14,10 @@ export const approveBuyerAccount = async (id: string) => {
       token,
     );
     revalidateTag("fetchUserById");
+    logToPostHog("info", "Buyer account approved by admin");
     return cleanServerData(response);
   } catch (error) {
+    logToPostHog("error", "Buyer account approval failed");
     return handleServerError(error);
   }
 };

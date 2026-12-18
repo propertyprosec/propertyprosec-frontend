@@ -6,6 +6,7 @@ import CustomInput from "../inputs/CustomInput";
 import { subscribeToNewsletter } from "@/actions/newsletter";
 import { useUser } from "@/hooks/useUser";
 import { extractServerErrorMessage, showToaster } from "@/lib/general";
+import posthog from "posthog-js";
 
 const NewsLetterInput = () => {
   const { token } = useUser();
@@ -34,6 +35,7 @@ const NewsLetterInput = () => {
         return;
       }
 
+      posthog.capture("newsletter_subscribed");
       showToaster("You are now subscribed to our newsletter.", "success");
       setEmail("");
     } catch (error) {

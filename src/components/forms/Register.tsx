@@ -30,6 +30,7 @@ import { register } from "@/services/auth.service";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
 import { useLocalSearchParams } from "@/hooks/useLocalSearchParams";
+import posthog from "posthog-js";
 
 type IRegisterUserField =
   | "email"
@@ -46,7 +47,8 @@ const RegisterForm = () => {
 
   const mutation = useMutation({
     mutationFn: register,
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
+      posthog.capture("user_registered", { role: variables?.role });
       showToaster(data?.message || "Your account has been registered successfully! Confirm your email to complete your registration", "success");
 
       push(`${VERIFY_EMAIL_ROUTE}?email=${data?.data?.email}`);

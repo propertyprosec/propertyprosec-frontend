@@ -9,6 +9,7 @@ import React from "react";
 import Script from "next/script";
 import { TanstackProviders } from "@/components/misc/TanstackProvider";
 import ErrorBoundary from "@/components/misc/ErrorBoundary";
+import { PostHogInit } from "@/components/misc/PostHogInit";
 
 const niramit = Niramit({ subsets: ["latin"], weight: ["400", "700"] });
 
@@ -28,6 +29,7 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={niramit.className}>
+        <PostHogInit />
         <ErrorBoundary>
           <NextAuthProvider session={session as any}>
             <TanstackProviders>{children}</TanstackProviders>

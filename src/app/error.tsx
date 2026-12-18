@@ -3,6 +3,7 @@
 import ErrorDisplay from "@/components/misc/ErrorDisplay";
 import { extractServerErrorMessage } from "@/lib/general";
 import { useEffect, useState } from "react";
+import posthog from "posthog-js";
 
 export default function Error({
   error,
@@ -14,6 +15,7 @@ export default function Error({
   const [errorMessage, setErrorMessage] = useState("");
   useEffect(() => {
     console.error(error);
+    posthog.captureException(error);
     const errMsg =
       extractServerErrorMessage(error) ||
       error.message ||

@@ -12,6 +12,7 @@ import { useUser } from "@/hooks/useUser";
 import { useMutation } from "@tanstack/react-query";
 import { initializeTransactionApi } from "@/services/payment.service";
 import { frontendUrl } from "@/constants/env";
+import posthog from "posthog-js";
 
 interface SubscriptionPlanData {
   plan: Plan;
@@ -43,8 +44,14 @@ const SubscriptionCard: React.FC<Props> = ({
         },
       });
     },
-    onSuccess: (response) => {
+    onSuccess: (response, variables) => {
       if (response?.data && response.data.authorization_url) {
+        posthog.capture("payment_initiated", {
+          payment_type: "subscription",
+          amount: variables.amount,
+          plan_id: variables.plan.id,
+          plan_name: variables.plan.name,
+        });
         router.replace(response.data.authorization_url);
       } else {
         showToaster("Failed to initialize payment", "destructive");
