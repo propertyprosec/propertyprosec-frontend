@@ -84,7 +84,7 @@ export default function PlansPricingManager({ plans, durations }: Props) {
       duration: String(plan.duration ?? 1),
       order: String(plan.order ?? 1),
       discountPercentage: String(plan.discountPercentage ?? 0),
-      unlimitedPosts: isUnlimited && plan.name?.toUpperCase() === "BRONZE" ? true : plan.postLimit === null,
+      unlimitedPosts: isUnlimited && plan.name?.toUpperCase() === "GOLD" ? true : plan.postLimit === null,
       postLimit:
         plan.postLimit !== null && plan.postLimit !== undefined
           ? String(plan.postLimit)

@@ -7,9 +7,9 @@ export type IPaymentMethod = "paystack" | "transfer";
 
 export type PlanName =
   | "FREE"
-  | "GOLD"
-  | "SILVER"
   | "BRONZE"
+  | "SILVER"
+  | "GOLD"
   | "PLATINUM"
   | "UNLIMITED"
   | "Free"

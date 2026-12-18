@@ -12,8 +12,8 @@ export const subscriptionPlans = [
     ],
   },
   {
-    title: "GOLD",
-    plainTitle: "Gold",
+    title: "BRONZE",
+    plainTitle: "Bronze",
     monthlyPrice: 10000,
     threeMonthPrice: 28000,
     sixMonthPrice: 54000,
@@ -39,8 +39,8 @@ export const subscriptionPlans = [
     ],
   },
   {
-    title: "BRONZE",
-    plainTitle: "Bronze",
+    title: "GOLD",
+    plainTitle: "Gold",
     monthlyPrice: 200000,
     threeMonthPrice: 560000,
     sixMonthPrice: 1080000,
