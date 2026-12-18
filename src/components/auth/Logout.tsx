@@ -24,25 +24,23 @@ const Logout = () => {
     try {
       setLoading(true);
 
-      // Perform server-side logout
-      await logoutApi(data.accessToken);
+      // Fire-and-forget server-side token revocation (keepalive ensures completion across navigation)
+      void logoutApi(data.accessToken);
 
-      // Clear client-side sessions
+      // Clear client-side sessions immediately
       useLocalStore.getState().clear();
       document.cookie =
         "token=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
-      await Promise.all([
-        signOut({ redirect: false }),
-        new Promise((resolve) => {
-          googleLogout();
-          resolve(true);
-        }),
-      ]);
+      document.cookie =
+        "role=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/";
+      googleLogout();
+
+      await signOut({ redirect: false });
 
       showToaster("You have been successfully logged out.", "success");
 
       // Redirect to home page after successful logout
-      window.location.href = "/";
+      window.location.replace("/");
     } catch (error) {
       console.error("Logout error:", error);
       showToaster("Failed to logout. Please try again.", "destructive");

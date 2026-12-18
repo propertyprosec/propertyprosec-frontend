@@ -4,6 +4,13 @@ import type { IApiResponse, ICachedRequest } from "@/interface/general";
 
 type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 
+export interface IFetchBehaviorOptions {
+  retries?: number;
+  timeoutMs?: number;
+  keepalive?: boolean;
+  skipUnauthorizedLogout?: boolean;
+}
+
 const unauthorizedMessageMatch = (message?: unknown) => {
   if (!message || typeof message !== "string") {
     return false;
@@ -50,15 +57,24 @@ class BaseRequest {
   protected async fetchRequest(
     path: string,
     options: RequestInit,
-    retries: number = 2
+    retriesOrConfig: number | IFetchBehaviorOptions = 2
   ): Promise<Response> {
+    const config: IFetchBehaviorOptions =
+      typeof retriesOrConfig === "number"
+        ? { retries: retriesOrConfig }
+        : retriesOrConfig;
+    const retries = config.retries ?? 2;
+    const timeoutMs = config.timeoutMs ?? 30000;
+    const skipUnauthorizedLogout = config.skipUnauthorizedLogout ?? false;
+
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000);
+        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
         const response = await fetch(getApiUrl(path), {
           ...options,
+          keepalive: config.keepalive ?? options.keepalive,
           signal: controller.signal,
         });
 
@@ -67,7 +83,10 @@ class BaseRequest {
         if (!response.ok) {
           const errorData = await this.parseErrorResponse(response);
 
-          if (isUnauthorizedResponse(response.status, errorData)) {
+          if (
+            !skipUnauthorizedLogout &&
+            isUnauthorizedResponse(response.status, errorData)
+          ) {
             await triggerClientLogout();
             throw errorData;
           }
@@ -243,6 +262,7 @@ class AuthenticatedRequest extends BaseRequest {
     cache = "default",
     payload,
     next,
+    requestConfig,
   }: {
     path: string;
     token: string;
@@ -250,18 +270,23 @@ class AuthenticatedRequest extends BaseRequest {
     cache?: ICachedRequest;
     payload?: any;
     next?: NextFetchRequestConfig | undefined;
+    requestConfig?: IFetchBehaviorOptions;
   }): Promise<Response> {
     try {
-      return this.fetchRequest(path, {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+      return this.fetchRequest(
+        path,
+        {
+          method,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: method !== "GET" ? JSON.stringify(payload) : undefined,
+          cache,
+          next,
         },
-        body: method !== "GET" ? JSON.stringify(payload) : undefined,
-        cache,
-        next,
-      });
+        requestConfig
+      );
     } catch (error) {
       throw error;
     }
@@ -327,7 +352,8 @@ class AuthenticatedRequest extends BaseRequest {
     path: string,
     token: string,
     cache?: ICachedRequest,
-    next?: NextFetchRequestConfig
+    next?: NextFetchRequestConfig,
+    requestConfig?: IFetchBehaviorOptions
   ): Promise<IApiResponse<T> | null> {
     try {
       const response = await this.requestWithAuth({
@@ -336,6 +362,7 @@ class AuthenticatedRequest extends BaseRequest {
         method: "GET",
         cache,
         next,
+        requestConfig,
       });
       const data = await response.json();
       return data;

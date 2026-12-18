@@ -81,10 +81,23 @@ export const loginApi = async (payload: {
 
 export const logoutApi = async (token: string) => {
   try {
-    const response = await $requestWithToken.get("/auth/logout", token);
+    const response = await $requestWithToken.get(
+      "/auth/logout",
+      token,
+      "no-store",
+      undefined,
+      {
+        retries: 0,
+        timeoutMs: 3000,
+        keepalive: true,
+        skipUnauthorizedLogout: true,
+      }
+    );
     return response;
-  } catch (error) {
-    throw error;
+  } catch {
+    // Best-effort revocation; client signout should proceed even if the token
+    // is already expired or the backend is slow/unreachable.
+    return null;
   }
 };
 

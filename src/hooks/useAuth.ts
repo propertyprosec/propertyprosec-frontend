@@ -7,7 +7,7 @@ import { useLocalStore } from "@/store/state/localStore";
 import { $requestWithToken } from "@/api/general";
 import { setCookies } from "@/lib/auth";
 import { IUser, IUserRole } from "@/interface/user";
-import { fetchUserInfo } from "@/services/auth.service";
+import { fetchUserInfo, logoutApi } from "@/services/auth.service";
 import {
   ADMIN_OVERVIEW_ROUTE,
   MY_LISTING_ROUTE,
@@ -127,18 +127,11 @@ export const useAuth = () => {
 
     setLoading(true);
     try {
-      const response = await $requestWithToken.get(
-        "/auth/logout",
-        session.data.accessToken
-      );
-
-      if (!response?.success) {
-        throw new Error("Logout failed");
-      }
+      void logoutApi(session.data.accessToken);
 
       clear();
-      await signOut({ redirect: false });
       googleLogout();
+      await signOut({ redirect: false });
       if (typeof window !== "undefined") {
         window.location.replace("/");
       } else {
