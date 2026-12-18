@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { showToaster } from "@/lib/general";
 import { signOut, useSession } from "next-auth/react";
 import { googleLogout } from "@react-oauth/google";
+import posthog from "posthog-js";
 import CustomButton from "../buttons/CustomButton";
 import { $requestWithToken } from "@/api/general";
 import CustomModal from "../modal/CustomModal";
@@ -25,6 +26,10 @@ const Logout = () => {
 
       // Perform server-side logout
       await logoutApi(data.accessToken);
+
+      // Logout succeeded: end the PostHog identity before the hard redirect
+      posthog.capture("user_logged_out");
+      posthog.reset();
 
       // Clear client-side sessions
       await Promise.all([

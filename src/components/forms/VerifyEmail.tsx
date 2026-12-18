@@ -12,6 +12,7 @@ import CustomButton from "../buttons/CustomButton";
 import { useMutation } from "@tanstack/react-query";
 import { verifyOtpApi } from "@/services/auth.service";
 import ResendOtp from "../auth/ResendOtp";
+import posthog from "posthog-js";
 
 interface Props {
   email: string;
@@ -24,6 +25,7 @@ const VerifyEmail = (props: Props) => {
   const mutation = useMutation({
     mutationFn: verifyOtpApi,
     onSuccess: (res) => {
+      posthog.capture("email_verified");
       showToaster("Your email has been verified successfully!", "success");
       push(SIGN_IN_ROUTE);
     },

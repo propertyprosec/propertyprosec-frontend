@@ -8,6 +8,7 @@ import { $requestWithToken } from "@/api/general";
 import { setCookies } from "@/lib/auth";
 import { IUser } from "@/interface/user";
 import { fetchUserInfo } from "@/services/auth.service";
+import posthog from "posthog-js";
 
 export const useAuth = () => {
   const { push, refresh } = useRouter();
@@ -46,6 +47,7 @@ export const useAuth = () => {
         }
 
         if (action?.ok) {
+          posthog.capture("user_logged_in", { role: user?.role });
           push("/");
         }
       } catch (error) {

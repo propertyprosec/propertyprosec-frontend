@@ -21,6 +21,7 @@ import { IUserRole } from "@/interface/user";
 import { useMutation } from "@tanstack/react-query";
 import { completeRegisterionApi } from "@/services/auth.service";
 import { AccessToken } from "@/interface/auth";
+import posthog from "posthog-js";
 
 interface Props {
   email: string;
@@ -44,6 +45,7 @@ const CompleteProfile = (props: Props) => {
     mutationFn: completeRegisterionApi,
     onSuccess: (data) => {
       console.log("data", data);
+      posthog.capture("profile_completed");
       login(data?.data as AccessToken);
     },
     onError: (error) => {

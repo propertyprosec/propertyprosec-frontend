@@ -24,11 +24,18 @@ export const triggerClientLogout = async () => {
   loggingOut = true;
 
   try {
-    const [nextAuth, googleAuth, localStoreModule] = await Promise.all([
+    const [nextAuth, googleAuth, localStoreModule, posthogModule] = await Promise.all([
       import("next-auth/react"),
       import("@react-oauth/google"),
       import("@/store/state/localStore"),
+      import("posthog-js"),
     ]);
+
+    try {
+      posthogModule.default.reset();
+    } catch (posthogError) {
+      console.error("Failed to reset PostHog during logout", posthogError);
+    }
 
     try {
       localStoreModule.useLocalStore.getState().clear();
