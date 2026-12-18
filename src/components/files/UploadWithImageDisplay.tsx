@@ -11,7 +11,9 @@ import {
   isVideoUrl,
   normalizeMediaUrl,
 } from "@/lib/files";
-import { isNotAnEmptyArray, showToaster } from "@/lib/general";
+import { isNotAnEmptyArray, showSubscriptionLimitToast, showToaster } from "@/lib/general";
+import { SUBSCRIPTION_ROUTE } from "@/constants/routes";
+import { useRouter } from "next/navigation";
 import UploadImg from "../images/UploadImg";
 import UploadImageArea from "../images/UploadImageArea";
 import { ImagePreview, UploadImageFormat } from "@/interface/image";
@@ -46,11 +48,13 @@ interface Props {
   onRemoveExistingImage?: (imageId: string) => void;
   onRemoveNewFile?: (fileName: string) => void;
   captions?: Record<string, string>;
+  onBeforeFilesSelect?: (files: File[]) => boolean;
 }
 
 
 
 const UploadWithImageDisplay = (props: Props) => {
+  const router = useRouter();
   const [imagePreviewUrls, setImagePreviewUrls] = useState<ImagePreview[]>([]);
   const [existingImageIds, setExistingImageIds] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState("");
@@ -65,6 +69,7 @@ const UploadWithImageDisplay = (props: Props) => {
     isVideoUploadAllowed: propsIsVideoUploadAllowed,
     maxFileNumber: propsMaxFileNumber,
     setFiles: propsSetFiles,
+    onBeforeFilesSelect: propsOnBeforeFilesSelect,
   } = props;
 
   const handleFileUpload = useCallback(
@@ -97,15 +102,22 @@ const UploadWithImageDisplay = (props: Props) => {
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
+      if (
+        propsOnBeforeFilesSelect &&
+        propsOnBeforeFilesSelect(acceptedFiles) === false
+      ) {
+        return;
+      }
+
       // Check if video upload is allowed
       if (propsFileType === "both" || propsFileType === "video") {
         const containsVideo = acceptedFiles.some((file) =>
           file.type.startsWith("video/")
         );
         if (containsVideo && !propsIsVideoUploadAllowed) {
-          showToaster(
+          showSubscriptionLimitToast(
             "Video uploads are only available for subscribed users.",
-            "destructive"
+            () => router.push(SUBSCRIPTION_ROUTE)
           );
           // Filter out video files if upload is not allowed
           acceptedFiles = acceptedFiles.filter(
@@ -186,6 +198,8 @@ const UploadWithImageDisplay = (props: Props) => {
       propsIsVideoUploadAllowed,
       handleFileUpload,
       propsFormat,
+      propsOnBeforeFilesSelect,
+      router,
     ]
   );
 

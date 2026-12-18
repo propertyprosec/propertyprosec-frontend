@@ -1,4 +1,7 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { isNotAnEmptyArray } from "@/lib/general";
 import EmptyState from "../misc/Empty";
 import { cn } from "@/lib/utils";
@@ -40,12 +43,58 @@ const TabbedListingView = <T,>({
   renderItem,
   meta,
 }: Props<T>) => {
-  const { getQueryParam, setQueryParam } = useQueryString();
-  const activeTab = getQueryParam(paramName) || tabs[0];
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { getQueryParam } = useQueryString();
+  const [isPending, startTransition] = useTransition();
+
+  const urlTab = getQueryParam(paramName) || tabs[0];
+  const [optimisticTab, setOptimisticTab] = useState(urlTab);
+
+  useEffect(() => {
+    setOptimisticTab(urlTab);
+  }, [urlTab]);
+
+  const activeTab = isPending ? optimisticTab : urlTab;
+
+  const buildTabUrl = (tab: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set(paramName, tab);
+    params.delete("page");
+    const qs = params.toString();
+    return qs ? `${pathname}?${qs}` : pathname;
+  };
+
+  const handleTabChange = (tab: string) => {
+    if (tab === activeTab) return;
+    setOptimisticTab(tab);
+    const targetUrl = buildTabUrl(tab);
+    startTransition(() => {
+      router.replace(targetUrl, { scroll: false });
+    });
+  };
 
   const handlePageChange = (page: number) => {
-    setQueryParam("page", page.toString());
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", page.toString());
+    const qs = params.toString();
+    startTransition(() => {
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    });
   };
+
+  useEffect(() => {
+    if (tabs.length <= 1 || tabs.length > 8) return;
+    const siblingTabs = tabs.filter((tab) => tab !== urlTab);
+    siblingTabs.forEach((tab) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set(paramName, tab);
+      params.delete("page");
+      const qs = params.toString();
+      router.prefetch(qs ? `${pathname}?${qs}` : pathname);
+    });
+  }, [tabs, urlTab, paramName, pathname, router, searchParams]);
 
   const showFilterControl = tabs.length > 1;
   const useDropdownFilter = tabs.length >= 6;
@@ -73,7 +122,7 @@ const TabbedListingView = <T,>({
                 <SelectField
                   aria-label={`Filter by ${paramName}`}
                   value={activeTab}
-                  onChange={(e) => setQueryParam(paramName, e.target.value)}
+                  onChange={(e) => handleTabChange(e.target.value)}
                   leadingIcon={
                     <ListFilter className="w-4 h-4 text-gray-400 shrink-0" />
                   }
@@ -95,7 +144,7 @@ const TabbedListingView = <T,>({
                       <button
                         key={tab}
                         type="button"
-                        onClick={() => setQueryParam(paramName, tab)}
+                        onClick={() => handleTabChange(tab)}
                         className={cn(
                           "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all whitespace-nowrap cursor-pointer",
                           isActive
@@ -120,17 +169,35 @@ const TabbedListingView = <T,>({
       )}
 
       <div className="bg-white border border-gray-200 rounded-xl p-5 sm:p-6 shadow-xs">
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {isNotAnEmptyArray(items) ? (
-            items?.map((item, index) => renderItem(item, index))
-          ) : (
-            <EmptyState
-              title={emptyStateTitle}
-              message={emptyStateMessage}
-              actionButton={emptyStateAction}
-            />
-          )}
-        </div>
+        {isPending ? (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 animate-pulse">
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-gray-200 bg-white overflow-hidden"
+              >
+                <div className="h-52 w-full bg-gray-100" />
+                <div className="p-4 space-y-3">
+                  <div className="h-5 w-28 bg-gray-200 rounded" />
+                  <div className="h-4 w-3/4 bg-gray-100 rounded" />
+                  <div className="h-3.5 w-1/2 bg-gray-100 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {isNotAnEmptyArray(items) ? (
+              items?.map((item, index) => renderItem(item, index))
+            ) : (
+              <EmptyState
+                title={emptyStateTitle}
+                message={emptyStateMessage}
+                actionButton={emptyStateAction}
+              />
+            )}
+          </div>
+        )}
         {meta && meta.lastPage > 1 && (
           <div className="mt-8">
             <CustomPagination

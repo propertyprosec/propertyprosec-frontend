@@ -92,6 +92,12 @@ export interface IUser {
   updatedAt: string;
 
   subscription?: Subscription
+  uploadLimits?: {
+    propertyCount: number
+    productCount: number
+    postLimit: number | null
+    canUploadVideo: boolean
+  }
 }
 
 export interface InspectionDetail {

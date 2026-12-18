@@ -6,7 +6,7 @@ import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { z } from "zod";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { NumericFormat } from "react-number-format";
 
 import CustomInput from "../inputs/CustomInput";
@@ -20,8 +20,11 @@ import { Label } from "../ui/label";
 import {
   extractNumFromString,
   extractServerErrorMessage,
+  showSubscriptionLimitToast,
   showToaster,
 } from "@/lib/general";
+import { fetchUserInfo } from "@/services/auth.service";
+import { SUBSCRIPTION_ROUTE } from "@/constants/routes";
 import {
   appendCaptionsToFormData,
   getFileCaption,
@@ -39,6 +42,8 @@ import {
 import { ICity, ICountry } from "@/interface/location";
 import { createProduct, updateProduct } from "@/services/product.service";
 import { revalidateProductData } from "@/actions/product";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { FormDraftBanner } from "./FormDraftBanner";
 
 const PRODUCT_CONDITIONS = [
   { label: "New", value: "new" },
@@ -132,6 +137,22 @@ const ProductForm = (props: Props) => {
     return user?.subscriptionStatus === "active" || user?.role === "admin";
   }, [sessionData?.user]);
 
+  const userLimitsQuery = useQuery({
+    queryKey: ["user-upload-limits", sessionData?.accessToken],
+    queryFn: () => fetchUserInfo(sessionData!.accessToken!),
+    enabled: Boolean(props.mode !== "edit" && sessionData?.accessToken),
+    staleTime: 30_000,
+  });
+
+  const uploadLimits = userLimitsQuery.data?.data?.uploadLimits;
+  const currentProductCount = uploadLimits?.productCount;
+  const productUploadLimit = uploadLimits?.postLimit;
+  const hasReachedProductLimit =
+    props.mode !== "edit" &&
+    typeof productUploadLimit === "number" &&
+    typeof currentProductCount === "number" &&
+    currentProductCount >= productUploadLimit;
+
   const {
     control,
     handleSubmit,
@@ -163,6 +184,58 @@ const ProductForm = (props: Props) => {
     },
   });
 
+  const draftOwnerId = (sessionData?.user as any)?.id;
+
+  const draftMeta = React.useMemo(() => ({ captions }), [captions]);
+
+  const { hasRestoredDraft, lastSavedAt, clearDraft, discardDraft } =
+    useFormDraft<ProductFormData, { captions: Record<string, string> }>({
+      storageKey: "product-upload-draft",
+      ownerId: draftOwnerId,
+      enabled: props.mode !== "edit",
+      watch,
+      getValues,
+      reset,
+      meta: draftMeta,
+      files,
+      setFiles,
+      onRestore: (payload, restoredFiles) => {
+        if (
+          payload.meta?.captions &&
+          typeof payload.meta.captions === "object"
+        ) {
+          setCaptions(payload.meta.captions);
+        }
+        if (payload.fields?.stateId) {
+          const stateId = String(payload.fields.stateId);
+          setSelectedStateId(stateId);
+          const stateData = props.country?.states?.find(
+            (state) => String(state.id) === stateId
+          );
+          if (stateData) {
+            setCities(stateData.cities || []);
+          }
+        }
+        if (restoredFiles.length > 0) {
+          const firstFile = restoredFiles[0];
+          setSelectedPhoto({
+            image: {
+              url: URL.createObjectURL(firstFile),
+              name: firstFile.name,
+              file: firstFile,
+            },
+            fileName: firstFile.name,
+          });
+        }
+      },
+      onDiscard: () => {
+        setSelectedStateId("");
+        setCities([]);
+        setCaptions({});
+        setSelectedPhoto(null);
+      },
+    });
+
   const handleSuccess = (data: IProduct) => {
     showToaster(
       `Product ${props.mode === "edit" ? "updated" : "created"} successfully`,
@@ -185,8 +258,14 @@ const ProductForm = (props: Props) => {
     mutationFn: createProduct,
     onSuccess: (data) => handleSuccess(data?.data as IProduct),
     onError: (error: any) => {
-      const errorMessage =
-        extractServerErrorMessage(error) || "Failed to create product";
+      const serverMessage = extractServerErrorMessage(error);
+      if (serverMessage.includes("product upload limit")) {
+        showSubscriptionLimitToast(serverMessage, () =>
+          router.push(SUBSCRIPTION_ROUTE)
+        );
+        return;
+      }
+      const errorMessage = serverMessage || "Failed to create product";
       showToaster(errorMessage, "destructive");
     },
   });
@@ -302,6 +381,9 @@ const ProductForm = (props: Props) => {
       setExistingImages(null);
       setRemovedExistingImages([]);
       setCaptions({});
+      if (props.mode !== "edit") {
+        await clearDraft();
+      }
     } catch (error) {
       console.error("Product submission error:", error);
       throw error;
@@ -434,6 +516,13 @@ const ProductForm = (props: Props) => {
 
   return (
     <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm md:max-w-[1000px] mx-auto">
+      {props.mode !== "edit" && (
+        <FormDraftBanner
+          hasRestoredDraft={hasRestoredDraft}
+          lastSavedAt={lastSavedAt}
+          onDiscard={discardDraft}
+        />
+      )}
       <form onSubmit={handleSubmit(onSubmit)}>
         <TitleWithHR title="Product Details" className="mb-0" />
 
@@ -820,6 +909,16 @@ const ProductForm = (props: Props) => {
             fileType="both"
             isVideoUploadAllowed={isVideoUploadAllowed}
             maxFileNumber={10}
+            onBeforeFilesSelect={() => {
+              if (hasReachedProductLimit) {
+                showSubscriptionLimitToast(
+                  `You have reached your product upload limit (${productUploadLimit}). Please upgrade your subscription to upload more products.`,
+                  () => router.push(SUBSCRIPTION_ROUTE)
+                );
+                return false;
+              }
+              return true;
+            }}
             captions={captions}
             onCaptionChange={(key, value) =>
               setCaptions((prev) => ({ ...prev, [key]: value }))

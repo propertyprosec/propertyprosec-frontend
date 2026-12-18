@@ -9,9 +9,7 @@ type ISearchParams = Promise<{
   [key: string]: string | string[] | undefined;
 }>;
 
-const Page = async ({ searchParams }: { searchParams: ISearchParams }) => {
-  const queries = await searchParams;
-
+const Page = ({ searchParams }: { searchParams: ISearchParams }) => {
   return (
     <div>
       <Suspense
@@ -19,7 +17,7 @@ const Page = async ({ searchParams }: { searchParams: ISearchParams }) => {
           <Spinner fullScreen={false} size="md" message="Loading products..." />
         }
       >
-        <ProductsListWrapper searchParams={queries} />
+        <ProductsListWrapper searchParams={searchParams} />
       </Suspense>
     </div>
   );

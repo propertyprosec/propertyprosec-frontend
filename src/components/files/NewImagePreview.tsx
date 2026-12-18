@@ -42,6 +42,7 @@ interface Props {
   onCaptionChange?: (key: string, caption: string) => void;
   captionPlaceholder?: string;
   captionSuggestions?: string[];
+  onBeforeFilesSelect?: (files: File[]) => boolean;
 }
 
 const NewImagePreview = (props: Props) => {
@@ -195,6 +196,7 @@ const NewImagePreview = (props: Props) => {
           maxFileNumber={props.maxFileNumber}
           existingImages={props.existingImages}
           isVideoUploadAllowed={props.isVideoUploadAllowed}
+          onBeforeFilesSelect={props.onBeforeFilesSelect}
           onRemoveExistingImage={props.onRemoveExistingImage}
           onRemoveNewFile={props.onRemoveNewFile}
           captions={props.captions}

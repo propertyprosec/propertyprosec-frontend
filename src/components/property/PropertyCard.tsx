@@ -52,7 +52,7 @@ const PropertyCard = (props: Props) => {
     <Link
       href={`${PROPERTIES_ROUTE}/${property.id}`}
       className="group flex flex-col rounded-xl border border-gray-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-gray-300 transition-all duration-200"
-      prefetch
+      prefetch={false}
     >
       {/* Image Header */}
       <div className="relative h-52 w-full overflow-hidden bg-gray-100">

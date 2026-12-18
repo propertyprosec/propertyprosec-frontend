@@ -67,7 +67,7 @@ const ProductCard = ({ product, className, showModerationStatus }: Props) => {
         className
       )}
       aria-label={`View details for ${product.title}`}
-      prefetch
+      prefetch={false}
     >
       {/* Image Header */}
       <div className="relative h-52 w-full overflow-hidden bg-gray-100">

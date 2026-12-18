@@ -42,6 +42,7 @@ import { usePublicConfig } from "@/hooks/usePublicConfig";
 import {
   extractNumFromString,
   extractServerErrorMessage,
+  showSubscriptionLimitToast,
   showToaster,
 } from "@/lib/general";
 import {
@@ -55,13 +56,17 @@ import { NumericFormat } from "react-number-format";
 import { ICategory } from "@/interface/category";
 import { SelectedImagePreview } from "@/interface/image";
 import { ICity, ICountry } from "@/interface/location";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createProperty, updateProperty } from "@/services/properties.service";
+import { fetchUserInfo } from "@/services/auth.service";
+import { SUBSCRIPTION_ROUTE } from "@/constants/routes";
 import { revalidatePropertyData } from "@/actions/property";
 import { useRouter } from "next/navigation";
 import { IProperty, parsePropertyMeta } from "@/interface/property";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFormDraft } from "@/hooks/useFormDraft";
+import { FormDraftBanner } from "./FormDraftBanner";
 
 interface Props {
   country: ICountry;
@@ -134,6 +139,27 @@ const PropertyForm = (props: Props) => {
     return user?.subscriptionStatus === "active" || user?.role === "admin";
   }, [user]);
 
+  const userLimitsQuery = useQuery({
+    queryKey: ["user-upload-limits", sessionData?.accessToken],
+    queryFn: () => fetchUserInfo(sessionData!.accessToken!),
+    enabled: Boolean(
+      !isEditMode && !props.adminMode && sessionData?.accessToken
+    ),
+    staleTime: 30_000,
+  });
+
+  const uploadLimits =
+    userLimitsQuery.data?.data?.uploadLimits ?? (user as any)?.uploadLimits;
+  const currentPropertyCount =
+    uploadLimits?.propertyCount ?? userLimitsQuery.data?.data?.properties?.length;
+  const propertyUploadLimit = uploadLimits?.postLimit;
+  const hasReachedPropertyLimit =
+    !isEditMode &&
+    !props.adminMode &&
+    typeof propertyUploadLimit === "number" &&
+    typeof currentPropertyCount === "number" &&
+    currentPropertyCount >= propertyUploadLimit;
+
   const handleSuccess = (data: IProperty) => {
     showToaster(
       `Property ${isEditMode ? "updated" : "created"} successfully`,
@@ -176,7 +202,10 @@ const PropertyForm = (props: Props) => {
       } else {
         const serverMessage = extractServerErrorMessage(error);
         if (serverMessage.includes("property upload limit")) {
-          errorMessage = serverMessage;
+          showSubscriptionLimitToast(serverMessage, () =>
+            router.push(SUBSCRIPTION_ROUTE)
+          );
+          return;
         } else {
           errorMessage = serverMessage || errorMessage;
         }
@@ -269,6 +298,90 @@ const PropertyForm = (props: Props) => {
   const watchedCategoryId = watch("categoryId");
   const watchedType = watch("type");
   const watchedAmenities = watch("amenities") || [];
+
+  const draftOwnerId = props.adminMode && props.targetUserId
+    ? `admin:${props.targetUserId}`
+    : (sessionData?.user as any)?.id || user?.id;
+
+  const draftMeta = useMemo(
+    () => ({
+      currentStep,
+      visitedSteps,
+      captions,
+    }),
+    [currentStep, visitedSteps, captions]
+  );
+
+  const { hasRestoredDraft, lastSavedAt, clearDraft, discardDraft } =
+    useFormDraft<
+      PropertyFormData,
+      {
+        currentStep: number;
+        visitedSteps: number[];
+        captions: Record<string, string>;
+      }
+    >({
+      storageKey: "property-upload-draft",
+      ownerId: draftOwnerId,
+      enabled: !isEditMode,
+      watch,
+      getValues,
+      reset,
+      meta: draftMeta,
+      files,
+      setFiles,
+      onRestore: (payload, restoredFiles) => {
+        const restoredStep = payload.meta?.currentStep;
+        if (restoredStep && [1, 2, 3].includes(restoredStep)) {
+          setCurrentStep(restoredStep);
+        }
+        if (
+          Array.isArray(payload.meta?.visitedSteps) &&
+          payload.meta.visitedSteps.length > 0
+        ) {
+          setVisitedSteps(payload.meta.visitedSteps);
+        }
+        if (
+          payload.meta?.captions &&
+          typeof payload.meta.captions === "object"
+        ) {
+          setCaptions(payload.meta.captions);
+        }
+        if (payload.fields?.append) {
+          hasCustomizedAppendRef.current = true;
+        }
+        if (payload.fields?.stateId) {
+          const stateId = String(payload.fields.stateId);
+          setSelectedStateId(stateId);
+          const stateData = props.country.states.find(
+            (state) => String(state.id) === stateId
+          );
+          if (stateData) {
+            setCities(stateData.cities);
+          }
+        }
+        if (restoredFiles.length > 0) {
+          const firstFile = restoredFiles[0];
+          setSelectedPhoto({
+            image: {
+              url: URL.createObjectURL(firstFile),
+              name: firstFile.name,
+              file: firstFile,
+            },
+            fileName: firstFile.name,
+          });
+        }
+      },
+      onDiscard: () => {
+        setCurrentStep(1);
+        setVisitedSteps([1]);
+        setSelectedStateId("");
+        setCities([]);
+        setCaptions({});
+        setSelectedPhoto(null);
+        hasCustomizedAppendRef.current = false;
+      },
+    });
 
   const selectedCategoryName = useMemo(() => {
     return (
@@ -541,6 +654,9 @@ const PropertyForm = (props: Props) => {
       setSelectedPhoto(null);
       setRemovedExistingImages([]);
       setCaptions({});
+      if (!isEditMode) {
+        await clearDraft();
+      }
     } catch (error) {
       console.error("Property submission error:", error);
       throw error;
@@ -748,6 +864,14 @@ const PropertyForm = (props: Props) => {
           })}
         </nav>
       </div>
+
+      {!isEditMode && (
+        <FormDraftBanner
+          hasRestoredDraft={hasRestoredDraft}
+          lastSavedAt={lastSavedAt}
+          onDiscard={discardDraft}
+        />
+      )}
 
       <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
         {/* STEP 1: BASICS & LOCATION */}
@@ -1412,6 +1536,16 @@ const PropertyForm = (props: Props) => {
               setSelectedPhoto={setSelectedPhoto}
               fileType="both"
               isVideoUploadAllowed={isVideoUploadAllowed}
+              onBeforeFilesSelect={() => {
+                if (hasReachedPropertyLimit) {
+                  showSubscriptionLimitToast(
+                    `You have reached your property upload limit (${propertyUploadLimit}). Please upgrade your subscription to upload more properties.`,
+                    () => router.push(SUBSCRIPTION_ROUTE)
+                  );
+                  return false;
+                }
+                return true;
+              }}
               captions={captions}
               onCaptionChange={(key, value) =>
                 setCaptions((prev) => ({ ...prev, [key]: value }))

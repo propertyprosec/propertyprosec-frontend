@@ -9,13 +9,11 @@ type ISearchParams = Promise<{
   [key: string]: string | string[] | undefined;
 }>;
 
-const Page = async ({ searchParams }: { searchParams: ISearchParams }) => {
-  const queries = await searchParams;
-
+const Page = ({ searchParams }: { searchParams: ISearchParams }) => {
   return (
     <div>
       <Suspense fallback={<Spinner fullScreen={false} size="md" message="Loading properties..." />}>
-        <PropertiesListWrapper searchParams={queries} />
+        <PropertiesListWrapper searchParams={searchParams} />
       </Suspense>
     </div>
   );

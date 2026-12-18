@@ -1,9 +1,12 @@
+import React from "react";
+import { ToastAction, type ToastActionElement } from "@/components/ui/toast";
 import { toast } from "@/components/ui/use-toast";
 import { IBackendValidationError } from "../../interface/auth";
 
 export const showToaster = (
   message: string | any,
-  variant: "destructive" | "success" | "warning" | "default"
+  variant: "destructive" | "success" | "warning" | "default",
+  options?: { action?: ToastActionElement; duration?: number }
 ) => {
   let cleanMessage: string;
 
@@ -19,8 +22,30 @@ export const showToaster = (
   toast({
     title: cleanMessage,
     variant,
+    action: options?.action,
+    duration: options?.duration,
   });
   console.log("showToaster after", cleanMessage, variant);
+};
+
+export const showSubscriptionLimitToast = (
+  message: string,
+  onUpgrade: () => void,
+  actionLabel = "Upgrade Plan"
+) => {
+  showToaster(message, "destructive", {
+    duration: 8000,
+    action: React.createElement(
+      ToastAction,
+      {
+        altText: actionLabel,
+        onClick: onUpgrade,
+        className:
+          "border-white/80 bg-white text-red-600 hover:bg-red-50 hover:text-red-700 font-semibold shrink-0",
+      },
+      actionLabel
+    ) as unknown as ToastActionElement,
+  });
 };
 
 export const checkIfInputNumber = (value: string): boolean => {
