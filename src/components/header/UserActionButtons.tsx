@@ -69,8 +69,8 @@ const UserActionButtons = ({ user, isMobile }: UserActionButtonsProps) => {
     user?.role === USER_ROLE.DEVELOPER ||
     user?.role === USER_ROLE.LAWYER;
 
-  const canPostProperty = isSellerRole || user?.role === USER_ROLE.ADMIN;
-  const canPostProduct = Boolean(user?.role && user.role !== USER_ROLE.BUYER);
+  const canPostProperty = isSellerRole;
+  const canPostProduct = isSellerRole || user?.role === USER_ROLE.AFFILIATE;
 
   const firstName = user?.fullName?.split(" ")?.[0] || "Account";
 

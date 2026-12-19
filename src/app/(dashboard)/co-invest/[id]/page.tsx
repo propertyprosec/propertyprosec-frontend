@@ -20,7 +20,7 @@ import {
   TermTooltip,
 } from "@/components/co-invest/TermTooltip";
 import CustomButton from "@/components/buttons/CustomButton";
-import CustomInput from "@/components/inputs/CustomInput";
+import NumericInput from "@/components/inputs/NumericInput";
 import EmptyState from "@/components/misc/Empty";
 import { formatPrice } from "@/lib/payment";
 import { formatDate } from "@/lib/date";
@@ -681,18 +681,15 @@ export default function CoInvestmentDetailPage() {
                   >
                     <Minus className="w-4 h-4" />
                   </button>
-                  <CustomInput
+                  <NumericInput
                     label="Select Slots"
                     hideLabel
                     wrapperClassName="flex-1"
-                    type="number"
+                    integer
                     min={minSlots}
                     max={maxSlots}
-                    value={String(safeSlots)}
-                    onChange={(e) => {
-                      const v = Number(e.target.value) || minSlots;
-                      setEstimatorSlots(Math.max(minSlots, Math.min(maxSlots, v)));
-                    }}
+                    value={safeSlots}
+                    onValueChange={setEstimatorSlots}
                     className="text-center tabular-nums"
                   />
                   <button

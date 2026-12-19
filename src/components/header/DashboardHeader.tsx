@@ -109,8 +109,8 @@ const DashboardHeader = ({ className }: { className?: string }) => {
             </div>
           )}
 
-          {/* Right side - User actions (desktop) */}
-          <div className="hidden md:block">
+          {/* Right side - User actions (desktop, and mobile for admin) */}
+          <div className={isAdmin ? "block" : "hidden md:block"}>
             <UserActionButtons user={user as IUser} />
           </div>
         </div>

@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import CustomModal from "@/components/modal/CustomModal";
-import CustomInput from "@/components/inputs/CustomInput";
+import NumericInput from "@/components/inputs/NumericInput";
 import CustomButton from "@/components/buttons/CustomButton";
 import { toast } from "@/components/ui/use-toast";
 import { getPaymentCallbackUrl } from "@/constants/env";
@@ -238,18 +238,15 @@ export default function CoInvestCheckoutModal({
             >
               <Minus className="w-4 h-4" />
             </button>
-            <CustomInput
+            <NumericInput
               label="Number of Slots"
               hideLabel
               wrapperClassName="flex-1"
-              type="number"
+              integer
               min={bounds.min}
               max={bounds.max}
-              value={String(slotsToBuy)}
-              onChange={(e) => {
-                const raw = Number(e.target.value) || bounds.min;
-                setSlotsToBuy(Math.max(bounds.min, Math.min(bounds.max, raw)));
-              }}
+              value={slotsToBuy}
+              onValueChange={setSlotsToBuy}
               className="text-center tabular-nums"
             />
             <button

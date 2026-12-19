@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { SelectField } from "@/components/ui/select-field";
 import { Input } from "@/components/ui/input";
 import PriceInput from "@/components/inputs/PriceInput";
+import NumericInput from "@/components/inputs/NumericInput";
 
 interface Props {
   initialSettings: IAllPlatformSettings;
@@ -173,93 +174,64 @@ export default function PlatformSettingsConsole({
                             {CHANNEL_LABELS[channel]}
                           </td>
                           <td className="py-3.5 px-3">
-                            <Input
-                              type="number"
+                            <NumericInput
                               min={0}
                               max={50}
-                              step="0.1"
                               value={Math.round(rule.vatRate * 10000) / 100}
-                              onChange={(e) =>
-                                updateRule({
-                                  vatRate: Math.max(
-                                    0,
-                                    Number(e.target.value) / 100
-                                  ),
-                                })
+                              onValueChange={(pct) =>
+                                updateRule({ vatRate: pct / 100 })
                               }
                               className="h-9 w-24 rounded-lg border border-gray-300 px-2.5 text-sm tabular-nums"
                             />
                           </td>
                           <td className="py-3.5 px-3">
-                            <Input
-                              type="number"
+                            <NumericInput
                               min={0}
                               max={50}
-                              step="0.1"
                               value={
                                 Math.round(rule.platformFeeRate * 10000) / 100
                               }
-                              onChange={(e) =>
-                                updateRule({
-                                  platformFeeRate: Math.max(
-                                    0,
-                                    Number(e.target.value) / 100
-                                  ),
-                                })
+                              onValueChange={(pct) =>
+                                updateRule({ platformFeeRate: pct / 100 })
                               }
                               className="h-9 w-24 rounded-lg border border-gray-300 px-2.5 text-sm tabular-nums"
                             />
                           </td>
                           <td className="py-3.5 px-3">
-                            <Input
-                              type="number"
+                            <NumericInput
                               min={0}
                               max={50}
-                              step="0.1"
                               value={
                                 Math.round(rule.affiliateRate * 10000) / 100
                               }
-                              onChange={(e) =>
-                                updateRule({
-                                  affiliateRate: Math.max(
-                                    0,
-                                    Number(e.target.value) / 100
-                                  ),
-                                })
+                              onValueChange={(pct) =>
+                                updateRule({ affiliateRate: pct / 100 })
                               }
                               className="h-9 w-24 rounded-lg border border-gray-300 px-2.5 text-sm tabular-nums"
                             />
                           </td>
                           <td className="py-3.5 px-3">
-                            <Input
-                              type="number"
+                            <NumericInput
+                              integer
                               min={1}
                               max={90}
+                              fallbackValue={7}
                               value={rule.deliveryDays}
-                              onChange={(e) =>
-                                updateRule({
-                                  deliveryDays: Math.max(
-                                    1,
-                                    Math.floor(Number(e.target.value) || 7)
-                                  ),
-                                })
+                              onValueChange={(days) =>
+                                updateRule({ deliveryDays: days })
                               }
                               className="h-9 w-24 rounded-lg border border-gray-300 px-2.5 text-sm tabular-nums"
                             />
                           </td>
                           <td className="py-3.5 px-3">
-                            <Input
-                              type="number"
+                            <NumericInput
+                              integer
                               min={1}
                               max={30}
+                              fallbackValue={3}
                               value={rule.feedbackDays}
-                              onChange={(e) =>
-                                updateRule({
-                                  feedbackDays: Math.max(
-                                    1,
-                                    Math.floor(Number(e.target.value) || 3)
-                                  ),
-                                })
+                              onValueChange={(days) =>
+                                updateRule({ feedbackDays: days })
                               }
                               className="h-9 w-24 rounded-lg border border-gray-300 px-2.5 text-sm tabular-nums"
                             />
@@ -463,16 +435,14 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Property Sale (%)
                   </label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={50}
-                    step="0.1"
                     value={Math.round(commissionState.saleRate * 10000) / 100}
-                    onChange={(e) =>
+                    onValueChange={(pct) =>
                       setCommissionState({
                         ...commissionState,
-                        saleRate: Math.max(0, Number(e.target.value) / 100),
+                        saleRate: pct / 100,
                       })
                     }
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
@@ -483,21 +453,16 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Rent & Shortlets (%)
                   </label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={50}
-                    step="0.1"
                     value={
                       Math.round(commissionState.rentShortletRate * 10000) / 100
                     }
-                    onChange={(e) =>
+                    onValueChange={(pct) =>
                       setCommissionState({
                         ...commissionState,
-                        rentShortletRate: Math.max(
-                          0,
-                          Number(e.target.value) / 100
-                        ),
+                        rentShortletRate: pct / 100,
                       })
                     }
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
@@ -508,18 +473,16 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Marketplace Products (%)
                   </label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={50}
-                    step="0.1"
                     value={
                       Math.round(commissionState.productRate * 10000) / 100
                     }
-                    onChange={(e) =>
+                    onValueChange={(pct) =>
                       setCommissionState({
                         ...commissionState,
-                        productRate: Math.max(0, Number(e.target.value) / 100),
+                        productRate: pct / 100,
                       })
                     }
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
@@ -559,19 +522,14 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Interest Rate (%)
                   </label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={100}
-                    step="0.5"
                     value={loanState.interestRatePercent}
-                    onChange={(e) =>
+                    onValueChange={(val) =>
                       setLoanState({
                         ...loanState,
-                        interestRatePercent: Math.max(
-                          0,
-                          Number(e.target.value)
-                        ),
+                        interestRatePercent: val,
                       })
                     }
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
@@ -581,16 +539,15 @@ export default function PlatformSettingsConsole({
                   <label className="block text-xs font-medium text-gray-700 mb-1.5">
                     Monthly Overdue Penalty (%)
                   </label>
-                  <Input
-                    type="number"
+                  <NumericInput
                     min={0}
                     max={50}
-                    step="0.5"
+                    fallbackValue={2}
                     value={loanState.penaltyRatePercent ?? 2}
-                    onChange={(e) =>
+                    onValueChange={(val) =>
                       setLoanState({
                         ...loanState,
-                        penaltyRatePercent: Math.max(0, Number(e.target.value)),
+                        penaltyRatePercent: val,
                       })
                     }
                     className="h-10 rounded-lg border border-gray-300 px-3 text-sm tabular-nums"
