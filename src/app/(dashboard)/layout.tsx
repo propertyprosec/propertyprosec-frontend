@@ -4,6 +4,7 @@ import { getCachedServerSession } from "@/authConfig";
 import React from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import FooterMenu from "@/components/footer/FooterMenu";
+import IncompleteProfileBanner from "@/components/profiles/IncompleteProfileBanner";
 import { redirect } from "next/navigation";
 import { SIGN_IN_ROUTE } from "@/constants/routes";
 
@@ -31,6 +32,7 @@ const DashboardLayout = async ({ children }: { children: React.ReactNode }) => {
     <div className="relative bg-[#F8FAFC] min-h-screen flex flex-col">
       <DashboardHeader />
       <main className="mx-auto w-full max-w-screen-xl flex-1 space-y-6 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+        <IncompleteProfileBanner />
         {children}
       </main>
       <FooterMenu />
