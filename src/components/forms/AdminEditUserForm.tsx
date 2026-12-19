@@ -1,15 +1,19 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { adminUpdateUser } from "@/services/user.service";
+import { fetchCountries } from "@/services/location.service";
 import { extractServerErrorMessage, showToaster } from "@/lib/general";
+import { sortCountriesWithPriority } from "@/lib/location";
 import type { IUser } from "@/interface/user";
+import type { ICountry } from "@/interface/location";
 import { revalidateCacheTags } from "@/actions/cache";
 
 import CustomInput from "../inputs/CustomInput";
+import SelectInput, { ISelectOption } from "../inputs/SelectInput";
 import CustomButton from "../buttons/CustomButton";
 import TitleWithHR from "../misc/TitleWithHR";
 
@@ -37,14 +41,59 @@ type FormData = {
 interface Props {
   user: IUser;
   token: string;
+  countries?: ICountry[];
   onSuccess: () => void;
   onCancel: () => void;
 }
 
-const AdminEditUserForm: React.FC<Props> = ({ user, token, onSuccess, onCancel }) => {
+const AdminEditUserForm: React.FC<Props> = ({
+  user,
+  token,
+  countries = [],
+  onSuccess,
+  onCancel,
+}) => {
+  const { data: fetchedCountries } = useQuery({
+    queryKey: ["countries"],
+    queryFn: async () => {
+      const res = await fetchCountries();
+      return res?.data || [];
+    },
+    initialData: countries.length > 0 ? countries : undefined,
+    enabled: countries.length === 0,
+    staleTime: 1000 * 60 * 60,
+  });
+
+  const availableCountries = useMemo(
+    () => (countries.length > 0 ? countries : fetchedCountries || []),
+    [countries, fetchedCountries]
+  );
+
+  const resolvedNationality = useMemo(() => {
+    const raw = user.nationality || "";
+    if (!raw) return "";
+    const matched = availableCountries.find(
+      (c) => String(c.id) === raw || c.name.toLowerCase() === raw.toLowerCase()
+    );
+    return matched ? matched.name : raw;
+  }, [user.nationality, availableCountries]);
+
+  const resolvedStateOfResidence = useMemo(() => {
+    const raw = user.stateOfResidence || "";
+    if (!raw) return "";
+    for (const country of availableCountries) {
+      const matched = country.states?.find(
+        (s) => String(s.id) === raw || s.name.toLowerCase() === raw.toLowerCase()
+      );
+      if (matched) return matched.name;
+    }
+    return raw;
+  }, [user.stateOfResidence, availableCountries]);
+
   const {
     control,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     defaultValues: {
@@ -52,8 +101,8 @@ const AdminEditUserForm: React.FC<Props> = ({ user, token, onSuccess, onCancel }
       phoneNumber: user.phoneNumber || "",
       nin: user.nin || "",
       bvn: user.bvn || "",
-      stateOfResidence: user.stateOfResidence || "",
-      nationality: user.nationality || "",
+      stateOfResidence: resolvedStateOfResidence,
+      nationality: resolvedNationality,
       bankAccountNumber: user.bankAccountNumber || "",
       bankAccountName: user.bankAccountName || "",
       businessName: user.businessName || "",
@@ -68,6 +117,57 @@ const AdminEditUserForm: React.FC<Props> = ({ user, token, onSuccess, onCancel }
       bankName: user.bankName || "",
     },
   });
+
+  const selectedNationality = watch("nationality");
+
+  const countryOptions: ISelectOption[] = useMemo(() => {
+    const opts = sortCountriesWithPriority(availableCountries).map(
+      (country) => ({
+        label: country.name,
+        value: country.name,
+      })
+    );
+    if (
+      resolvedNationality &&
+      !opts.some((opt) => opt.value === resolvedNationality)
+    ) {
+      opts.unshift({ label: resolvedNationality, value: resolvedNationality });
+    }
+    return opts;
+  }, [availableCountries, resolvedNationality]);
+
+  const stateOptions: ISelectOption[] = useMemo(() => {
+    const matchedCountry = availableCountries.find(
+      (c) =>
+        c.name.toLowerCase() === (selectedNationality || "").toLowerCase() ||
+        String(c.id) === selectedNationality
+    );
+    const nigeria = availableCountries.find((c) =>
+      c.name.toLowerCase().includes("nigeria")
+    );
+    const states =
+      matchedCountry?.states && matchedCountry.states.length > 0
+        ? matchedCountry.states
+        : nigeria?.states || [];
+
+    const opts = states
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((state) => ({
+        label: state.name,
+        value: state.name,
+      }));
+    if (
+      resolvedStateOfResidence &&
+      !opts.some((opt) => opt.value === resolvedStateOfResidence)
+    ) {
+      opts.unshift({
+        label: resolvedStateOfResidence,
+        value: resolvedStateOfResidence,
+      });
+    }
+    return opts;
+  }, [availableCountries, selectedNationality, resolvedStateOfResidence]);
 
   const mutation = useMutation({
     mutationFn: adminUpdateUser,
@@ -184,12 +284,15 @@ const AdminEditUserForm: React.FC<Props> = ({ user, token, onSuccess, onCancel }
             name="stateOfResidence"
             control={control}
             render={({ field }) => (
-              <CustomInput
+              <SelectInput
                 {...field}
-                label="State of Residence"
-                type="text"
-                placeholder="Enter state"
+                formLabel="State of Residence"
+                placeholder="Select state"
+                value={field.value || ""}
+                options={stateOptions}
+                onValueChange={field.onChange}
                 wrapperClassName="mb-4"
+                emptyMessage="No states available"
                 errorMessage={errors.stateOfResidence?.message}
               />
             )}
@@ -199,12 +302,15 @@ const AdminEditUserForm: React.FC<Props> = ({ user, token, onSuccess, onCancel }
             name="nationality"
             control={control}
             render={({ field }) => (
-              <CustomInput
+              <SelectInput
                 {...field}
-                label="Nationality"
-                type="text"
-                placeholder="Enter nationality"
+                formLabel="Nationality"
+                placeholder="Select nationality"
+                value={field.value || ""}
+                options={countryOptions}
+                onValueChange={field.onChange}
                 wrapperClassName="mb-4"
+                emptyMessage="No countries available"
                 errorMessage={errors.nationality?.message}
               />
             )}

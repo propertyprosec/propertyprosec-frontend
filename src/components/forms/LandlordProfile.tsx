@@ -15,6 +15,7 @@ import { LandlordProfileSchema } from "@/store/schema/landlordProfileSchema";
 import type { SelectedImagePreview } from "../../../interface/image";
 import type { IProfileFileInterface } from "@/interface/file";
 import type { ICountry, IState } from "@/interface/location";
+import { sortCountriesWithPriority } from "@/lib/location";
 
 import CustomInput from "../inputs/CustomInput";
 import SelectInput from "../inputs/SelectInput";
@@ -279,10 +280,12 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                     formLabel="Nationality"
                     placeholder="Select your country"
                     value={field.value || ""}
-                    options={countries.map((country) => ({
-                      label: country.name,
-                      value: String(country.id),
-                    }))}
+                    options={sortCountriesWithPriority(countries).map(
+                      (country) => ({
+                        label: country.name,
+                        value: String(country.id),
+                      })
+                    )}
                     onValueChange={field.onChange}
                     wrapperClassName="mb-6 w-full"
                   />

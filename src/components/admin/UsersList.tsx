@@ -14,7 +14,17 @@ import { cn } from "@/lib/utils";
 import { Stat, StatsWrapper } from "../misc/Stat";
 import CustomButton from "../buttons/CustomButton";
 import RegisterUserModal from "./RegisterUserModal";
-import { Eye, ListFilter, Shield, X } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Eye,
+  FileText,
+  ListFilter,
+  MousePointerClick,
+  Shield,
+  X,
+} from "lucide-react";
 import { IMeta } from "@/interface/general";
 import CustomPagination from "../misc/CustomPagination";
 import { useQueryString } from "@/hooks/useQueryString";
@@ -173,95 +183,190 @@ const UsersList = (props: Props) => {
           }
         />
 
+
         <CustomTable
-          tableData={roleFilteredUsers?.map((user) => ({
-            id: user.id,
-            name: (
-              <div>
-                <p className="font-medium text-gray-900">{user.fullName}</p>
-                {user.email && (
-                  <p className="text-xs text-gray-500">{user.email}</p>
-                )}
-              </div>
-            ),
-            phone: user.phoneNumber || "-",
-            location: user?.stateOfResidence || "-",
-            dateJoined: formatDate(user.createdAt),
-            role: (
-              <div className="flex flex-col gap-0.5">
-                <span className="inline-flex items-center capitalize px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 w-fit">
-                  {user.role}
-                </span>
-                {user.role === "admin" && (
-                  <span className="text-[10px] font-semibold text-primary capitalize">
-                    {startCase(user.adminRole || "super_admin")}
+          tableData={roleFilteredUsers?.map((user) => {
+            const docCount = user.profileFiles?.length || 0;
+            const isPaid = user.subscriptionStatus === "active";
+
+            return {
+              id: user.id,
+              name: (
+                <div>
+                  <p className="font-medium text-gray-900 group-hover:text-primary group-hover:underline underline-offset-2 transition-colors">
+                    {user.fullName}
+                  </p>
+                  {user.email && (
+                    <p className="text-xs text-gray-500">{user.email}</p>
+                  )}
+                  {user.businessName && (
+                    <p className="text-[11px] text-gray-400 mt-0.5 truncate max-w-[220px]">
+                      {user.businessName}
+                    </p>
+                  )}
+                </div>
+              ),
+              phone: user.phoneNumber || "-",
+              verification: (
+                <div className="flex flex-col gap-1">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium w-fit",
+                      user.emailVerified
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-amber-50 text-amber-700 border border-amber-200"
+                    )}
+                  >
+                    {user.emailVerified ? (
+                      <CheckCircle2 className="w-3 h-3" />
+                    ) : (
+                      <Clock className="w-3 h-3" />
+                    )}
+                    {user.emailVerified ? "Verified" : "Unverified"}
                   </span>
-                )}
-              </div>
-            ),
-            status: (
-              <span
-                className={cn(
-                  "inline-flex items-center capitalize px-2.5 py-1 rounded-full text-xs font-medium",
-                  user.subscriptionStatus === "active"
-                    ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                    : "bg-gray-100 text-gray-600"
-                )}
-              >
-                {subscriptionStatus(user.subscriptionStatus!)}
-              </span>
-            ),
-            actions: (
-              <div className="flex flex-wrap gap-2">
-                <CustomButton
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (user.role === "affiliate") {
-                      router.push(`/admin/affiliates/${user.id}/properties`);
-                    } else if (user.role === "buyer") {
-                      router.push(`/admin/buyers/${user.id}/properties`);
-                    } else {
-                      router.push(`/admin/users/${user.id}/properties`);
-                    }
-                  }}
-                  className="flex items-center gap-1.5 text-xs h-8 px-3"
-                >
-                  <Eye size={14} />
-                  Listings
-                </CustomButton>
-                <CustomButton
-                  variant="outline"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    let parsedPerms: AdminPermission[] = [];
-                    if (user.adminPermissions) {
-                      try {
-                        parsedPerms = JSON.parse(user.adminPermissions);
-                      } catch {
-                        parsedPerms = [];
-                      }
-                    }
-                    setRoleModalUser({
-                      user,
-                      role: user.role,
-                      adminRole:
-                        (user.adminRole as AdminSubRole) || "moderator",
-                      customPermissions: Array.isArray(parsedPerms)
-                        ? parsedPerms
-                        : [],
-                    });
-                  }}
-                  className="flex items-center gap-1.5 text-xs h-8 px-2.5"
-                >
-                  <Shield size={13} />
-                  Role
-                </CustomButton>
-              </div>
-            ),
-          }))}
+                  <span
+                    className={cn(
+                      "text-[11px]",
+                      user.hasCompletedProfile
+                        ? "text-gray-500"
+                        : "text-amber-600 font-medium"
+                    )}
+                  >
+                    {user.hasCompletedProfile
+                      ? "Profile complete"
+                      : "Profile incomplete"}
+                  </span>
+                  {user.role === "buyer" && user.buyerApproved && (
+                    <span className="text-[10px] font-semibold text-blue-700">
+                      Buyer approved
+                    </span>
+                  )}
+                </div>
+              ),
+              kycDocs: (
+                <div className="flex flex-col gap-1">
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 text-xs font-medium",
+                      docCount > 0 ? "text-gray-800" : "text-gray-400"
+                    )}
+                  >
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    {docCount > 0
+                      ? `${docCount} ${docCount === 1 ? "doc" : "docs"}`
+                      : "None"}
+                  </span>
+                  {user.isVerified && (
+                    <span className="text-[10px] font-semibold text-emerald-700">
+                      KYC verified
+                    </span>
+                  )}
+                </div>
+              ),
+              joined: (
+                <div>
+                  <p className="text-gray-800">{formatDate(user.createdAt)}</p>
+                  <p className="text-[11px] text-gray-400">
+                    via {startCase(user.authProvider || "email")}
+                  </p>
+                </div>
+              ),
+              role: (
+                <div className="flex flex-col gap-0.5">
+                  <span className="inline-flex items-center capitalize px-2.5 py-0.5 rounded-md text-xs font-medium bg-gray-100 text-gray-700 w-fit">
+                    {user.role}
+                  </span>
+                  {user.role === "admin" && (
+                    <span className="text-[10px] font-semibold text-primary capitalize">
+                      {startCase(user.adminRole || "super_admin")}
+                    </span>
+                  )}
+                </div>
+              ),
+              plan: (
+                <div className="flex flex-col gap-0.5">
+                  <span
+                    className={cn(
+                      "inline-flex items-center capitalize px-2.5 py-1 rounded-full text-xs font-medium w-fit",
+                      isPaid
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-gray-100 text-gray-600"
+                    )}
+                  >
+                    {subscriptionStatus(user.subscriptionStatus!)}
+                  </span>
+                  {isPaid && user.subscriptionEndDate && (
+                    <span className="text-[10px] text-gray-400">
+                      Ends {formatDate(user.subscriptionEndDate)}
+                    </span>
+                  )}
+                </div>
+              ),
+              actions: (
+                <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <CustomButton
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (user.role === "affiliate") {
+                          router.push(`/admin/affiliates/${user.id}/properties`);
+                        } else if (user.role === "buyer") {
+                          router.push(`/admin/buyers/${user.id}/properties`);
+                        } else {
+                          router.push(`/admin/users/${user.id}/properties`);
+                        }
+                      }}
+                      className="flex items-center gap-1.5 text-xs h-8 px-3"
+                    >
+                      <Eye size={14} />
+                      Listings
+                    </CustomButton>
+                    <CustomButton
+                      variant="outline"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        let parsedPerms: AdminPermission[] = [];
+                        if (user.adminPermissions) {
+                          try {
+                            parsedPerms = JSON.parse(user.adminPermissions);
+                          } catch {
+                            parsedPerms = [];
+                          }
+                        }
+                        setRoleModalUser({
+                          user,
+                          role: user.role,
+                          adminRole:
+                            (user.adminRole as AdminSubRole) || "moderator",
+                          customPermissions: Array.isArray(parsedPerms)
+                            ? parsedPerms
+                            : [],
+                        });
+                      }}
+                      className="flex items-center gap-1.5 text-xs h-8 px-2.5"
+                    >
+                      <Shield size={13} />
+                      Role
+                    </CustomButton>
+                  </div>
+                  <ChevronRight
+                    size={16}
+                    className="ml-auto text-gray-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0"
+                    aria-hidden="true"
+                  />
+                </div>
+              ),
+            };
+          })}
           hiddenColumns={["profileFiles", "id"]}
+          columnLabels={{
+            kycDocs: "KYC / Docs",
+            joined: "Date Joined",
+            plan: "Plan",
+          }}
           isClickable
+          rowTitle="Click to view user profile"
           emptyTableTitle="No users found"
           emptyTableDescription="No users match the selected role or search filter."
           onRowClick={(item) => {

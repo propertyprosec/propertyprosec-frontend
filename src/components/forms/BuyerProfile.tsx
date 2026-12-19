@@ -22,6 +22,7 @@ import { useMutation } from "@tanstack/react-query";
 import { updateUserProfile } from "@/services/user.service";
 import { appendFiles } from "@/lib/files";
 import { ICountry } from "@/interface/location";
+import { sortCountriesWithPriority } from "@/lib/location";
 import { revalidateCurrentUser } from "@/actions/user";
 import { ChangeOtpPrompt } from "./ChangeOtpSection";
 
@@ -184,7 +185,7 @@ const BuyerProfileForm = ({ countries }: Props) => {
                 formLabel="Nationality"
                 placeholder="Select your country"
                 value={field.value || ""}
-                options={countries.map((country) => ({
+                options={sortCountriesWithPriority(countries).map((country) => ({
                   label: country.name,
                   value: String(country.id),
                 }))}

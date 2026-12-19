@@ -49,6 +49,7 @@ export interface IUser {
   homeAddress?: string;
   password: string;
   emailVerified: boolean;
+  isVerified?: boolean;
   slug: string;
   religion?: string;
   nextOfKinName?: string;

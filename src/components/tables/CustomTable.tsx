@@ -25,6 +25,8 @@ interface Props {
   rowGaps?: boolean;
   compact?: boolean;
   striped?: boolean;
+  columnLabels?: Record<string, string>;
+  rowTitle?: string;
   key?: string;
 }
 
@@ -40,6 +42,8 @@ const CustomTable = (props: Props) => {
     rowGaps = true,
     compact = false,
     striped = false,
+    columnLabels,
+    rowTitle,
   } = props;
 
   const searchParams = useSearchParams();
@@ -98,7 +102,7 @@ const CustomTable = (props: Props) => {
                         }
                       )}
                     >
-                      {key}
+                      {columnLabels?.[key] ?? key}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -109,15 +113,26 @@ const CustomTable = (props: Props) => {
               {tableData?.map((row, mainIndex) => (
                 <TableRow
                   key={`TableRow-${mainIndex}`}
+                  tabIndex={isClickable ? 0 : undefined}
+                  title={isClickable ? rowTitle : undefined}
                   className={cn(
                     "transition-colors text-sm text-gray-800",
                     {
-                      "cursor-pointer hover:bg-gray-50/80": isClickable,
+                      "group cursor-pointer hover:bg-blue-50/60 focus-visible:outline-none focus-visible:bg-blue-50/60 hover:shadow-[inset_3px_0_0_0_#2563eb] focus-visible:shadow-[inset_3px_0_0_0_#2563eb]":
+                        isClickable,
                       "bg-gray-50/40": striped && mainIndex % 2 === 1,
                     }
                   )}
                   onClick={() => {
                     handleRowClick(row);
+                  }}
+                  onKeyDown={(e) => {
+                    if (!isClickable) return;
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      handleRowClick(row);
+                    }
                   }}
                 >
                   {keys?.map((key, index) => (

@@ -1,6 +1,7 @@
 "use client";
 
 import { IUser } from "@/interface/user";
+import { ICountry } from "@/interface/location";
 import React, { useState } from "react";
 import UserBanner from "./UserBanner";
 import { useSession } from "next-auth/react";
@@ -22,6 +23,7 @@ import { revalidateCacheTags } from "@/actions/cache";
 
 interface Props {
   user: IUser;
+  countries?: ICountry[];
 }
 
 const fileCategories: {
@@ -52,7 +54,7 @@ const ADMIN_ONLY_FIELDS = [
   "bankAccountName",
 ];
 
-const ProfileWrapper = ({ user }: Props) => {
+const ProfileWrapper = ({ user, countries = [] }: Props) => {
   const { user: appUser, token } = useUser();
   const { data: session } = useSession();
   const isAdmin = appUser?.role === USER_ROLE.ADMIN && !(session as any)?.impersonating;
@@ -171,6 +173,7 @@ const ProfileWrapper = ({ user }: Props) => {
         <AdminEditUserForm
           user={user}
           token={token || ""}
+          countries={countries}
           onSuccess={() => {
             setShowEditModal(false);
             // Refresh the page to show updated data
