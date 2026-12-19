@@ -303,3 +303,52 @@ export interface IAdminInvoiceItem {
     phoneNumber?: string;
   };
 }
+
+export interface IAdminLocationCity {
+  id: number;
+  name: string;
+  stateId: number;
+  stateCode?: string | null;
+  countryId: number;
+  countryCode?: string;
+  countryName?: string;
+  type?: string | null;
+  code?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  meta?: string | null;
+  propertyCount: number;
+  productCount: number;
+  totalListings: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IAdminLocationState {
+  id: number;
+  name: string;
+  stateCode?: string | null;
+  countryId: number;
+  latitude?: string | null;
+  longitude?: string | null;
+  meta?: string | null;
+  propertyCount: number;
+  productCount: number;
+  totalListings: number;
+  cityCount: number;
+  cities: IAdminLocationCity[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IAdminLocationCountry {
+  id: number;
+  name: string;
+  iso?: string;
+  emoji?: string;
+}
+
+export interface IAdminLocationsResponse {
+  countries: IAdminLocationCountry[];
+  states: IAdminLocationState[];
+}

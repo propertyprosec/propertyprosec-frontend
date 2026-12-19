@@ -4,6 +4,7 @@ import {
   AdminSubRole,
   IAdminCategoryItem,
   IAdminInvoiceItem,
+  IAdminLocationsResponse,
   IAdminOverviewData,
   IAdminPlan,
   IAllPlatformSettings,
@@ -168,5 +169,25 @@ export const fetchAdminAuditLogs = async (
       data: IAuditLogEntry[];
       meta?: IMeta;
     }>(url, token, options?.cache ?? "no-store", nextConfig);
+  });
+};
+
+export const fetchAdminLocations = async (
+  token: string,
+  params?: { countryId?: number; search?: string },
+  options?: IFetchOptions
+) => {
+  return safeServiceCall(async () => {
+    const qs = new URLSearchParams();
+    if (params?.countryId) qs.set("countryId", String(params.countryId));
+    if (params?.search) qs.set("search", params.search);
+    const url = `/admin/locations${qs.toString() ? `?${qs.toString()}` : ""}`;
+    const nextConfig = buildNextTags(["admin-locations"], options);
+    return await $requestWithToken.get<IAdminLocationsResponse>(
+      url,
+      token,
+      options?.cache ?? "no-store",
+      nextConfig
+    );
   });
 };

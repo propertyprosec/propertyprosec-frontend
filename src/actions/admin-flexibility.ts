@@ -453,3 +453,132 @@ export const updateUserAdminRoleAction = async (
     return formatServerError(error);
   }
 };
+
+// ---- Custom States & Cities ----
+function revalidateLocations(countryId?: number | null) {
+  const cId = countryId || 161;
+  revalidateTag("admin-locations");
+  revalidateTag("countries");
+  revalidateTag(`country-${cId}`);
+  revalidateTag(`country-states-${cId}`);
+  revalidateTag("country-161");
+  revalidateTag("country-states-161");
+  revalidatePath("/admin/settings");
+  revalidatePath("/properties/upload");
+  revalidatePath("/products/upload");
+  revalidateCommonAdmin();
+}
+
+export const createStateAction = async (payload: {
+  name: string;
+  countryId?: number;
+  stateCode?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  meta?: string | null;
+}) => {
+  try {
+    const token = await getAuthUserToken();
+    const res = await $requestWithToken.post("/admin/states", token, payload);
+    revalidateLocations(payload.countryId);
+    return cleanServerData(res);
+  } catch (error) {
+    return formatServerError(error);
+  }
+};
+
+export const updateStateAction = async (
+  stateId: number,
+  payload: Partial<{
+    name: string;
+    countryId: number;
+    stateCode: string | null;
+    latitude: string | null;
+    longitude: string | null;
+    meta: string | null;
+  }>
+) => {
+  try {
+    const token = await getAuthUserToken();
+    const res = await $requestWithToken.patch(
+      `/admin/states/${stateId}`,
+      token,
+      payload
+    );
+    revalidateLocations(payload.countryId);
+    return cleanServerData(res);
+  } catch (error) {
+    return formatServerError(error);
+  }
+};
+
+export const deleteStateAction = async (stateId: number, countryId?: number) => {
+  try {
+    const token = await getAuthUserToken();
+    const res = await $requestWithToken.delete(
+      `/admin/states/${stateId}`,
+      token
+    );
+    revalidateLocations(countryId);
+    return cleanServerData(res);
+  } catch (error) {
+    return formatServerError(error);
+  }
+};
+
+export const createCityAction = async (payload: {
+  name: string;
+  stateId: number;
+  type?: string | null;
+  code?: string | null;
+  latitude?: string | null;
+  longitude?: string | null;
+  meta?: string | null;
+}, countryId?: number) => {
+  try {
+    const token = await getAuthUserToken();
+    const res = await $requestWithToken.post("/admin/cities", token, payload);
+    revalidateLocations(countryId);
+    return cleanServerData(res);
+  } catch (error) {
+    return formatServerError(error);
+  }
+};
+
+export const updateCityAction = async (
+  cityId: number,
+  payload: Partial<{
+    name: string;
+    stateId: number;
+    type: string | null;
+    code: string | null;
+    latitude: string | null;
+    longitude: string | null;
+    meta: string | null;
+  }>,
+  countryId?: number
+) => {
+  try {
+    const token = await getAuthUserToken();
+    const res = await $requestWithToken.patch(
+      `/admin/cities/${cityId}`,
+      token,
+      payload
+    );
+    revalidateLocations(countryId);
+    return cleanServerData(res);
+  } catch (error) {
+    return formatServerError(error);
+  }
+};
+
+export const deleteCityAction = async (cityId: number, countryId?: number) => {
+  try {
+    const token = await getAuthUserToken();
+    const res = await $requestWithToken.delete(`/admin/cities/${cityId}`, token);
+    revalidateLocations(countryId);
+    return cleanServerData(res);
+  } catch (error) {
+    return formatServerError(error);
+  }
+};

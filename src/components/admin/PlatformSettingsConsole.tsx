@@ -3,9 +3,12 @@
 import React, { useState, useTransition } from "react";
 import {
   IAdminCategoryItem,
+  IAdminLocationCountry,
+  IAdminLocationState,
   IAllPlatformSettings,
   PropertyChannel,
 } from "@/interface/admin";
+import LocationsManager from "./LocationsManager";
 import { updatePlatformSettingsAction } from "@/actions/admin-flexibility";
 import { showToaster } from "@/lib/general";
 import { formatPrice } from "@/lib/payment";
@@ -21,6 +24,8 @@ import PriceInput from "@/components/inputs/PriceInput";
 interface Props {
   initialSettings: IAllPlatformSettings;
   categories: IAdminCategoryItem[];
+  states?: IAdminLocationState[];
+  countries?: IAdminLocationCountry[];
 }
 
 const CHANNEL_LABELS: Record<PropertyChannel, string> = {
@@ -36,16 +41,24 @@ const SETTINGS_TABS = [
   { id: "commissions", label: "Affiliate Commissions" },
   { id: "loans", label: "Loans & Interest" },
   { id: "bank_details", label: "Invoice Bank Account" },
+  { id: "locations", label: "States & Cities" },
 ] as const;
 
 export default function PlatformSettingsConsole({
   initialSettings,
   categories,
+  states = [],
+  countries = [],
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState<
-    "escrow" | "inspection" | "commissions" | "loans" | "bank_details"
+    | "escrow"
+    | "inspection"
+    | "commissions"
+    | "loans"
+    | "bank_details"
+    | "locations"
   >("escrow");
 
   const [escrowState, setEscrowState] = useState(initialSettings.escrow);
@@ -907,6 +920,11 @@ export default function PlatformSettingsConsole({
               </CustomButton>
             </div>
           </div>
+        )}
+
+        {/* 6. CUSTOM STATES & CITIES */}
+        {activeTab === "locations" && (
+          <LocationsManager initialStates={states} countries={countries} />
         )}
       </div>
     </div>

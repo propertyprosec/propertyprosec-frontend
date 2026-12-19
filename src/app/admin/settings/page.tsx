@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { adminGuard } from "@/lib/admin";
 import {
   fetchAdminCategories,
+  fetchAdminLocations,
   fetchAdminPlatformSettings,
 } from "@/services/admin-flexibility.service";
 import PlatformSettingsConsole from "@/components/admin/PlatformSettingsConsole";
@@ -14,9 +15,10 @@ export const metadata = {
 
 async function SettingsContent() {
   const { token } = await adminGuard();
-  const [settingsRes, catsRes] = await Promise.all([
+  const [settingsRes, catsRes, locationsRes] = await Promise.all([
     fetchAdminPlatformSettings(token, { cache: "no-store" }),
     fetchAdminCategories(token, undefined, { cache: "no-store" }),
+    fetchAdminLocations(token, undefined, { cache: "no-store" }),
   ]);
 
   if (!settingsRes?.success || !settingsRes.data) {
@@ -33,6 +35,8 @@ async function SettingsContent() {
     <PlatformSettingsConsole
       initialSettings={settingsRes.data.settings}
       categories={catsRes?.data || []}
+      states={locationsRes?.data?.states || []}
+      countries={locationsRes?.data?.countries || []}
     />
   );
 }
