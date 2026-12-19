@@ -112,7 +112,7 @@ const AdminButtons: React.FC<AdminButtonsProps> = ({ property }) => {
       <div className="mb-4 rounded-xl border border-gray-200/80 bg-white p-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-            Moderation Status
+            Approval Status
           </span>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
@@ -152,8 +152,8 @@ const AdminButtons: React.FC<AdminButtonsProps> = ({ property }) => {
         <div className="flex gap-3 [&>*]:flex-1">
           {publishStatus.includes(property.status) && (
             <ActionButton
-              text="Publish"
-              className="w-full"
+              text="Approve"
+              className="w-full shadow-none"
               loading={loading}
               onClick={handlePublish}
             />
@@ -163,7 +163,7 @@ const AdminButtons: React.FC<AdminButtonsProps> = ({ property }) => {
               <DialogTrigger asChild>
                 <ActionButton
                   text="Reject"
-                  className="w-full"
+                  className="w-full shadow-none"
                   loading={loading}
                   variant="destructive"
                 />

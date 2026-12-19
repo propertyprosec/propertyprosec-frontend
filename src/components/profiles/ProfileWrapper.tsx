@@ -6,6 +6,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import UserBanner from "./UserBanner";
 import ProfileDocumentsSection from "./ProfileDocumentsSection";
+import PropertyCard from "../property/PropertyCard";
+import ProductCard from "../products/ProductCard";
 import { useSession } from "next-auth/react";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
@@ -45,6 +47,8 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
   });
 
   const router = useRouter();
+  const userProperties = user.properties || [];
+  const userProducts = user.products || [];
 
   const toggleSection = (section: keyof typeof expandedSections) => {
     setExpandedSections((prev) => ({
@@ -264,6 +268,60 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
           </ProfileSectionCard>
         )}
       </div>
+
+      {/* Properties Listed by User */}
+      {userProperties.length > 0 && (
+        <section className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div className="px-4 py-4 md:px-6 flex items-center justify-between border-b border-gray-100">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base md:text-lg font-semibold text-gray-900">
+                Properties Listed
+              </h2>
+              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                {userProperties.length}
+              </span>
+            </div>
+            {isAdmin && (
+              <Link
+                href={`/admin/users/${user.id}/properties`}
+                className="text-xs sm:text-sm font-medium text-primary hover:underline"
+              >
+                Manage Properties
+              </Link>
+            )}
+          </div>
+          <div className="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {userProperties.map((property) => (
+              <PropertyCard key={property.id} property={property} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Products Listed by User */}
+      {userProducts.length > 0 && (
+        <section className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+          <div className="px-4 py-4 md:px-6 flex items-center justify-between border-b border-gray-100">
+            <div className="flex items-center gap-2.5">
+              <h2 className="text-base md:text-lg font-semibold text-gray-900">
+                Products Listed
+              </h2>
+              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
+                {userProducts.length}
+              </span>
+            </div>
+          </div>
+          <div className="p-4 md:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {userProducts.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                showModerationStatus={canViewDocuments}
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 };

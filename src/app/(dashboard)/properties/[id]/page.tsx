@@ -4,7 +4,7 @@ import { authConfig } from "@/authConfig";
 import PropertyWrapper from "@/components/property/PropertyWrapper";
 import { USER_ROLE } from "@/constants/user";
 import { IProperty } from "@/interface/property";
-import { fetchPropertyById } from "@/services/properties.service";
+import { fetchAllProperties, fetchPropertyById } from "@/services/properties.service";
 import { getServerSession } from "next-auth";
 import React from "react";
 
@@ -76,11 +76,40 @@ export default async function page(props: IParams) {
     isInAffiliateShop = !!res?.data;
   }
 
+  const categoryName = property.data.category?.name;
+  const similarRes = await fetchAllProperties(
+    {
+      categories: categoryName ? [categoryName] : undefined,
+      status: "published",
+      limit: 5,
+    },
+    {
+      cache: "force-cache",
+      next: { revalidate: 300, tags: ["properties"] },
+    }
+  );
+  let similarProperties = (similarRes?.data?.data || []).filter(
+    (item) => item.id !== property.data.id
+  );
+  if (similarProperties.length === 0 && categoryName) {
+    const fallbackRes = await fetchAllProperties(
+      { status: "published", limit: 5 },
+      {
+        cache: "force-cache",
+        next: { revalidate: 300, tags: ["properties"] },
+      }
+    );
+    similarProperties = (fallbackRes?.data?.data || []).filter(
+      (item) => item.id !== property.data.id
+    );
+  }
+
   return (
     <PropertyWrapper
       property={property.data}
       role={session?.user.role}
       isInAffiliateShop={isInAffiliateShop}
+      similarProperties={similarProperties.slice(0, 4)}
     />
   );
 }

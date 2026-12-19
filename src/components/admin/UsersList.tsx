@@ -54,7 +54,7 @@ const ALL_ADMIN_PERMISSIONS: { id: AdminPermission; label: string }[] = [
   { id: "subscriptions.manage", label: "Grant Subscriptions" },
   { id: "categories.manage", label: "Manage Categories & Catalog" },
   { id: "settings.manage", label: "Edit Platform Fees & Rules" },
-  { id: "listings.manage", label: "Moderate Properties & Products" },
+  { id: "listings.manage", label: "Approve Properties & Products" },
   { id: "front_page.manage", label: "Pin/Exclude Front-Page Items" },
   { id: "inspections.manage", label: "Manage Inspections" },
   { id: "loans.manage", label: "Approve/Disburse Loans" },
@@ -456,7 +456,7 @@ const UsersList = (props: Props) => {
                         Finance Admin (Pricing, Escrow, Loans, Payouts & Invoices)
                       </option>
                       <option value="moderator">
-                        Moderator (Listings, Categories, Inspections & Front-Page)
+                        Approvals Admin (Listings, Categories, Inspections & Front-Page)
                       </option>
                     </SelectField>
                   </div>

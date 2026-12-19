@@ -22,7 +22,8 @@ interface Props<T> {
   emptyStateTitle?: string;
   emptyStateMessage: string;
   emptyStateAction?: React.ReactNode;
-  renderItem: (item: T, index: number) => React.ReactNode;
+  renderItem?: (item: T, index: number) => React.ReactNode;
+  renderTable?: () => React.ReactNode;
   titleStyle?: "solid" | "outline";
   titleClassName?: string;
   paramName?: string;
@@ -41,6 +42,7 @@ const TabbedListingView = <T,>({
   emptyStateAction,
   paramName = "status",
   renderItem,
+  renderTable,
   meta,
 }: Props<T>) => {
   const router = useRouter();
@@ -185,18 +187,20 @@ const TabbedListingView = <T,>({
               </div>
             ))}
           </div>
+        ) : isNotAnEmptyArray(items) ? (
+          renderTable ? (
+            renderTable()
+          ) : (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {items?.map((item, index) => renderItem?.(item, index))}
+            </div>
+          )
         ) : (
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {isNotAnEmptyArray(items) ? (
-              items?.map((item, index) => renderItem(item, index))
-            ) : (
-              <EmptyState
-                title={emptyStateTitle}
-                message={emptyStateMessage}
-                actionButton={emptyStateAction}
-              />
-            )}
-          </div>
+          <EmptyState
+            title={emptyStateTitle}
+            message={emptyStateMessage}
+            actionButton={emptyStateAction}
+          />
         )}
         {meta && meta.lastPage > 1 && (
           <div className="mt-8">

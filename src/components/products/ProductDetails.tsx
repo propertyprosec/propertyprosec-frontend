@@ -622,7 +622,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
       {isOwner && !isAdmin && (
         <div className="mb-5 p-3.5 rounded-xl bg-gray-50 border border-gray-200 text-sm">
           <p className="text-gray-700">
-            Moderation Status:{" "}
+            Approval Status:{" "}
             <span className="font-semibold uppercase text-gray-900">
               {product.status}
             </span>
@@ -666,7 +666,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
           <div className="mb-4 rounded-xl border border-gray-200/80 bg-white p-4">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                Moderation Status
+                Approval Status
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
@@ -704,8 +704,8 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
           <div className="flex gap-3 [&>*]:flex-1">
             {publishableStatuses.includes(product.status) && (
               <ActionButton
-                text="Publish"
-                className="w-full"
+                text="Approve"
+                className="w-full shadow-none"
                 loading={statusLoading}
                 onClick={handleAdminPublish}
               />
@@ -715,7 +715,7 @@ const ProductDetails: React.FC<Props> = ({ product, isInAffiliateShop }) => {
                 <DialogTrigger asChild>
                   <ActionButton
                     text="Reject"
-                    className="w-full"
+                    className="w-full shadow-none"
                     loading={statusLoading}
                     variant="destructive"
                   />

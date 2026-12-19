@@ -2,7 +2,7 @@ import { authConfig } from "@/authConfig";
 import { checkIfMarketplaceProductInShop } from "@/actions/affiliates";
 import ProductWrapper from "@/components/products/ProductWrapper";
 import { USER_ROLE } from "@/constants/user";
-import { fetchProductById } from "@/services/product.service";
+import { fetchAllProducts, fetchProductById } from "@/services/product.service";
 import { getServerSession } from "next-auth";
 import { Metadata, ResolvingMetadata } from "next";
 import React from "react";
@@ -74,10 +74,39 @@ export default async function Page(props: IParams) {
     }
   }
 
+  const categoryId = product.data.categoryId;
+  const similarRes = await fetchAllProducts(
+    {
+      categoryId: categoryId || undefined,
+      status: "published",
+      limit: 5,
+    },
+    {
+      cache: "force-cache",
+      next: { revalidate: 300, tags: ["products"] },
+    }
+  );
+  let similarProducts = (similarRes?.data?.data || []).filter(
+    (item) => item.id !== product.data.id
+  );
+  if (similarProducts.length === 0 && categoryId) {
+    const fallbackRes = await fetchAllProducts(
+      { status: "published", limit: 5 },
+      {
+        cache: "force-cache",
+        next: { revalidate: 300, tags: ["products"] },
+      }
+    );
+    similarProducts = (fallbackRes?.data?.data || []).filter(
+      (item) => item.id !== product.data.id
+    );
+  }
+
   return (
     <ProductWrapper
       product={product.data}
       isInAffiliateShop={isInAffiliateShop}
+      similarProducts={similarProducts.slice(0, 4)}
     />
   );
 }

@@ -94,7 +94,7 @@ export default function AdminOverviewDashboard({ data }: Props) {
       {
         label: "Pending Properties",
         count: needsAttention.pendingProperties,
-        subtitle: "Awaiting listing moderation",
+        subtitle: "Awaiting listing approval",
         href: "/admin/properties?status=pending",
         urgent: false,
         priority: 2,
@@ -412,7 +412,7 @@ export default function AdminOverviewDashboard({ data }: Props) {
                 Review Queue
               </h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Items awaiting moderation or approval
+                Items awaiting review or approval
               </p>
             </div>
             <span
@@ -435,7 +435,7 @@ export default function AdminOverviewDashboard({ data }: Props) {
                 No pending items
               </p>
               <p className="text-xs text-gray-500 mt-1">
-                All moderation, payout, and verification queues are up to date.
+                All approval, payout, and verification queues are up to date.
               </p>
             </div>
           ) : (
@@ -604,7 +604,7 @@ export default function AdminOverviewDashboard({ data }: Props) {
 
           {recentAuditLogs.length === 0 ? (
             <p className="text-sm text-gray-500 py-10 text-center">
-              Configuration and moderation actions will appear here.
+              Configuration and approval actions will appear here.
             </p>
           ) : (
             <div className="divide-y divide-gray-100">

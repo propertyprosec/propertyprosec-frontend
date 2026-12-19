@@ -1,4 +1,5 @@
 import { IProfileFileInterface } from "./file";
+import { IProduct } from "./product";
 import { Subscription } from "./payment";
 import { IProperty } from "./property";
 
@@ -72,6 +73,7 @@ export interface IUser {
   nin?: string;
 
   properties?: IProperty[];
+  products?: IProduct[];
   propertyAccessRequests: IProperty[];
 
   profileFiles: IProfileFileInterface[];
