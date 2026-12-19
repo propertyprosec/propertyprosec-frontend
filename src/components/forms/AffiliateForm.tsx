@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -11,7 +11,6 @@ import { revalidateCurrentUser } from "@/actions/user";
 import { updateUserProfile } from "@/services/user.service";
 import { extractServerErrorMessage, showToaster } from "@/lib/general";
 
-import type { SelectedImagePreview } from "../../../interface/image";
 import type { IProfileFileInterface } from "@/interface/file";
 import type { ICountry } from "@/interface/location";
 import type { IUser } from "@/interface/user";
@@ -19,13 +18,15 @@ import type { IUser } from "@/interface/user";
 import CustomInput from "../inputs/CustomInput";
 import PasswordInput from "../inputs/PasswordInput";
 import CustomButton from "../buttons/CustomButton";
-import TitleWithHR from "../misc/TitleWithHR";
 import Notifications from "../profiles/Notification";
-import UploadWithImageDisplay from "../files/UploadWithImageDisplay";
-import Title from "../misc/Title";
 import { AffiliateProfileSchema } from "@/store/schema/affiliateProfileSchema";
 import UploadedDocDisplay from "../files/UploadedDocDisplay";
 import { BankAccountFields, ChangeOtpPrompt } from "./ChangeOtpSection";
+import {
+  AccountSettingsHeader,
+  ProfilePhotoField,
+  SettingsSection,
+} from "./AccountSettingsLayout";
 
 interface Props {
   token: string;
@@ -39,9 +40,6 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
 
   const [idCardFile, setIdCardFile] = useState<File[]>();
   const [passportFile, setPassportFile] = useState<File[]>();
-  const [selectedPhoto, setSelectedPhoto] =
-    useState<SelectedImagePreview | null>(null);
-
   const [uploadedIdCardFiles, setUploadedIdCardFiles] = useState<
     IProfileFileInterface[]
   >([]);
@@ -52,6 +50,7 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
     formState: { errors, isSubmitting },
     watch,
     setValue,
+    reset,
   } = useForm<FormData>({
     resolver: zodResolver(AffiliateProfileSchema),
     defaultValues: {
@@ -78,13 +77,18 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
   const mutation = useMutation({
     mutationFn: updateUserProfile,
     onSuccess: (data) => {
-      console.log("user", data?.data);
       if (!data?.data) return;
 
       const userInfo = {
         ...user,
         ...data?.data,
       };
+      setIdCardFile(undefined);
+      setPassportFile(undefined);
+      setValue("oldPassword", "");
+      setValue("password", "");
+      setValue("confirmPassword", "");
+      setValue("changeOtp", "");
       updateUser(userInfo as IUser, token);
       revalidateCurrentUser().catch((error) => {
         console.error("Failed to revalidate user-info tag:", error);
@@ -101,44 +105,31 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
   useEffect(() => {
     if (!user) return;
 
-    const setFormValues = () => {
-      setValue("email", user.email || "");
-      setValue("fullName", user.fullName || "");
-      setValue("phoneNumber", user.phoneNumber || "");
-      setValue("businessAddress", user.businessAddress || "");
-      setValue("nin", user.nin || "");
-      setValue("bankName", user.bankName || "");
-      setValue("bankAccountNumber", user.bankAccountNumber || "");
-      setValue("bankAccountName", user.bankAccountName || "");
-    };
-
-    setFormValues();
+    setValue("email", user.email || "");
+    setValue("fullName", user.fullName || "");
+    setValue("phoneNumber", user.phoneNumber || "");
+    setValue("businessAddress", user.businessAddress || "");
+    setValue("nin", user.nin || "");
+    setValue("bankName", user.bankName || "");
+    setValue("bankAccountNumber", user.bankAccountNumber || "");
+    setValue("bankAccountName", user.bankAccountName || "");
   }, [user, setValue]);
 
   useEffect(() => {
     if (!user) return;
 
     const files = user.profileFiles || [];
-
     setUploadedIdCardFiles(
       files.filter((file) => file.fileCategory === "id_card")
     );
-    const passportFiles = files.filter(
-      (file) => file.fileCategory === "profile_image"
-    );
-    if (passportFiles.length > 0) {
-      setSelectedPhoto({
-        fileName: passportFiles[0].fileName,
-        image: {
-          url: passportFiles[0].fileUrl,
-          name: passportFiles[0].fileName,
-          file: new File([new Blob()], passportFiles[0].fileName, {
-            type: "image/jpeg",
-          }),
-        },
-      });
-    }
   }, [user]);
+
+  const existingProfileImageUrl = useMemo(
+    () =>
+      user?.profileFiles?.find((file) => file.fileCategory === "profile_image")
+        ?.fileUrl,
+    [user?.profileFiles]
+  );
 
   const onSubmit: SubmitHandler<FormData> = async (payload) => {
     if (!user) return;
@@ -146,78 +137,86 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
     const formData = new FormData();
 
     Object.entries(payload).forEach(([key, value]) => {
-      if (value) {
-        if (key === "aboutBusiness") {
-          formData.append("meta", JSON.stringify({ aboutBusiness: value }));
-        } else {
-          formData.append(key, value);
-        }
+      if (!value || key === "email") return;
+      if (key === "phoneNumber" && value === (user.phoneNumber || "")) return;
+      if (key === "aboutBusiness") {
+        formData.append("meta", JSON.stringify({ aboutBusiness: value }));
+      } else {
+        formData.append(key, value);
       }
     });
 
-    const appendFiles = (files: File[] | undefined, fieldName: string) => {
+    const appendFileList = (files: File[] | undefined, fieldName: string) => {
       if (files) {
         files.forEach((file) => formData.append(`${fieldName}[]`, file));
       }
     };
 
-    appendFiles(idCardFile, "identificationCard");
-    appendFiles(passportFile, "profileImage");
+    appendFileList(idCardFile, "identificationCard");
+    appendFileList(passportFile, "profileImage");
 
     try {
       await mutation.mutateAsync({ token, formData });
     } catch (error) {
       console.error("Profile update error:", error);
-      throw error;
     }
   };
 
+  const handleReset = () => {
+    reset();
+    setIdCardFile(undefined);
+    setPassportFile(undefined);
+  };
+
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Account Settings
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Manage your affiliate profile, business details, identification documents, and password.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <AccountSettingsHeader
+        description="Manage your affiliate profile, verification documents, payout bank account, and password."
+        userId={user?.id}
+      />
 
-      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          {/* Personal Info Section */}
-          <section>
-            <TitleWithHR title="Personal Info" className="mb-6 text-left" />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Personal Information */}
+        <SettingsSection
+          title="Personal Information"
+          description="Your name, contact details, and profile photo."
+        >
+          <ProfilePhotoField
+            fullName={user?.fullName}
+            userId={user?.id}
+            existingImageUrl={existingProfileImageUrl}
+            files={passportFile}
+            setFiles={setPassportFile}
+          />
 
-            <div className="md:flex gap-6">
-              <Controller
-                name="fullName"
-                control={control}
-                render={({ field }) => (
-                  <CustomInput
-                    {...field}
-                    label="Full name"
-                    type="text"
-                    placeholder="Enter name"
-                    wrapperClassName="mb-6 w-full"
-                    errorMessage={errors.fullName?.message}
-                  />
-                )}
-              />
-            </div>
+          <div className="space-y-4">
+            <Controller
+              name="fullName"
+              control={control}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  label="Full Name"
+                  type="text"
+                  placeholder="Enter full name"
+                  wrapperClassName="mb-0"
+                  errorMessage={errors.fullName?.message}
+                />
+              )}
+            />
 
-            <div className="md:flex gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="email"
                 control={control}
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Email"
+                    label="Email Address"
                     type="email"
                     disabled
                     placeholder="Enter email"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.email?.message}
                   />
                 )}
@@ -228,51 +227,41 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Phone number"
+                    label="Phone Number"
                     type="tel"
                     placeholder="Enter phone number"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.phoneNumber?.message}
                   />
                 )}
               />
             </div>
-          </section>
+          </div>
+        </SettingsSection>
 
-          {/* Document Upload Sections */}
-          <section>
-            <TitleWithHR
-              title="Upload means of Identification"
-              className="mb-6"
-            />
-            <UploadedDocDisplay
-              uploadedFiles={uploadedIdCardFiles}
-              files={idCardFile}
-              setFiles={setIdCardFile}
-              token={token}
-            />
+        {/* Verification Documents */}
+        <SettingsSection
+          title="Verification Documents"
+          description="Upload a valid government-issued ID (PDF, PNG, or JPG up to 10MB)."
+          className="pt-6 border-t border-gray-200"
+        >
+          <UploadedDocDisplay
+            label="Means of Identification"
+            description="National ID card, Driver's License, Voter's Card, or International Passport"
+            uploadedFiles={uploadedIdCardFiles}
+            files={idCardFile}
+            setFiles={setIdCardFile}
+            token={token}
+          />
+        </SettingsSection>
 
-            <Title
-              title="Upload a passport or picture of you here"
-              className="text-left mb-6"
-            />
-            <UploadWithImageDisplay
-              fileType="image"
-              format="single"
-              files={passportFile}
-              setFiles={setPassportFile}
-              wrapperClass="mb-6"
-              name="files"
-              selectedPhoto={selectedPhoto as SelectedImagePreview}
-              setSelectedPhoto={setSelectedPhoto}
-              existingImages={null}
-            />
-          </section>
-
-          {/* Business Info Section */}
-          <section>
-            <TitleWithHR title="Business Info" className="mb-6" />
-
+        {/* Business Info */}
+        <SettingsSection
+          title="Business Details"
+          description="Your NIN and affiliate business information."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
             <Controller
               name="nin"
               control={control}
@@ -281,8 +270,8 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
                   {...field}
                   label="NIN"
                   type="text"
-                  placeholder="Enter National Identity Number"
-                  wrapperClassName="mb-6 md:w-full"
+                  placeholder="11-digit National Identity Number"
+                  wrapperClassName="mb-0"
                   errorMessage={errors.nin?.message}
                 />
               )}
@@ -296,8 +285,8 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
                   {...field}
                   label="About Business"
                   type="text"
-                  placeholder="Say something about your Business"
-                  wrapperClassName="mb-6"
+                  placeholder="Brief description of your business"
+                  wrapperClassName="mb-0"
                   errorMessage={errors.aboutBusiness?.message}
                 />
               )}
@@ -312,53 +301,64 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
                   label="Business Address"
                   type="text"
                   placeholder="Where is your business located?"
-                  wrapperClassName="mb-6"
+                  wrapperClassName="mb-0"
                   errorMessage={errors.businessAddress?.message}
                 />
               )}
             />
-          </section>
+          </div>
+        </SettingsSection>
 
-          {/* Bank Account Section */}
-          <BankAccountFields control={control} errors={errors} />
+        {/* Bank Account Details */}
+        <SettingsSection
+          title="Bank Account"
+          description="Payout bank account details for affiliate commissions."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
+            <BankAccountFields control={control} errors={errors} hideTitle />
+            <ChangeOtpPrompt
+              user={user}
+              token={token}
+              control={control}
+              errors={errors}
+              watchedPhone={watchedPhone}
+              watchedBankName={watchedBankName}
+              watchedBankAccountNumber={watchedBankAccountNumber}
+            />
+          </div>
+        </SettingsSection>
 
-          <ChangeOtpPrompt
-            user={user}
-            token={token}
-            control={control}
-            errors={errors}
-            watchedPhone={watchedPhone}
-            watchedBankName={watchedBankName}
-            watchedBankAccountNumber={watchedBankAccountNumber}
-          />
-
-          {/* Password Section */}
-          <section>
-            <TitleWithHR title="Change Password" className="mb-6" />
-
+        {/* Password */}
+        <SettingsSection
+          title="Password"
+          description="Leave blank if you do not want to change your current password."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
             <Controller
               name="oldPassword"
               control={control}
               render={({ field }) => (
                 <PasswordInput
                   {...field}
-                  label="Old Password"
-                  placeholder="Enter old password"
-                  wrapperClassName="mb-6"
+                  label="Current Password"
+                  placeholder="Enter current password"
+                  wrapperClassName="mb-0"
                   errorMessage={errors.oldPassword?.message}
                 />
               )}
             />
-            <div className="md:flex gap-6 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="password"
                 control={control}
                 render={({ field }) => (
                   <PasswordInput
                     {...field}
-                    label="Password"
-                    placeholder="Enter password"
-                    wrapperClassName="mb-2 md:w-1/2"
+                    label="New Password"
+                    placeholder="Enter new password"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.password?.message}
                   />
                 )}
@@ -369,36 +369,44 @@ const AffiliateProfileForm: React.FC<Props> = ({ token }) => {
                 render={({ field }) => (
                   <PasswordInput
                     {...field}
-                    label="Confirm Password"
-                    placeholder="Confirm password"
-                    wrapperClassName="mb-2 md:w-1/2"
+                    label="Confirm New Password"
+                    placeholder="Confirm new password"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.confirmPassword?.message}
                   />
                 )}
               />
             </div>
-          </section>
-
-          {/* Notifications Section */}
-          <section>
-            <TitleWithHR title="Notifications" className="mb-6" />
-            <Notifications />
-          </section>
-
-          {/* Form Actions */}
-          <div className="flex justify-end gap-4 mt-10">
-            <CustomButton type="reset" variant="tertiary">
-              Cancel
-            </CustomButton>
-            <CustomButton
-              type="submit"
-              loading={isSubmitting || mutation.isPending}
-            >
-              Save
-            </CustomButton>
           </div>
-        </form>
-      </div>
+        </SettingsSection>
+
+        {/* Notifications */}
+        <SettingsSection
+          title="Notifications"
+          description="Choose which email updates you want to receive."
+          className="pt-6 border-t border-gray-200"
+        >
+          <Notifications />
+        </SettingsSection>
+
+        {/* Form Actions */}
+        <div className="flex items-center justify-end gap-3 pt-5 border-t border-gray-200">
+          <CustomButton
+            type="button"
+            variant="tertiary"
+            onClick={handleReset}
+            disabled={isSubmitting || mutation.isPending}
+          >
+            Cancel
+          </CustomButton>
+          <CustomButton
+            type="submit"
+            loading={isSubmitting || mutation.isPending}
+          >
+            Save changes
+          </CustomButton>
+        </div>
+      </form>
     </div>
   );
 };

@@ -12,22 +12,23 @@ import { updateUserProfile } from "@/services/user.service";
 import { extractServerErrorMessage, showToaster } from "@/lib/general";
 import { LandlordProfileSchema } from "@/store/schema/landlordProfileSchema";
 
-import type { SelectedImagePreview } from "../../../interface/image";
 import type { IProfileFileInterface } from "@/interface/file";
-import type { ICountry, IState } from "@/interface/location";
+import type { ICountry } from "@/interface/location";
 import { sortCountriesWithPriority } from "@/lib/location";
 
 import CustomInput from "../inputs/CustomInput";
 import SelectInput from "../inputs/SelectInput";
 import PasswordInput from "../inputs/PasswordInput";
 import CustomButton from "../buttons/CustomButton";
-import TitleWithHR from "../misc/TitleWithHR";
 import Notifications from "../profiles/Notification";
-import UploadWithImageDisplay from "../files/UploadWithImageDisplay";
-import Title from "../misc/Title";
 import UploadedDocDisplay from "../files/UploadedDocDisplay";
 import { appendFiles } from "@/lib/files";
 import { BankAccountFields, ChangeOtpPrompt } from "./ChangeOtpSection";
+import {
+  AccountSettingsHeader,
+  ProfilePhotoField,
+  SettingsSection,
+} from "./AccountSettingsLayout";
 
 interface LandlordProfileFormProps {
   token: string;
@@ -46,8 +47,6 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
   const [idCardFile, setIdCardFile] = useState<File[]>();
   const [passportFile, setPassportFile] = useState<File[]>();
   const [powerOfAttorneyFile, setPowerOfAttorneyFile] = useState<File[]>();
-  const [selectedPhoto, setSelectedPhoto] =
-    useState<SelectedImagePreview | null>(null);
 
   const [uploadedPowerOfAttorneyFiles, setUploadedPowerOfAttorneyFiles] =
     useState<IProfileFileInterface[]>([]);
@@ -57,14 +56,13 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
     IProfileFileInterface[]
   >([]);
 
-  const [stateOfResidence, setStateOfResidence] = useState<IState>();
-
   const {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
     watch,
     setValue,
+    reset,
   } = useForm<FormData>({
     resolver: zodResolver(LandlordProfileSchema),
     defaultValues: {
@@ -91,14 +89,22 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
   });
 
   const nationalityValue = watch("nationality");
+  const watchedStateOfResidence = watch("stateOfResidence");
   const watchedPhone = watch("phoneNumber");
   const watchedBankName = watch("bankName");
   const watchedBankAccountNumber = watch("bankAccountNumber");
 
-  // Mutation for profile update
   const mutation = useMutation({
     mutationFn: updateUserProfile,
     onSuccess: () => {
+      setContractApprovalFile(undefined);
+      setIdCardFile(undefined);
+      setPowerOfAttorneyFile(undefined);
+      setPassportFile(undefined);
+      setValue("oldPassword", "");
+      setValue("password", "");
+      setValue("confirmPassword", "");
+      setValue("changeOtp", "");
       revalidateCurrentUser().catch((error) => {
         console.error("Failed to revalidate user-info tag:", error);
       });
@@ -106,17 +112,19 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
       showToaster("Profile updated successfully", "success");
     },
     onError: (error) => {
-      console.log("error", error);
       const errorMessage =
         extractServerErrorMessage(error) || "An error occurred";
-
       showToaster(errorMessage, "destructive");
     },
   });
 
   const statesOfOrigin = useMemo(() => {
     if (!nationalityValue) return [];
-    const ctry = countries.find((c) => String(c.id) === nationalityValue);
+    const ctry = countries.find(
+      (c) =>
+        String(c.id) === nationalityValue ||
+        c.name.toLowerCase() === nationalityValue.toLowerCase()
+    );
     return ctry?.states || [];
   }, [nationalityValue, countries]);
 
@@ -126,32 +134,33 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
   }, [countries]);
 
   const citiesOfResidence = useMemo(() => {
-    if (!stateOfResidence) return [];
-    return stateOfResidence.cities || [];
-  }, [stateOfResidence]);
+    if (!watchedStateOfResidence) return [];
+    const matchedState = statesOfResidence.find(
+      (s) =>
+        String(s.id) === String(watchedStateOfResidence) ||
+        s.name.toLowerCase() === String(watchedStateOfResidence).toLowerCase()
+    );
+    return matchedState?.cities || [];
+  }, [watchedStateOfResidence, statesOfResidence]);
 
   useEffect(() => {
     if (!user) return;
 
-    const setFormValues = () => {
-      setValue("email", user.email || "");
-      setValue("fullName", user.fullName || "");
-      setValue("phoneNumber", user.phoneNumber || "");
-      setValue("stateOfResidence", user.stateOfResidence || "");
-      setValue("cityOfResidence", user.cityOfResidence || "");
-      setValue("homeAddress", user.homeAddress || "");
-      setValue("businessName", user.businessName || "");
-      setValue("businessRegNo", user.businessRegNo || "");
-      setValue("businessAddress", user.businessAddress || "");
-      setValue("nin", user.nin || "");
-      setValue("nationality", user.nationality || "");
-      setValue("stateOfOrigin", user.stateOfOrigin || "");
-      setValue("bankName", user.bankName || "");
-      setValue("bankAccountNumber", user.bankAccountNumber || "");
-      setValue("bankAccountName", user.bankAccountName || "");
-    };
-
-    setFormValues();
+    setValue("email", user.email || "");
+    setValue("fullName", user.fullName || "");
+    setValue("phoneNumber", user.phoneNumber || "");
+    setValue("stateOfResidence", user.stateOfResidence || "");
+    setValue("cityOfResidence", user.cityOfResidence || "");
+    setValue("homeAddress", user.homeAddress || "");
+    setValue("businessName", user.businessName || "");
+    setValue("businessRegNo", user.businessRegNo || "");
+    setValue("businessAddress", user.businessAddress || "");
+    setValue("nin", user.nin || "");
+    setValue("nationality", user.nationality || "");
+    setValue("stateOfOrigin", user.stateOfOrigin || "");
+    setValue("bankName", user.bankName || "");
+    setValue("bankAccountNumber", user.bankAccountNumber || "");
+    setValue("bankAccountName", user.bankAccountName || "");
   }, [user, setValue]);
 
   useEffect(() => {
@@ -170,18 +179,28 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
     );
   }, [user]);
 
+  const existingProfileImageUrl = useMemo(
+    () =>
+      user?.profileFiles?.find((file) => file.fileCategory === "profile_image")
+        ?.fileUrl,
+    [user?.profileFiles]
+  );
+
   const onSubmit: SubmitHandler<FormData> = async (payload) => {
     if (!user) return;
 
     const formData = new FormData();
 
     Object.entries(payload).forEach(([key, value]) => {
-      if (value) formData.append(key, value);
+      if (!value || key === "email") return;
+      if (key === "phoneNumber" && value === (user.phoneNumber || "")) return;
+      formData.append(key, value);
     });
 
     appendFiles(formData, contractApprovalFile, "approvalAgreement");
     appendFiles(formData, idCardFile, "identificationCard");
     appendFiles(formData, powerOfAttorneyFile, "powerOfAttorney");
+    appendFiles(formData, passportFile, "profileImage");
 
     try {
       await mutation.mutateAsync({ token, formData });
@@ -190,34 +209,47 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
     }
   };
 
+  const handleReset = () => {
+    reset();
+    setContractApprovalFile(undefined);
+    setIdCardFile(undefined);
+    setPowerOfAttorneyFile(undefined);
+    setPassportFile(undefined);
+  };
+
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Account Settings
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Manage your personal details, verification documents, business profile, and security settings.
-        </p>
-      </div>
+    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <AccountSettingsHeader
+        description="Manage your personal details, verification documents, business profile, and security settings."
+        userId={user?.id}
+      />
 
-      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          {/* Personal Info Section */}
-          <section>
-            <TitleWithHR title="Personal Info" className="mb-6 text-left" />
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Personal Details */}
+        <SettingsSection
+          title="Personal Information"
+          description="Your legal name, contact information, and profile photo."
+        >
+          <ProfilePhotoField
+            fullName={user?.fullName}
+            userId={user?.id}
+            existingImageUrl={existingProfileImageUrl}
+            files={passportFile}
+            setFiles={setPassportFile}
+          />
 
-            <div className="md:flex gap-6">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="fullName"
                 control={control}
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Full name"
+                    label="Full Name"
                     type="text"
-                    placeholder="Enter name"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    placeholder="Enter full name"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.fullName?.message}
                   />
                 )}
@@ -230,26 +262,26 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                     {...field}
                     label="NIN"
                     type="text"
-                    placeholder="Enter National Identity Number"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    placeholder="11-digit National Identity Number"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.nin?.message}
                   />
                 )}
               />
             </div>
 
-            <div className="md:flex gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="email"
                 control={control}
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Email"
+                    label="Email Address"
                     type="email"
                     disabled
                     placeholder="Enter email"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.email?.message}
                   />
                 )}
@@ -260,17 +292,17 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Phone number"
+                    label="Phone Number"
                     type="tel"
                     placeholder="Enter phone number"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.phoneNumber?.message}
                   />
                 )}
               />
             </div>
 
-            <div className="md:flex gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="nationality"
                 control={control}
@@ -287,7 +319,7 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                       })
                     )}
                     onValueChange={field.onChange}
-                    wrapperClassName="mb-6 w-full"
+                    wrapperClassName="mb-0 w-full"
                   />
                 )}
               />
@@ -297,7 +329,7 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                 render={({ field }) => (
                   <SelectInput
                     {...field}
-                    formLabel="State Of Origin"
+                    formLabel="State of Origin"
                     placeholder="Select your state"
                     value={field.value || ""}
                     options={statesOfOrigin.map((state) => ({
@@ -306,92 +338,89 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                     }))}
                     disabled={!nationalityValue}
                     onValueChange={field.onChange}
-                    wrapperClassName="mb-6 w-full"
+                    wrapperClassName="mb-0 w-full"
                   />
                 )}
               />
             </div>
-          </section>
+          </div>
+        </SettingsSection>
 
-          {/* Document Upload Sections */}
-          <section>
-            <TitleWithHR title="Approval Agreement Upload" className="mb-6" />
+        {/* Verification Documents */}
+        <SettingsSection
+          title="Verification Documents"
+          description="Upload clear copies of your identification and authorization documents (PDF, PNG, or JPG up to 10MB)."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="divide-y divide-gray-100 space-y-5">
             <UploadedDocDisplay
-              uploadedFiles={uploadedContractApprovalFiles}
-              files={contractApprovalFile}
-              setFiles={setContractApprovalFile}
-              token={token}
-            />
-
-            <TitleWithHR
-              title="Upload means of Identification"
-              className="mb-6"
-            />
-            <UploadedDocDisplay
+              label="Means of Identification"
+              description="National ID card, Driver's License, Voter's Card, or International Passport"
               uploadedFiles={uploadedIdCardFiles}
               files={idCardFile}
               setFiles={setIdCardFile}
               token={token}
             />
 
-            <TitleWithHR title="Upload Power of Attorney" className="mb-6" />
             <UploadedDocDisplay
+              label="Approval Agreement"
+              description="Signed platform or property listing approval agreement"
+              uploadedFiles={uploadedContractApprovalFiles}
+              files={contractApprovalFile}
+              setFiles={setContractApprovalFile}
+              token={token}
+              className="pt-5"
+            />
+
+            <UploadedDocDisplay
+              label="Power of Attorney"
+              description="Legal authorization document if managing properties on behalf of an owner"
               uploadedFiles={uploadedPowerOfAttorneyFiles}
               files={powerOfAttorneyFile}
               setFiles={setPowerOfAttorneyFile}
               token={token}
+              className="pt-5"
             />
+          </div>
+        </SettingsSection>
 
-            <Title
-              title="Upload a passport or picture of you here"
-              className="text-left mb-6"
-            />
-            <UploadWithImageDisplay
-              fileType="image"
-              format="single"
-              files={passportFile}
-              setFiles={setPassportFile}
-              wrapperClass="mb-6"
-              name="files"
-              selectedPhoto={selectedPhoto as SelectedImagePreview}
-              setSelectedPhoto={setSelectedPhoto}
-              existingImages={null}
-            />
-          </section>
-
-          {/* Business Info Section */}
-          <section>
-            <TitleWithHR title="Business Info" className="mb-6" />
-
-            <Controller
-              name="businessName"
-              control={control}
-              render={({ field }) => (
-                <CustomInput
-                  {...field}
-                  label="Business Name"
-                  type="text"
-                  placeholder="Enter Business Name"
-                  wrapperClassName="mb-6"
-                  errorMessage={errors.businessName?.message}
-                />
-              )}
-            />
-
-            <Controller
-              name="businessRegNo"
-              control={control}
-              render={({ field }) => (
-                <CustomInput
-                  {...field}
-                  label="Business Registration Number"
-                  type="text"
-                  placeholder="Enter Business Registration Number"
-                  wrapperClassName="mb-6"
-                  errorMessage={errors.businessRegNo?.message}
-                />
-              )}
-            />
+        {/* Business & Address Details */}
+        <SettingsSection
+          title="Business & Address"
+          description="Your registered business details and current residential location."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Controller
+                name="businessName"
+                control={control}
+                render={({ field }) => (
+                  <CustomInput
+                    {...field}
+                    label="Business Name"
+                    type="text"
+                    placeholder="Enter business name"
+                    wrapperClassName="mb-0"
+                    errorMessage={errors.businessName?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="businessRegNo"
+                control={control}
+                render={({ field }) => (
+                  <CustomInput
+                    {...field}
+                    label="Registration Number"
+                    type="text"
+                    placeholder="e.g. RC123456"
+                    wrapperClassName="mb-0"
+                    errorMessage={errors.businessRegNo?.message}
+                  />
+                )}
+              />
+            </div>
 
             <Controller
               name="businessAddress"
@@ -401,40 +430,32 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                   {...field}
                   label="Business Address"
                   type="text"
-                  placeholder="Enter Business Address"
-                  wrapperClassName="mb-6"
+                  placeholder="Enter business street address"
+                  wrapperClassName="mb-0"
                   errorMessage={errors.businessAddress?.message}
                 />
               )}
             />
-          </section>
 
-          {/* Address Section */}
-          <section>
-            <TitleWithHR title="Address Details" className="mb-6" />
-
-            <div className="md:flex gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-gray-100">
               <Controller
                 name="stateOfResidence"
                 control={control}
                 render={({ field }) => (
                   <SelectInput
                     {...field}
-                    formLabel="State"
-                    placeholder="Select your state"
+                    formLabel="State of Residence"
+                    placeholder="Select state"
                     value={field.value || ""}
                     options={statesOfResidence.map((state) => ({
                       label: state.name,
                       value: state.id,
                     }))}
                     onValueChange={(value) => {
-                      const selectedState = statesOfResidence.find(
-                        (state) => state.id === value
-                      );
-                      setStateOfResidence(selectedState);
                       field.onChange(value);
+                      setValue("cityOfResidence", "");
                     }}
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.stateOfResidence?.message}
                   />
                 )}
@@ -445,62 +466,88 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                 render={({ field }) => (
                   <SelectInput
                     {...field}
-                    formLabel="City"
-                    placeholder="Select your city"
+                    formLabel="City of Residence"
+                    placeholder="Select city"
                     value={field.value || ""}
                     options={citiesOfResidence.map((city) => ({
                       label: city.name,
                       value: String(city.id),
                     }))}
                     onValueChange={field.onChange}
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.cityOfResidence?.message}
                   />
                 )}
               />
             </div>
-          </section>
 
-          {/* Bank Account Section */}
-          <BankAccountFields control={control} errors={errors} />
+            <Controller
+              name="homeAddress"
+              control={control}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  label="Residential Address"
+                  type="text"
+                  placeholder="Enter residential street address"
+                  wrapperClassName="mb-0"
+                  errorMessage={errors.homeAddress?.message}
+                />
+              )}
+            />
+          </div>
+        </SettingsSection>
 
-          <ChangeOtpPrompt
-            user={user}
-            token={token}
-            control={control}
-            errors={errors}
-            watchedPhone={watchedPhone}
-            watchedBankName={watchedBankName}
-            watchedBankAccountNumber={watchedBankAccountNumber}
-          />
+        {/* Bank Account Details */}
+        <SettingsSection
+          title="Bank Account"
+          description="Payout bank account details. Updating your phone number or bank details requires an email OTP."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
+            <BankAccountFields control={control} errors={errors} hideTitle />
+            <ChangeOtpPrompt
+              user={user}
+              token={token}
+              control={control}
+              errors={errors}
+              watchedPhone={watchedPhone}
+              watchedBankName={watchedBankName}
+              watchedBankAccountNumber={watchedBankAccountNumber}
+            />
+          </div>
+        </SettingsSection>
 
-          {/* Password Section */}
-          <section>
-            <TitleWithHR title="Change Password" className="mb-6" />
-
+        {/* Password */}
+        <SettingsSection
+          title="Password"
+          description="Leave blank if you do not want to change your current password."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
             <Controller
               name="oldPassword"
               control={control}
               render={({ field }) => (
                 <PasswordInput
                   {...field}
-                  label="Old Password"
-                  placeholder="Enter old password"
-                  wrapperClassName="mb-6"
+                  label="Current Password"
+                  placeholder="Enter current password"
+                  wrapperClassName="mb-0"
                   errorMessage={errors.oldPassword?.message}
                 />
               )}
             />
-            <div className="md:flex gap-6 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="password"
                 control={control}
                 render={({ field }) => (
                   <PasswordInput
                     {...field}
-                    label="Password"
-                    placeholder="Enter password"
-                    wrapperClassName="mb-2 md:w-1/2"
+                    label="New Password"
+                    placeholder="Enter new password"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.password?.message}
                   />
                 )}
@@ -511,36 +558,44 @@ const LandlordProfileForm: React.FC<LandlordProfileFormProps> = ({
                 render={({ field }) => (
                   <PasswordInput
                     {...field}
-                    label="Confirm Password"
-                    placeholder="Confirm password"
-                    wrapperClassName="mb-2 md:w-1/2"
+                    label="Confirm New Password"
+                    placeholder="Confirm new password"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.confirmPassword?.message}
                   />
                 )}
               />
             </div>
-          </section>
-
-          {/* Notifications Section */}
-          <section>
-            <TitleWithHR title="Notifications" className="mb-6" />
-            <Notifications />
-          </section>
-
-          {/* Form Actions */}
-          <div className="flex justify-end gap-4 mt-10">
-            <CustomButton type="reset" variant="tertiary">
-              Cancel
-            </CustomButton>
-            <CustomButton
-              type="submit"
-              loading={isSubmitting || mutation.isPending}
-            >
-              Save
-            </CustomButton>
           </div>
-        </form>
-      </div>
+        </SettingsSection>
+
+        {/* Notifications */}
+        <SettingsSection
+          title="Notifications"
+          description="Choose which email updates you want to receive."
+          className="pt-6 border-t border-gray-200"
+        >
+          <Notifications />
+        </SettingsSection>
+
+        {/* Form Actions */}
+        <div className="flex items-center justify-end gap-3 pt-5 border-t border-gray-200">
+          <CustomButton
+            type="button"
+            variant="tertiary"
+            onClick={handleReset}
+            disabled={isSubmitting || mutation.isPending}
+          >
+            Cancel
+          </CustomButton>
+          <CustomButton
+            type="submit"
+            loading={isSubmitting || mutation.isPending}
+          >
+            Save changes
+          </CustomButton>
+        </div>
+      </form>
     </div>
   );
 };

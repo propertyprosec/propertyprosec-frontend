@@ -3,10 +3,10 @@
 import { IUser } from "@/interface/user";
 import { ICountry } from "@/interface/location";
 import React, { useState } from "react";
+import Link from "next/link";
 import UserBanner from "./UserBanner";
+import ProfileDocumentsSection from "./ProfileDocumentsSection";
 import { useSession } from "next-auth/react";
-import UploadedDoc from "../files/UploadedDoc";
-import { IProfileFileCategory, IProfileFileInterface } from "@/interface/file";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
 import AdminEditUserForm from "../forms/AdminEditUserForm";
@@ -17,7 +17,7 @@ import { showToaster } from "@/lib/general";
 import { Button } from "../ui/button";
 import { useRouter } from "next/navigation";
 import { ADMIN_USERS_ROUTE } from "@/constants/routes";
-import { ChevronDown } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { revalidateCacheTags } from "@/actions/cache";
 
@@ -26,38 +26,14 @@ interface Props {
   countries?: ICountry[];
 }
 
-const fileCategories: {
-  title: string;
-  category: IProfileFileCategory;
-  adminOnly?: boolean;
-}[] = [
-  {
-    title: "Approval Agreement",
-    category: "approval_agreement",
-    adminOnly: true,
-  },
-  {
-    title: "Means of Identification",
-    category: "id_card",
-  },
-  {
-    title: "Power of Attorney",
-    category: "power_of_attorney",
-    adminOnly: true,
-  },
-];
-
-const ADMIN_ONLY_FIELDS = [
-  "nin",
-  "bvn",
-  "bankAccountNumber",
-  "bankAccountName",
-];
-
 const ProfileWrapper = ({ user, countries = [] }: Props) => {
   const { user: appUser, token } = useUser();
   const { data: session } = useSession();
-  const isAdmin = appUser?.role === USER_ROLE.ADMIN && !(session as any)?.impersonating;
+  const isAdmin =
+    appUser?.role === USER_ROLE.ADMIN && !(session as any)?.impersonating;
+  const isOwnProfile = Boolean(appUser?.id && appUser.id === user.id);
+  const canViewDocuments = isAdmin || isOwnProfile;
+
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -75,10 +51,6 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
       ...prev,
       [section]: !prev[section],
     }));
-  };
-
-  const shouldShowField = (fieldName: string) => {
-    return isAdmin || !ADMIN_ONLY_FIELDS.includes(fieldName);
   };
 
   const handleDeleteAccount = async () => {
@@ -109,22 +81,35 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
     value: string | undefined,
     isSensitive = false
   ) => {
-    if (!value) return "Not provided";
+    if (!value) return undefined;
     if (isSensitive && !isAdmin) return "••••••••••";
     return value;
   };
 
   return (
-    <div className="space-y-4 md:space-y-6 pb-20 md:pb-0">
+    <div className="space-y-4 md:space-y-6 pb-20 md:pb-8">
+      {/* Admin Back Navigation */}
+      {isAdmin && (
+        <div>
+          <Link
+            href={ADMIN_USERS_ROUTE}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-primary transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Users
+          </Link>
+        </div>
+      )}
+
       {/* User Banner */}
-      <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-        <UserBanner
-          user={user}
-          isAdmin={isAdmin}
-          setShowDeleteModal={setShowDeleteModal}
-          onEditClick={() => setShowEditModal(true)}
-        />
-      </div>
+      <UserBanner
+        user={user}
+        isAdmin={isAdmin}
+        isOwnProfile={isOwnProfile}
+        showAdminBadge
+        setShowDeleteModal={setShowDeleteModal}
+        onEditClick={() => setShowEditModal(true)}
+      />
 
       {/* Delete Confirmation Modal */}
       <CustomModal
@@ -176,288 +161,167 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
           countries={countries}
           onSuccess={() => {
             setShowEditModal(false);
-            // Refresh the page to show updated data
             window.location.reload();
           }}
           onCancel={() => setShowEditModal(false)}
         />
       </CustomModal>
 
-      {/* Main Content Grid */}
+      {/* Uploaded Documents Section (Owner & Admin) */}
+      {canViewDocuments && (
+        <ProfileDocumentsSection
+          user={user}
+          isAdmin={isAdmin}
+          isOwnProfile={isOwnProfile}
+        />
+      )}
+
+      {/* Profile Details Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6">
-        {/* Personal Information */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <button
-            onClick={() => toggleSection("personal")}
-            className="w-full p-4 md:p-6 flex items-center justify-between bg-gray-50 md:bg-transparent md:cursor-default"
-          >
-            <h2 className="text-base md:text-lg font-semibold">
-              Personal Information
-            </h2>
-            <ChevronDown
-              className={cn("w-5 h-5 transition-transform md:hidden", {
-                "rotate-180": expandedSections.personal,
-              })}
+        <ProfileSectionCard
+          title="Personal Information"
+          isExpanded={expandedSections.personal}
+          onToggle={() => toggleSection("personal")}
+        >
+          {isAdmin && <ProfileFieldRow label="NIN" value={user.nin} />}
+          {isAdmin && (
+            <ProfileFieldRow
+              label="BVN"
+              value={formatSensitiveInfo(user.bvn, true)}
             />
-          </button>
-          <div
-            className={cn("overflow-hidden transition-all duration-200", {
-              "max-h-0 md:max-h-none": !expandedSections.personal,
-              "max-h-[1000px] md:max-h-none": expandedSections.personal,
-            })}
-          >
-            <div className="p-4 md:p-6 md:pt-0 space-y-3 md:space-y-4">
-              {shouldShowField("nin") && (
-                <div className="border-b border-gray-100 pb-3">
-                  <label className="text-xs md:text-sm font-medium text-gray-600">
-                    NIN
-                  </label>
-                  <p className="text-xs md:text-sm">
-                    {user.nin || "Not provided"}
-                  </p>
-                </div>
-              )}
+          )}
+          <ProfileFieldRow
+            label="State of Origin"
+            value={user.stateOfOrigin}
+          />
+          <ProfileFieldRow label="Nationality" value={user.nationality} />
+          <ProfileFieldRow
+            label="Next of Kin"
+            value={user.nextOfKinName}
+          />
+          {(isAdmin || user.religion) && (
+            <ProfileFieldRow label="Religion" value={user.religion} />
+          )}
+        </ProfileSectionCard>
 
-              {fileCategories
-                .filter((fileCat) => isAdmin || !fileCat.adminOnly)
-                .map((fileCat) => (
-                  <FileDisplayByCategory
-                    key={fileCat.category}
-                    files={user.profileFiles || []}
-                    category={fileCat.category}
-                    title={fileCat.title}
-                    className="border-b border-gray-100 pb-3"
-                  />
-                ))}
-
-              {shouldShowField("bvn") && (
-                <div className="border-b border-gray-100 pb-3">
-                  <label className="text-xs md:text-sm font-medium text-gray-600">
-                    BVN
-                  </label>
-                  <p className="text-xs md:text-sm">
-                    {formatSensitiveInfo(user.bvn, true)}
-                  </p>
-                </div>
-              )}
-
-              <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  State of Origin
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.stateOfOrigin || "Not provided"}
-                </p>
-              </div>
-
-              <div>
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  Nationality
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.nationality || "Not provided"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Business Information */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <button
-            onClick={() => toggleSection("business")}
-            className="w-full p-4 md:p-6 flex items-center justify-between bg-gray-50 md:bg-transparent md:cursor-default"
-          >
-            <h2 className="text-base md:text-lg font-semibold">
-              Business Information
-            </h2>
-            <ChevronDown
-              className={cn("w-5 h-5 transition-transform md:hidden", {
-                "rotate-180": expandedSections.business,
-              })}
+        <ProfileSectionCard
+          title="Business Information"
+          isExpanded={expandedSections.business}
+          onToggle={() => toggleSection("business")}
+        >
+          <ProfileFieldRow label="Business Name" value={user.businessName} />
+          <ProfileFieldRow
+            label="Registration Number"
+            value={user.businessRegNo}
+          />
+          <ProfileFieldRow
+            label="Business Address"
+            value={user.businessAddress}
+          />
+          {isAdmin && typeof user.monthlySalary === "number" && (
+            <ProfileFieldRow
+              label="Monthly Salary"
+              value={`₦${user.monthlySalary.toLocaleString()}`}
             />
-          </button>
-          <div
-            className={cn("overflow-hidden transition-all duration-200", {
-              "max-h-0 md:max-h-none": !expandedSections.business,
-              "max-h-[1000px] md:max-h-none": expandedSections.business,
-            })}
-          >
-            <div className="p-4 md:p-6 md:pt-0 space-y-3 md:space-y-4">
-              <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  Business Name
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.businessName || "Not provided"}
-                </p>
-              </div>
+          )}
+        </ProfileSectionCard>
 
-              <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  Registration Number
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.businessRegNo || "Not provided"}
-                </p>
-              </div>
+        <ProfileSectionCard
+          title="Address Information"
+          isExpanded={expandedSections.address}
+          onToggle={() => toggleSection("address")}
+        >
+          <ProfileFieldRow
+            label="State of Residence"
+            value={user.stateOfResidence}
+          />
+          <ProfileFieldRow
+            label="City of Residence"
+            value={user.cityOfResidence}
+          />
+          <ProfileFieldRow label="Full Address" value={user.homeAddress} />
+        </ProfileSectionCard>
 
-              <div>
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  Business Address
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.businessAddress || "Not provided"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Address Information */}
-        <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-          <button
-            onClick={() => toggleSection("address")}
-            className="w-full p-4 md:p-6 flex items-center justify-between bg-gray-50 md:bg-transparent md:cursor-default"
-          >
-            <h2 className="text-base md:text-lg font-semibold">
-              Address Information
-            </h2>
-            <ChevronDown
-              className={cn("w-5 h-5 transition-transform md:hidden", {
-                "rotate-180": expandedSections.address,
-              })}
-            />
-          </button>
-          <div
-            className={cn("overflow-hidden transition-all duration-200", {
-              "max-h-0 md:max-h-none": !expandedSections.address,
-              "max-h-[1000px] md:max-h-none": expandedSections.address,
-            })}
-          >
-            <div className="p-4 md:p-6 md:pt-0 space-y-3 md:space-y-4">
-              <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  State of Residence
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.stateOfResidence || "Not provided"}
-                </p>
-              </div>
-
-              <div className="border-b border-gray-100 pb-3">
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  City of Residence
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.cityOfResidence || "Not provided"}
-                </p>
-              </div>
-
-              <div>
-                <label className="text-xs md:text-sm font-medium text-gray-600">
-                  Full Address
-                </label>
-                <p className="text-xs md:text-sm">
-                  {user.homeAddress || "Not provided"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Banking Information - Only show to admin */}
         {isAdmin && (
-          <div className="bg-white rounded-lg shadow-sm border overflow-hidden">
-            <button
-              onClick={() => toggleSection("banking")}
-              className="w-full p-4 md:p-6 flex items-center justify-between bg-gray-50 md:bg-transparent md:cursor-default"
-            >
-              <h2 className="text-base md:text-lg font-semibold">
-                Banking Information
-              </h2>
-              <ChevronDown
-                className={cn("w-5 h-5 transition-transform md:hidden", {
-                  "rotate-180": expandedSections.banking,
-                })}
-              />
-            </button>
-            <div
-              className={cn("overflow-hidden transition-all duration-200", {
-                "max-h-0 md:max-h-none": !expandedSections.banking,
-                "max-h-[1000px] md:max-h-none": expandedSections.banking,
-              })}
-            >
-              <div className="p-4 md:p-6 md:pt-0 space-y-3 md:space-y-4">
-                <div className="border-b border-gray-100 pb-3">
-                  <label className="text-xs md:text-sm font-medium text-gray-600">
-                    Bank Name
-                  </label>
-                  <p className="text-xs md:text-sm">
-                    {user.bankName || "Not provided"}
-                  </p>
-                </div>
-
-                <div className="border-b border-gray-100 pb-3">
-                  <label className="text-xs md:text-sm font-medium text-gray-600">
-                    Account Number
-                  </label>
-                  <p className="text-xs md:text-sm">
-                    {formatSensitiveInfo(user.bankAccountNumber, true)}
-                  </p>
-                </div>
-
-                <div>
-                  <label className="text-xs md:text-sm font-medium text-gray-600">
-                    Account Name
-                  </label>
-                  <p className="text-xs md:text-sm">
-                    {formatSensitiveInfo(user.bankAccountName, true)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <ProfileSectionCard
+            title="Banking Information"
+            isExpanded={expandedSections.banking}
+            onToggle={() => toggleSection("banking")}
+          >
+            <ProfileFieldRow label="Bank Name" value={user.bankName} />
+            <ProfileFieldRow
+              label="Account Number"
+              value={formatSensitiveInfo(user.bankAccountNumber, true)}
+            />
+            <ProfileFieldRow
+              label="Account Name"
+              value={formatSensitiveInfo(user.bankAccountName, true)}
+            />
+          </ProfileSectionCard>
         )}
       </div>
     </div>
   );
 };
 
-interface FileDisplayProps {
-  files: IProfileFileInterface[];
-  category: IProfileFileCategory;
+interface ProfileSectionCardProps {
   title: string;
-  className?: string;
+  isExpanded: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
 }
 
-const FileDisplayByCategory: React.FC<FileDisplayProps> = ({
-  files = [],
-  category,
+const ProfileSectionCard: React.FC<ProfileSectionCardProps> = ({
   title,
-  className = "",
-}) => {
-  const filteredFiles = files.filter((file) => file.fileCategory === category);
-
-  if (filteredFiles.length === 0) return null;
-
-  return (
-    <div className={className}>
-      <label className="text-xs md:text-sm font-medium text-gray-600">
+  isExpanded,
+  onToggle,
+  children,
+}) => (
+  <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+    <button
+      type="button"
+      onClick={onToggle}
+      className="w-full px-4 py-3.5 md:px-6 md:py-4 flex items-center justify-between bg-gray-50 md:bg-transparent border-b border-gray-100 md:cursor-default"
+    >
+      <h2 className="text-base md:text-lg font-semibold text-gray-900">
         {title}
-      </label>
-      <div className="space-y-2 mt-1">
-        {filteredFiles.map((file) => (
-          <UploadedDoc
-            key={file.id}
-            fileName={file.fileName}
-            fileSize={file.meta ? JSON.parse(file.meta)?.size : 0}
-            viewFile={() => window.open(file.fileUrl, '_blank')}
-          />
-        ))}
-      </div>
+      </h2>
+      <ChevronDown
+        className={cn("w-5 h-5 text-gray-500 transition-transform md:hidden", {
+          "rotate-180": isExpanded,
+        })}
+      />
+    </button>
+
+    <div
+      className={cn("divide-y divide-gray-100 px-4 md:px-6", {
+        "hidden md:block": !isExpanded,
+      })}
+    >
+      {children}
     </div>
-  );
-};
+  </div>
+);
+
+interface ProfileFieldRowProps {
+  label: string;
+  value?: string | null;
+}
+
+const ProfileFieldRow: React.FC<ProfileFieldRowProps> = ({ label, value }) => (
+  <div className="py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 sm:gap-4">
+    <span className="text-xs md:text-sm font-medium text-gray-500 shrink-0">
+      {label}
+    </span>
+    <span
+      className={cn(
+        "text-xs md:text-sm sm:text-right break-words",
+        value ? "text-gray-900" : "text-gray-400"
+      )}
+    >
+      {value || "Not provided"}
+    </span>
+  </div>
+);
 
 export default ProfileWrapper;

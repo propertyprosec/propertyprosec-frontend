@@ -1,10 +1,9 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { UploadCloud } from "lucide-react";
+import { Plus, UploadCloud } from "lucide-react";
 import React, { useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { ScrollArea } from "../ui/scroll-area";
 import { ACCEPTED_IMAGE_TYPES } from "@/constants/files";
 import { isFileSizeGreaterThan } from "@/lib/files";
 import { showToaster } from "@/lib/general";
@@ -16,119 +15,123 @@ export interface FileUploadProgress {
   source: any | null;
 }
 
-enum FileTypes {
-  Image = "image",
-  Pdf = "pdf",
-  Audio = "audio",
-  Video = "video",
-  Other = "other",
-}
-
-const ImageColor = {
-  bgColor: "bg-offWhite",
-  fillColor: "red-900",
-};
-
-const OtherColor = {
-  bgColor: "bg-gray-400",
-  fillColor: "fill-gray-400",
-};
-
 interface Props {
   wrapperClass?: string;
   files: File[] | undefined;
   setFiles: React.Dispatch<React.SetStateAction<File[] | undefined>>;
+  compact?: boolean;
 }
 
+const MAX_FILE_SIZE_MB = 10;
+const MAX_FILES_COUNT = 3;
+
 const UploadFile = (props: Props) => {
-  const { files, setFiles } = props;
+  const { files, setFiles, compact = false } = props;
+
   const removeFile = (filename: string) => {
-    setFiles((prevFiles) => {
-      return prevFiles?.filter((item) => item.name !== filename);
-    });
+    setFiles((prevFiles) => prevFiles?.filter((item) => item.name !== filename));
   };
 
   const onDrop = useCallback(
     (acceptedFiles: File[]) => {
-      const newFiles = acceptedFiles.filter((file) => {
-        return !isFileSizeGreaterThan(file, 5);
-      });
+      const validFiles = acceptedFiles.filter(
+        (file) => !isFileSizeGreaterThan(file, MAX_FILE_SIZE_MB)
+      );
 
-      if (newFiles.length !== acceptedFiles.length) {
+      if (validFiles.length !== acceptedFiles.length) {
         showToaster(
-          "Some files were too large and not uploaded",
+          `Some files exceeded the ${MAX_FILE_SIZE_MB}MB limit and were skipped`,
           "destructive"
         );
         return;
       }
 
-      if (newFiles.length === 0) return;
+      if (validFiles.length === 0) return;
 
-      const totalFiles = (files?.length || 0) + newFiles.length;
-      if (totalFiles > 3) {
-        showToaster("You can only have a maximum of 3 files uploaded", "destructive");
+      const totalFiles = (files?.length || 0) + validFiles.length;
+      if (totalFiles > MAX_FILES_COUNT) {
+        showToaster(
+          `You can attach up to ${MAX_FILES_COUNT} files per document`,
+          "destructive"
+        );
         return;
       }
 
       setFiles((prevFiles) =>
-        prevFiles ? [...prevFiles, ...newFiles] : newFiles
+        prevFiles ? [...prevFiles, ...validFiles] : validFiles
       );
     },
     [setFiles, files]
   );
 
-  const { getRootProps, getInputProps, isDragActive, acceptedFiles } =
-    useDropzone({
-      onDrop,
-      accept: {
-        "image/*": ACCEPTED_IMAGE_TYPES,
-      },
-    });
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      "image/*": ACCEPTED_IMAGE_TYPES,
+      "application/pdf": [".pdf", ".PDF"],
+    },
+  });
+
+  const hasQueuedFiles = Boolean(files && files.length > 0);
+  const useCompactTrigger = compact || hasQueuedFiles;
 
   return (
-    <div className={cn(props.wrapperClass)}>
-      <label
-        {...getRootProps()}
-        className="relative flex flex-col items-center justify-center w-full py-6 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100 "
-      >
-        <div className=" text-center">
-          <div className=" border p-2 rounded-md max-w-min mx-auto">
-            <UploadCloud size={20} />
-          </div>
-
-          <p className="mt-2 text-sm text-gray-600">
-            <span className="font-semibold">Attach files</span>
-          </p>
-          <p className="text-xs text-gray-500">
-            {isDragActive
-              ? "Drop the files here ..."
-              : "Upload or drag & drop your file PNG, JPG, JPEG (files should be under 10 MB)"}
-          </p>
-        </div>
-      </label>
-      <input {...getInputProps()} />
-
-      {files && files.length > 0 && (
-        <div>
-          <ScrollArea className="h-40">
-            <p className="font-medium my-2 mt-6 text-muted-foreground text-sm">
-              Files to upload
-            </p>
-            <div className="space-y-2 pr-3">
-              {files.map((selectedFile, index) => {
-                return (
-                  <UploadedDoc
-                    key={selectedFile.name + index}
-                    fileName={selectedFile.name}
-                    fileSize={selectedFile.size}
-                    deleteFile={removeFile}
-                  />
-                );
-              })}
-            </div>
-          </ScrollArea>
+    <div className={cn("space-y-2.5", props.wrapperClass)}>
+      {hasQueuedFiles && (
+        <div className="space-y-2">
+          {files!.map((selectedFile, index) => (
+            <UploadedDoc
+              key={`${selectedFile.name}-${selectedFile.size}-${index}`}
+              fileName={selectedFile.name}
+              fileSize={selectedFile.size}
+              localFile={selectedFile}
+              statusLabel="Ready to save"
+              deleteFile={removeFile}
+            />
+          ))}
         </div>
       )}
+
+      <div
+        {...getRootProps()}
+        className={cn(
+          "border border-dashed rounded-md cursor-pointer transition-colors",
+          isDragActive
+            ? "border-primary bg-primary/5"
+            : "border-gray-300 bg-gray-50/70 hover:bg-gray-100/70 hover:border-gray-400",
+          useCompactTrigger ? "px-3.5 py-2.5" : "px-4 py-4"
+        )}
+      >
+        <input {...getInputProps()} />
+        {useCompactTrigger ? (
+          <div className="flex items-center justify-between gap-2 text-xs text-gray-600">
+            <span className="inline-flex items-center gap-1.5 font-medium text-gray-700">
+              <Plus className="w-3.5 h-3.5 text-gray-500" />
+              {isDragActive ? "Drop file here" : "Add file"}
+            </span>
+            <span className="text-gray-400">PDF, PNG, JPG up to 10MB</span>
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-md border border-gray-200 bg-white flex items-center justify-center shrink-0 text-gray-500">
+              <UploadCloud className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm text-gray-700">
+                <span className="font-medium text-gray-900">
+                  {isDragActive ? "Drop files here" : "Click to upload"}
+                </span>{" "}
+                {!isDragActive && (
+                  <span className="text-gray-500">or drag and drop</span>
+                )}
+              </p>
+              <p className="text-xs text-gray-500 mt-0.5">
+                PDF, PNG, JPG or WebP (max 10MB)
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

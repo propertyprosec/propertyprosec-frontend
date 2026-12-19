@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Controller, SubmitHandler, useForm } from "react-hook-form";
 import { useMutation } from "@tanstack/react-query";
 
@@ -8,12 +8,17 @@ import { useUser } from "@/hooks/useUser";
 import { revalidateCurrentUser } from "@/actions/user";
 import { updateUserProfile } from "@/services/user.service";
 import { extractServerErrorMessage, showToaster } from "@/lib/general";
+import { appendFiles } from "@/lib/files";
 import type { IUser } from "@/interface/user";
 
 import CustomInput from "../inputs/CustomInput";
 import PasswordInput from "../inputs/PasswordInput";
 import CustomButton from "../buttons/CustomButton";
-import TitleWithHR from "../misc/TitleWithHR";
+import {
+  AccountSettingsHeader,
+  ProfilePhotoField,
+  SettingsSection,
+} from "./AccountSettingsLayout";
 
 type FormData = {
   fullName: string;
@@ -30,6 +35,7 @@ interface Props {
 
 const AdminProfileForm: React.FC<Props> = ({ token }) => {
   const { user, updateUser } = useUser();
+  const [passportFile, setPassportFile] = useState<File[]>();
 
   const {
     control,
@@ -55,6 +61,10 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
         ...user,
         ...data?.data,
       } as IUser;
+      setPassportFile(undefined);
+      setValue("oldPassword", "");
+      setValue("password", "");
+      setValue("confirmPassword", "");
       updateUser(userInfo, token);
       revalidateCurrentUser().catch((error) => {
         console.error("Failed to revalidate user-info tag:", error);
@@ -75,6 +85,13 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
     setValue("phoneNumber", user.phoneNumber || "");
   }, [user, setValue]);
 
+  const existingProfileImageUrl = useMemo(
+    () =>
+      user?.profileFiles?.find((file) => file.fileCategory === "profile_image")
+        ?.fileUrl,
+    [user?.profileFiles]
+  );
+
   const onSubmit: SubmitHandler<FormData> = async (payload) => {
     if (!user) return;
 
@@ -85,64 +102,71 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
 
     const formData = new FormData();
     Object.entries(payload).forEach(([key, value]) => {
-      if (value) {
-        formData.append(key, value as string);
-      }
+      if (!value || key === "email") return;
+      if (key === "phoneNumber" && value === (user.phoneNumber || "")) return;
+      formData.append(key, value as string);
     });
+
+    if (passportFile && passportFile.length > 0) {
+      appendFiles(formData, passportFile, "profileImage");
+    }
 
     try {
       await mutation.mutateAsync({ token, formData });
-    } catch (error) {
+    } catch {
       // handled in mutation
-      
     }
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-          Account Settings
-        </h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Update your administrator profile details and account password.
-        </p>
-      </div>
-      <div className="p-6 sm:p-10 w-full bg-white rounded-2xl border border-gray-200 shadow-sm">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          <section>
-            <TitleWithHR title="Personal Info" className="mb-6 text-left" />
+    <div className="max-w-5xl mx-auto space-y-6 pb-12">
+      <AccountSettingsHeader
+        description="Update your administrator profile details and account password."
+        userId={user?.id}
+      />
 
-            <div className="md:flex gap-6">
-              <Controller
-                name="fullName"
-                control={control}
-                rules={{ required: "Full name is required" }}
-                render={({ field }) => (
-                  <CustomInput
-                    {...field}
-                    label="Full name"
-                    type="text"
-                    placeholder="Enter name"
-                    wrapperClassName="mb-6 w-full"
-                    errorMessage={errors.fullName?.message}
-                  />
-                )}
-              />
-            </div>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <SettingsSection
+          title="Personal Information"
+          description="Your administrator name, contact details, and profile photo."
+        >
+          <ProfilePhotoField
+            fullName={user?.fullName}
+            userId={user?.id}
+            existingImageUrl={existingProfileImageUrl}
+            files={passportFile}
+            setFiles={setPassportFile}
+          />
 
-            <div className="md:flex gap-6">
+          <div className="space-y-4">
+            <Controller
+              name="fullName"
+              control={control}
+              rules={{ required: "Full name is required" }}
+              render={({ field }) => (
+                <CustomInput
+                  {...field}
+                  label="Full Name"
+                  type="text"
+                  placeholder="Enter full name"
+                  wrapperClassName="mb-0"
+                  errorMessage={errors.fullName?.message}
+                />
+              )}
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="email"
                 control={control}
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Email"
+                    label="Email Address"
                     type="email"
                     disabled
                     placeholder="Enter email"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.email?.message}
                   />
                 )}
@@ -154,33 +178,37 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
                 render={({ field }) => (
                   <CustomInput
                     {...field}
-                    label="Phone number"
+                    label="Phone Number"
                     type="tel"
                     placeholder="Enter phone number"
-                    wrapperClassName="mb-6 md:w-1/2"
+                    wrapperClassName="mb-0"
                     errorMessage={errors.phoneNumber?.message}
                   />
                 )}
               />
             </div>
-          </section>
+          </div>
+        </SettingsSection>
 
-          <section>
-            <TitleWithHR title="Change Password (optional)" className="mb-6" />
-
-            <div className="md:flex gap-6">
-              <Controller
-                name="oldPassword"
-                control={control}
-                render={({ field }) => (
-                  <PasswordInput
-                    {...field}
-                    label="Old Password"
-                    placeholder="Enter old password"
-                    wrapperClassName="mb-6 md:w-1/3"
-                  />
-                )}
-              />
+        <SettingsSection
+          title="Password"
+          description="Leave blank if you do not want to change your current password."
+          className="pt-6 border-t border-gray-200"
+        >
+          <div className="space-y-4">
+            <Controller
+              name="oldPassword"
+              control={control}
+              render={({ field }) => (
+                <PasswordInput
+                  {...field}
+                  label="Current Password"
+                  placeholder="Enter current password"
+                  wrapperClassName="mb-0"
+                />
+              )}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Controller
                 name="password"
                 control={control}
@@ -189,7 +217,7 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
                     {...field}
                     label="New Password"
                     placeholder="Enter new password"
-                    wrapperClassName="mb-6 md:w-1/3"
+                    wrapperClassName="mb-0"
                   />
                 )}
               />
@@ -199,27 +227,28 @@ const AdminProfileForm: React.FC<Props> = ({ token }) => {
                 render={({ field }) => (
                   <PasswordInput
                     {...field}
-                    label="Confirm Password"
+                    label="Confirm New Password"
                     placeholder="Confirm new password"
-                    wrapperClassName="mb-6 md:w-1/3"
+                    wrapperClassName="mb-0"
                   />
                 )}
               />
             </div>
-          </section>
-
-          <div className="flex justify-end">
-            <CustomButton
-              as="button"
-              type="submit"
-              variant="primary"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Saving..." : "Save changes"}
-            </CustomButton>
           </div>
-        </form>
-      </div>
+        </SettingsSection>
+
+        <div className="flex justify-end pt-5 border-t border-gray-200">
+          <CustomButton
+            as="button"
+            type="submit"
+            variant="primary"
+            loading={isSubmitting || mutation.isPending}
+            disabled={isSubmitting || mutation.isPending}
+          >
+            Save changes
+          </CustomButton>
+        </div>
+      </form>
     </div>
   );
 };

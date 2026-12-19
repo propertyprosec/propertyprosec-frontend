@@ -12,17 +12,21 @@ import { IUser } from "@/interface/user";
 interface BankAccountFieldsProps {
   control: Control<any>;
   errors: FieldErrors<any>;
+  hideTitle?: boolean;
 }
 
 export const BankAccountFields: React.FC<BankAccountFieldsProps> = ({
   control,
   errors,
+  hideTitle = false,
 }) => {
   return (
-    <section>
-      <TitleWithHR title="Bank Account Details" className="mb-6" />
+    <div className="space-y-4">
+      {!hideTitle && (
+        <TitleWithHR title="Bank Account Details" className="mb-6" />
+      )}
 
-      <div className="md:flex gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Controller
           name="bankName"
           control={control}
@@ -32,7 +36,7 @@ export const BankAccountFields: React.FC<BankAccountFieldsProps> = ({
               label="Bank Name"
               type="text"
               placeholder="Enter bank name"
-              wrapperClassName="mb-6 md:w-1/2"
+              wrapperClassName="mb-0"
               errorMessage={errors.bankName?.message as string | undefined}
             />
           )}
@@ -46,7 +50,7 @@ export const BankAccountFields: React.FC<BankAccountFieldsProps> = ({
               label="Account Number"
               type="text"
               placeholder="Enter 10-digit account number"
-              wrapperClassName="mb-6 md:w-1/2"
+              wrapperClassName="mb-0"
               errorMessage={
                 errors.bankAccountNumber?.message as string | undefined
               }
@@ -64,12 +68,12 @@ export const BankAccountFields: React.FC<BankAccountFieldsProps> = ({
             label="Account Name"
             type="text"
             placeholder="Enter account holder name"
-            wrapperClassName="mb-6"
+            wrapperClassName="mb-0"
             errorMessage={errors.bankAccountName?.message as string | undefined}
           />
         )}
       />
-    </section>
+    </div>
   );
 };
 
