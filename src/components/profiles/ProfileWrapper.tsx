@@ -195,11 +195,13 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
             value={user.stateOfOrigin}
           />
           <ProfileFieldRow label="Nationality" value={user.nationality} />
-          <ProfileFieldRow
-            label="Next of Kin"
-            value={user.nextOfKinName}
-          />
-          {(isAdmin || user.religion) && (
+          {canViewDocuments && (
+            <ProfileFieldRow
+              label="Next of Kin"
+              value={user.nextOfKinName}
+            />
+          )}
+          {(isAdmin || (isOwnProfile && user.religion)) && (
             <ProfileFieldRow label="Religion" value={user.religion} />
           )}
         </ProfileSectionCard>
@@ -239,7 +241,9 @@ const ProfileWrapper = ({ user, countries = [] }: Props) => {
             label="City of Residence"
             value={user.cityOfResidence}
           />
-          <ProfileFieldRow label="Full Address" value={user.homeAddress} />
+          {canViewDocuments && (
+            <ProfileFieldRow label="Full Address" value={user.homeAddress} />
+          )}
         </ProfileSectionCard>
 
         {isAdmin && (

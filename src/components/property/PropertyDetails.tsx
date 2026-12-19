@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useRef } from "react";
+import Link from "next/link";
 import dynamic from "next/dynamic";
+import { PROFILE_ROUTE } from "@/constants/routes";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/useUser";
 import { USER_ROLE } from "@/constants/user";
@@ -20,6 +22,7 @@ import {
 import {
   Car,
   Check,
+  ChevronRight,
   FileCheck2,
   Maximize2,
   Moon,
@@ -299,26 +302,52 @@ const PropertyAmenities: React.FC<{ meta: IPropertyMeta }> = ({ meta }) => {
   );
 };
 
-const SellerInfo: React.FC<{ property: IProperty }> = ({ property }) => (
-  <div className="mb-6 p-4 bg-gray-50 border border-gray-200/80 rounded-xl">
-    <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">
-      Listed By
-    </h3>
-    <div className="flex items-center space-x-3">
-      <div className="w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xs font-bold shrink-0">
-        {getInitials(property.user.fullName)}
+const SellerInfo: React.FC<{ property: IProperty }> = ({ property }) => {
+  const userId = property.user?.id || property.userId;
+  const content = (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center space-x-3 min-w-0">
+        <div className="w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xs font-bold shrink-0">
+          {getInitials(property.user.fullName)}
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm text-gray-900 font-semibold truncate">
+            {property.user.fullName}
+          </p>
+          <p className="text-xs text-gray-500 capitalize">
+            {property.user.role || "Verified Lister"}
+          </p>
+        </div>
       </div>
-      <div>
-        <p className="text-sm text-gray-900 font-semibold">
-          {property.user.fullName}
-        </p>
-        <p className="text-xs text-gray-500 capitalize">
-          {property.user.role || "Verified Lister"}
-        </p>
-      </div>
+      {userId && (
+        <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-primary transition-colors shrink-0" />
+      )}
     </div>
-  </div>
-);
+  );
+
+  if (userId) {
+    return (
+      <Link
+        href={`${PROFILE_ROUTE}/${userId}`}
+        className="group block mb-6 p-4 bg-gray-50 border border-gray-200/80 rounded-xl hover:border-primary/40 hover:bg-gray-100/70 transition-colors"
+      >
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">
+          Listed By
+        </h3>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div className="mb-6 p-4 bg-gray-50 border border-gray-200/80 rounded-xl">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">
+        Listed By
+      </h3>
+      {content}
+    </div>
+  );
+};
 
 const PurchaseInfo: React.FC<{
   purchase: any;

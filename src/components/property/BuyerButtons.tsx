@@ -14,7 +14,7 @@ import {
   DASHBOARD_TAKE_LOAN_ROUTE,
   ORDERS_ROUTE,
 } from "@/constants/routes";
-import { CheckCircle2, Clock, Lock, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Clock, Lock } from "lucide-react";
 
 interface BuyerButtonsProps {
   user?: IUser;
@@ -104,30 +104,22 @@ const BuyerButtons: React.FC<BuyerButtonsProps> = ({ user, property }) => {
       )}
 
       {/* Pre-Escrow Contact Protection Notice */}
-      <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-xs text-gray-700 space-y-1.5">
-        <div className="flex items-center gap-1.5 font-semibold text-gray-900">
-          <Lock className="h-3.5 w-3.5 text-primary shrink-0" />
-          <span>Escrow-Gated Owner Contact</span>
+      <div className="rounded-md border border-gray-200 bg-gray-50 px-3.5 py-3 text-xs text-gray-600 space-y-1">
+        <div className="flex items-center gap-1.5 font-medium text-gray-900">
+          <Lock className="h-3.5 w-3.5 text-gray-500 shrink-0" />
+          <span>Escrow protection</span>
         </div>
-        <p className="leading-relaxed text-gray-600">
-          All capital is held safely by Prosec — never pay landlords or sellers
-          directly. Direct contact and{" "}
-          <span className="font-medium text-gray-800">
-            {journey.handoverNoun}
-          </span>{" "}
-          coordination unlock in{" "}
+        <p className="leading-relaxed">
+          Payments are held in Prosec Escrow. Owner contact and{" "}
+          {journey.handoverNoun} details unlock in{" "}
           <Link
             href={ORDERS_ROUTE}
-            className="font-semibold text-primary underline hover:no-underline"
+            className="font-medium text-primary underline hover:no-underline"
           >
             My Escrow Orders
           </Link>{" "}
-          once payment is in escrow.
+          after payment. Do not pay landlords or sellers directly.
         </p>
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-primary pt-0.5">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-          <span>100% Capital Protected Until Handover Confirmation</span>
-        </div>
       </div>
 
       <CustomModal

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { PROFILE_ROUTE } from "@/constants/routes";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useUser } from "@/hooks/useUser";
@@ -752,29 +753,35 @@ export default function CoInvestmentDetailPage() {
 
           {/* Sponsor Information */}
           {project.creator && (
-            <div className="p-4 bg-gray-50 border border-gray-200/80 rounded-xl">
+            <Link
+              href={`${PROFILE_ROUTE}/${project.creator.id}`}
+              className="group block p-4 bg-gray-50 border border-gray-200/80 rounded-xl hover:border-primary/40 hover:bg-gray-100/70 transition-colors"
+            >
               <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2.5">
                 Listed By
               </h3>
-              <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xs font-bold shrink-0">
-                  {getInitials(
-                    project.creator.fullName ||
-                      project.creator.email ||
-                      "Sponsor"
-                  )}
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center space-x-3 min-w-0">
+                  <div className="w-9 h-9 bg-primary/10 text-primary rounded-full flex items-center justify-center text-xs font-bold shrink-0">
+                    {getInitials(
+                      project.creator.fullName ||
+                        project.creator.email ||
+                        "Sponsor"
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-900 font-semibold truncate">
+                      {project.creator.fullName || "Verified Sponsor"}
+                    </p>
+                    <p className="text-xs text-gray-500 capitalize">
+                      {project.creator.role || "Sponsor"} • Listed{" "}
+                      {formatDate(project.createdAt)}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-sm text-gray-900 font-semibold">
-                    {project.creator.fullName || "Verified Sponsor"}
-                  </p>
-                  <p className="text-xs text-gray-500 capitalize">
-                    {project.creator.role || "Sponsor"} • Listed{" "}
-                    {formatDate(project.createdAt)}
-                  </p>
-                </div>
+                <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-primary transition-colors shrink-0" />
               </div>
-            </div>
+            </Link>
           )}
         </div>
       </div>

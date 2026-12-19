@@ -6,7 +6,7 @@ import { IProperty } from "@/interface/property";
 import CustomButton from "../buttons/CustomButton";
 import { SIGN_IN_ROUTE } from "@/constants/routes";
 import { getJourneyConfig } from "@/lib/propertyJourney";
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock } from "lucide-react";
 
 interface GuestButtonsProps {
   property: IProperty;
@@ -56,23 +56,17 @@ const GuestButtons: React.FC<GuestButtonsProps> = ({ property }) => {
         Book Inspection
       </CustomButton>
 
-      <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 text-xs text-gray-700 space-y-1.5">
-        <div className="flex items-center gap-1.5 font-semibold text-gray-900">
-          <Lock className="h-3.5 w-3.5 text-primary shrink-0" />
-          <span>Escrow-Gated Owner Contact</span>
+      <div className="rounded-md border border-gray-200 bg-gray-50 px-3.5 py-3 text-xs text-gray-600 space-y-1">
+        <div className="flex items-center gap-1.5 font-medium text-gray-900">
+          <Lock className="h-3.5 w-3.5 text-gray-500 shrink-0" />
+          <span>Escrow protection</span>
         </div>
-        <p className="leading-relaxed text-gray-600">
-          Sign in to book an inspection or pay into Prosec Escrow. Direct{" "}
-          {journey.counterpartyLabel.toLowerCase()} contact and{" "}
-          <span className="font-medium text-gray-800">
-            {journey.handoverNoun}
-          </span>{" "}
-          coordination unlock inside your Escrow Orders after payment.
+        <p className="leading-relaxed">
+          Sign in to book an inspection or pay via Prosec Escrow.{" "}
+          {journey.counterpartyLabel} contact and {journey.handoverNoun}{" "}
+          details unlock in your Escrow Orders after payment. Do not pay
+          landlords or sellers directly.
         </p>
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-primary pt-0.5">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
-          <span>Never pay landlords or sellers directly</span>
-        </div>
       </div>
     </div>
   );
