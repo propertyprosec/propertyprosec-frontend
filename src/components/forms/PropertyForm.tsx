@@ -67,6 +67,10 @@ import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormDraftBanner } from "./FormDraftBanner";
+import {
+  DuplicateTitleWarningDialog,
+  isDuplicateTitleError,
+} from "./DuplicateTitleWarningDialog";
 
 interface Props {
   country: ICountry;
@@ -118,6 +122,11 @@ const PropertyForm = (props: Props) => {
   );
   const [files, setFiles] = useState<File[] | undefined>([]);
   const [newFiles, setNewFiles] = useState<File[] | undefined>([]);
+  const [duplicateWarning, setDuplicateWarning] = useState<{
+    open: boolean;
+    message?: string;
+    formData: FormData | null;
+  }>({ open: false, formData: null });
   const [selectedStateId, setSelectedStateId] = useState<string>("");
   const { data: sessionData } = useSession();
   const { user } = useUser();
@@ -160,7 +169,13 @@ const PropertyForm = (props: Props) => {
     typeof currentPropertyCount === "number" &&
     currentPropertyCount >= propertyUploadLimit;
 
+  const clearDraftRef = useRef<(() => Promise<void>) | null>(null);
+
   const handleSuccess = (data: IProperty) => {
+    if (!isEditMode) {
+      void clearDraftRef.current?.();
+    }
+
     showToaster(
       `Property ${isEditMode ? "updated" : "created"} successfully`,
       "success"
@@ -200,6 +215,9 @@ const PropertyForm = (props: Props) => {
         errorMessage =
           "Upload timed out. Please try with smaller files or check your internet connection.";
       } else {
+        if (isDuplicateTitleError(error)) {
+          return;
+        }
         const serverMessage = extractServerErrorMessage(error);
         if (serverMessage.includes("property upload limit")) {
           showSubscriptionLimitToast(serverMessage, () =>
@@ -383,6 +401,8 @@ const PropertyForm = (props: Props) => {
       },
     });
 
+  clearDraftRef.current = clearDraft;
+
   const selectedCategoryName = useMemo(() => {
     return (
       props.categories
@@ -533,6 +553,14 @@ const PropertyForm = (props: Props) => {
       return;
     }
 
+    if (!isEditMode && hasReachedPropertyLimit) {
+      showSubscriptionLimitToast(
+        `You have reached your property upload limit (${propertyUploadLimit}). Please upgrade your subscription to upload more properties.`,
+        () => router.push(SUBSCRIPTION_ROUTE)
+      );
+      return;
+    }
+
     const totalMediaCount = isEditMode
       ? (existingImages?.length || 0) + (newFiles?.length || 0)
       : files?.length || 0;
@@ -634,6 +662,18 @@ const PropertyForm = (props: Props) => {
 
     appendCaptionsToFormData(formData, filesToUpload, captions, existingImages);
 
+    const resetAfterSubmit = async () => {
+      if (!isEditMode) {
+        await clearDraft();
+      }
+      reset();
+      setFiles([]);
+      setNewFiles([]);
+      setSelectedPhoto(null);
+      setRemovedExistingImages([]);
+      setCaptions({});
+    };
+
     try {
       if (isEditMode && props.property?.id) {
         await updateMutation.mutateAsync({
@@ -648,18 +688,47 @@ const PropertyForm = (props: Props) => {
           userId: props.adminMode ? props.targetUserId : undefined,
         });
       }
+      await resetAfterSubmit();
+    } catch (error) {
+      if (!isEditMode && isDuplicateTitleError(error)) {
+        setDuplicateWarning({
+          open: true,
+          message: extractServerErrorMessage(error),
+          formData,
+        });
+        return;
+      }
+      console.error("Property submission error:", error);
+      throw error;
+    }
+  };
+
+  const handleSkipDuplicateWarning = async () => {
+    if (!duplicateWarning.formData || !sessionData?.accessToken) {
+      setDuplicateWarning({ open: false, formData: null });
+      return;
+    }
+
+    const formData = duplicateWarning.formData;
+    formData.set("allowDuplicateTitle", "true");
+
+    try {
+      await createMutation.mutateAsync({
+        formData,
+        accessToken: sessionData.accessToken,
+        userId: props.adminMode ? props.targetUserId : undefined,
+      });
+      setDuplicateWarning({ open: false, formData: null });
+      await clearDraft();
       reset();
       setFiles([]);
       setNewFiles([]);
       setSelectedPhoto(null);
       setRemovedExistingImages([]);
       setCaptions({});
-      if (!isEditMode) {
-        await clearDraft();
-      }
     } catch (error) {
+      setDuplicateWarning({ open: false, formData: null });
       console.error("Property submission error:", error);
-      throw error;
     }
   };
 
@@ -953,19 +1022,6 @@ const PropertyForm = (props: Props) => {
               )}
             />
           </article>
-
-          {watchedCategoryId && (
-            <div className="mb-6 p-3 bg-blue-50 border border-blue-200 rounded-md">
-              <p className="text-sm text-blue-800">
-                {isSale &&
-                  "For Sale: This property is available for outright purchase. You can specify title documents and plot/floor size in the next step."}
-                {isRent &&
-                  "For Rent: This property is available for long-term rental. You can specify payment period, service charge, and caution deposit in the next step."}
-                {isShortlet &&
-                  "Shortlet: This property is available for short-term stays. You can specify nightly rates, furnishing, and guest rules in the next step."}
-              </p>
-            </div>
-          )}
 
           <TitleWithHR title="Property Location" className="mb-6" />
 
@@ -1536,16 +1592,6 @@ const PropertyForm = (props: Props) => {
               setSelectedPhoto={setSelectedPhoto}
               fileType="both"
               isVideoUploadAllowed={isVideoUploadAllowed}
-              onBeforeFilesSelect={() => {
-                if (hasReachedPropertyLimit) {
-                  showSubscriptionLimitToast(
-                    `You have reached your property upload limit (${propertyUploadLimit}). Please upgrade your subscription to upload more properties.`,
-                    () => router.push(SUBSCRIPTION_ROUTE)
-                  );
-                  return false;
-                }
-                return true;
-              }}
               captions={captions}
               onCaptionChange={(key, value) =>
                 setCaptions((prev) => ({ ...prev, [key]: value }))
@@ -1605,6 +1651,19 @@ const PropertyForm = (props: Props) => {
           </article>
         </div>
       </form>
+      <DuplicateTitleWarningDialog
+        open={duplicateWarning.open}
+        onOpenChange={(open) => {
+          if (!open && !createMutation.isPending) {
+            setDuplicateWarning({ open: false, formData: null });
+          }
+        }}
+        entityType="property"
+        message={duplicateWarning.message}
+        isSubmitting={createMutation.isPending}
+        onCancel={() => setDuplicateWarning({ open: false, formData: null })}
+        onConfirm={handleSkipDuplicateWarning}
+      />
     </div>
   );
 };

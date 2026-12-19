@@ -44,6 +44,10 @@ import { createProduct, updateProduct } from "@/services/product.service";
 import { revalidateProductData } from "@/actions/product";
 import { useFormDraft } from "@/hooks/useFormDraft";
 import { FormDraftBanner } from "./FormDraftBanner";
+import {
+  DuplicateTitleWarningDialog,
+  isDuplicateTitleError,
+} from "./DuplicateTitleWarningDialog";
 
 const PRODUCT_CONDITIONS = [
   { label: "New", value: "new" },
@@ -131,6 +135,11 @@ const ProductForm = (props: Props) => {
     []
   );
   const [captions, setCaptions] = useState<Record<string, string>>({});
+  const [duplicateWarning, setDuplicateWarning] = useState<{
+    open: boolean;
+    message?: string;
+    formData: FormData | null;
+  }>({ open: false, formData: null });
 
   const isVideoUploadAllowed = React.useMemo(() => {
     const user = sessionData?.user as any;
@@ -237,6 +246,10 @@ const ProductForm = (props: Props) => {
     });
 
   const handleSuccess = (data: IProduct) => {
+    if (props.mode !== "edit") {
+      void clearDraft();
+    }
+
     showToaster(
       `Product ${props.mode === "edit" ? "updated" : "created"} successfully`,
       "success"
@@ -258,6 +271,9 @@ const ProductForm = (props: Props) => {
     mutationFn: createProduct,
     onSuccess: (data) => handleSuccess(data?.data as IProduct),
     onError: (error: any) => {
+      if (isDuplicateTitleError(error)) {
+        return;
+      }
       const serverMessage = extractServerErrorMessage(error);
       if (serverMessage.includes("product upload limit")) {
         showSubscriptionLimitToast(serverMessage, () =>
@@ -283,6 +299,14 @@ const ProductForm = (props: Props) => {
   const onSubmit: SubmitHandler<ProductFormData> = async (payload) => {
     if (!sessionData?.user || !sessionData?.accessToken) {
       showToaster("Please login to continue", "destructive");
+      return;
+    }
+
+    if (props.mode !== "edit" && hasReachedProductLimit) {
+      showSubscriptionLimitToast(
+        `You have reached your product upload limit (${productUploadLimit}). Please upgrade your subscription to upload more products.`,
+        () => router.push(SUBSCRIPTION_ROUTE)
+      );
       return;
     }
 
@@ -360,6 +384,19 @@ const ProductForm = (props: Props) => {
 
     appendCaptionsToFormData(formData, filesToUpload, captions, existingImages);
 
+    const resetAfterSubmit = async () => {
+      if (props.mode !== "edit") {
+        await clearDraft();
+      }
+      reset();
+      setFiles([]);
+      setNewFiles([]);
+      setSelectedPhoto(null);
+      setExistingImages(null);
+      setRemovedExistingImages([]);
+      setCaptions({});
+    };
+
     try {
       if (props.mode === "edit" && props.product?.id) {
         await updateMutation.mutateAsync({
@@ -374,6 +411,37 @@ const ProductForm = (props: Props) => {
         });
       }
 
+      await resetAfterSubmit();
+    } catch (error) {
+      if (props.mode !== "edit" && isDuplicateTitleError(error)) {
+        setDuplicateWarning({
+          open: true,
+          message: extractServerErrorMessage(error),
+          formData,
+        });
+        return;
+      }
+      console.error("Product submission error:", error);
+      throw error;
+    }
+  };
+
+  const handleSkipDuplicateWarning = async () => {
+    if (!duplicateWarning.formData || !sessionData?.accessToken) {
+      setDuplicateWarning({ open: false, formData: null });
+      return;
+    }
+
+    const formData = duplicateWarning.formData;
+    formData.set("allowDuplicateTitle", "true");
+
+    try {
+      await createMutation.mutateAsync({
+        formData,
+        accessToken: sessionData.accessToken,
+      });
+      setDuplicateWarning({ open: false, formData: null });
+      await clearDraft();
       reset();
       setFiles([]);
       setNewFiles([]);
@@ -381,12 +449,9 @@ const ProductForm = (props: Props) => {
       setExistingImages(null);
       setRemovedExistingImages([]);
       setCaptions({});
-      if (props.mode !== "edit") {
-        await clearDraft();
-      }
     } catch (error) {
+      setDuplicateWarning({ open: false, formData: null });
       console.error("Product submission error:", error);
-      throw error;
     }
   };
 
@@ -909,16 +974,6 @@ const ProductForm = (props: Props) => {
             fileType="both"
             isVideoUploadAllowed={isVideoUploadAllowed}
             maxFileNumber={10}
-            onBeforeFilesSelect={() => {
-              if (hasReachedProductLimit) {
-                showSubscriptionLimitToast(
-                  `You have reached your product upload limit (${productUploadLimit}). Please upgrade your subscription to upload more products.`,
-                  () => router.push(SUBSCRIPTION_ROUTE)
-                );
-                return false;
-              }
-              return true;
-            }}
             captions={captions}
             onCaptionChange={(key, value) =>
               setCaptions((prev) => ({ ...prev, [key]: value }))
@@ -967,6 +1022,19 @@ const ProductForm = (props: Props) => {
           </CustomButton>
         </article>
       </form>
+      <DuplicateTitleWarningDialog
+        open={duplicateWarning.open}
+        onOpenChange={(open) => {
+          if (!open && !createMutation.isPending) {
+            setDuplicateWarning({ open: false, formData: null });
+          }
+        }}
+        entityType="product"
+        message={duplicateWarning.message}
+        isSubmitting={createMutation.isPending}
+        onCancel={() => setDuplicateWarning({ open: false, formData: null })}
+        onConfirm={handleSkipDuplicateWarning}
+      />
     </div>
   );
 };

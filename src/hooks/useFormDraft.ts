@@ -90,6 +90,7 @@ export function useFormDraft<
   const latestMetaRef = useRef<TMeta | undefined>(meta);
   const latestFilesRef = useRef<File[] | undefined>(files);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suppressSaveRef = useRef(false);
   const onRestoreRef = useRef(onRestore);
   onRestoreRef.current = onRestore;
 
@@ -134,6 +135,7 @@ export function useFormDraft<
         clearTimeout(saveTimerRef.current);
       }
       saveTimerRef.current = setTimeout(() => {
+        saveTimerRef.current = null;
         persistDraftNow(fieldsToSave, latestMetaRef.current);
       }, debounceMs);
     },
@@ -141,6 +143,7 @@ export function useFormDraft<
   );
 
   const clearDraft = useCallback(async () => {
+    suppressSaveRef.current = true;
     if (saveTimerRef.current) {
       clearTimeout(saveTimerRef.current);
       saveTimerRef.current = null;
@@ -237,7 +240,13 @@ export function useFormDraft<
   useEffect(() => {
     if (!enabled) return;
 
-    const subscription = watch((values) => {
+    const subscription = watch((values, info) => {
+      if (suppressSaveRef.current) {
+        if (info?.type !== "change") {
+          return;
+        }
+        suppressSaveRef.current = false;
+      }
       scheduleSave(values as TFields);
     });
 
@@ -248,7 +257,7 @@ export function useFormDraft<
 
   // Persist when meta (step, visitedSteps, captions) changes after hydration
   useEffect(() => {
-    if (!enabled || !hasHydratedRef.current) return;
+    if (!enabled || !hasHydratedRef.current || suppressSaveRef.current) return;
     const currentFields = latestFieldsRef.current ?? getValues();
     if (hasAnyMeaningfulField(currentFields) || (files && files.length > 0)) {
       scheduleSave(currentFields);
@@ -258,6 +267,13 @@ export function useFormDraft<
   // Persist files in IndexedDB whenever files change after hydration
   useEffect(() => {
     if (!enabled || !hasHydratedRef.current || !setFiles) return;
+
+    if (suppressSaveRef.current) {
+      if (!files || files.length === 0) {
+        return;
+      }
+      suppressSaveRef.current = false;
+    }
 
     const saveFiles = async () => {
       try {
@@ -280,11 +296,10 @@ export function useFormDraft<
     if (!enabled || typeof window === "undefined") return;
 
     const flush = () => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-        saveTimerRef.current = null;
-      }
-      if (hasHydratedRef.current) {
+      if (!saveTimerRef.current) return;
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      if (hasHydratedRef.current && !suppressSaveRef.current) {
         const currentFields = latestFieldsRef.current ?? getValues();
         persistDraftNow(currentFields, latestMetaRef.current);
       }
