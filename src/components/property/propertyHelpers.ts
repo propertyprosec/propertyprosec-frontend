@@ -1,3 +1,4 @@
+import { formatWhatsAppPhone } from "@/lib/general";
 import { toast } from "../ui/use-toast";
 
 export const handleCallSeller = (phoneNumber?: string) => {
@@ -14,11 +15,14 @@ export const handleCallSeller = (phoneNumber?: string) => {
 };
 
 export const handleWhatsAppSeller = (phoneNumber?: string) => {
-  if (phoneNumber) {
-    // Format phone number by removing any non-digit characters
-    const formattedPhone = phoneNumber.replace(/\D/g, "");
+  const formattedPhone = phoneNumber ? formatWhatsAppPhone(phoneNumber) : "";
+  if (formattedPhone) {
     // Open WhatsApp with the seller's phone number
-    window.open(`https://wa.me/${formattedPhone}`, "_blank");
+    window.open(
+      `https://wa.me/${formattedPhone}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   } else {
     toast({
       title: "Unable to WhatsApp",

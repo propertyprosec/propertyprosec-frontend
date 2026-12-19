@@ -6,7 +6,7 @@ import { Button } from "../ui/button";
 import { IUser } from "@/interface/user";
 import Avatar from "./Avatar";
 import { approveBuyerAccount, unapproveBuyerAccount } from "@/actions/user";
-import { verifyServerResponse } from "@/lib/general";
+import { formatWhatsAppPhone, verifyServerResponse } from "@/lib/general";
 import { toast } from "../ui/use-toast";
 import { useImpersonation } from "@/hooks/useImpersonation";
 import { useSession } from "next-auth/react";
@@ -70,6 +70,33 @@ const UserBanner: React.FC<UserBannerProps> = ({
       setLoading(false)
     }
   }
+
+  const handleWhatsAppClick = () => {
+    if (onWhatsAppClick) {
+      onWhatsAppClick();
+      return;
+    }
+
+    const formattedPhone = user.phoneNumber
+      ? formatWhatsAppPhone(user.phoneNumber)
+      : "";
+
+    if (!formattedPhone) {
+      toast({
+        title: "Unable to WhatsApp",
+        description: "User phone number is not available",
+        variant: "destructive",
+        duration: 3000,
+      });
+      return;
+    }
+
+    window.open(
+      `https://wa.me/${formattedPhone}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
   return (
     <>
       <div
@@ -135,7 +162,7 @@ const UserBanner: React.FC<UserBannerProps> = ({
           <div className="flex flex-wrap gap-3">
             <Button
               variant="primary"
-              onClick={onWhatsAppClick}
+              onClick={handleWhatsAppClick}
               className="gap-2"
               disabled={!user.phoneNumber}
             >

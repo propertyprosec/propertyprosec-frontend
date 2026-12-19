@@ -235,6 +235,18 @@ export const validateNigerianPhoneNumber = (phoneNumber: string): boolean => {
   return false;
 };
 
+/**
+ * Formats a phone number for WhatsApp `wa.me` links by stripping non-digits
+ * and normalizing 11-digit local Nigerian numbers (0...) to 234...
+ */
+export const formatWhatsAppPhone = (phoneNumber: string): string => {
+  const cleaned = phoneNumber.replace(/\D/g, "");
+  if (cleaned.startsWith("0") && cleaned.length === 11) {
+    return `234${cleaned.slice(1)}`;
+  }
+  return cleaned;
+};
+
 export const addParamsToUrl = (url: string, data: Record<string, any>) => {
   const params = new URLSearchParams();
   Object.keys(data).forEach((key) => {
